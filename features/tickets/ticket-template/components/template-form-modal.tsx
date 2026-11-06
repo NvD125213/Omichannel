@@ -43,6 +43,7 @@ import {
 } from "@/hooks/ticket/ticket-templates/use-ticket-templates";
 import { useUpdateTicket } from "@/hooks/ticket/ticket-list/use-ticket-list";
 import { useGetTicketFlows } from "@/hooks/ticket/ticket-flows/use-ticket-flow";
+import { useGetSlas } from "@/hooks/ticket/ticket-slas/use-ticket-sla";
 import { useMe } from "@/hooks/user/use-me";
 
 interface TemplateFormDialogProps {
@@ -71,6 +72,7 @@ export function TemplateFormDialog({
   const updateTicketMutation = useUpdateTicket();
 
   // Fetch flows từ API
+  const { data: slasData } = useGetSlas({ is_active: true, page_size: 100 });
   const { data: flowsData, isLoading: isLoadingFlows } = useGetTicketFlows({
     page: 1,
     page_size: 100,
@@ -157,11 +159,7 @@ export function TemplateFormDialog({
   }
 
   const flows = flowsData?.data?.data?.flows || [];
-  const slas = [
-    { id: "019bf97b-c9cc-780a-a9be-ad7d94ba3b45", name: "SLA Standard" },
-    { id: "019bf97b-c9cc-780a-a9be-ad7d94ba3b46", name: "SLA Premium" },
-    { id: "019bf97b-c9cc-780a-a9be-ad7d94ba3b47", name: "SLA Urgent" },
-  ];
+  const slas = slasData?.data?.slas ?? [];
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -269,7 +267,7 @@ export function TemplateFormDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {slas.map((sla: any) => (
+                      {slas.map((sla) => (
                         <SelectItem key={sla.id} value={sla.id}>
                           {sla.name}
                         </SelectItem>

@@ -31,6 +31,7 @@ export const normalizeMessage = (
       typeof message.message_type === "number"
         ? message.message_type
         : undefined,
+    private: message.private === true,
     content_attributes:
       message.content_attributes &&
       typeof message.content_attributes === "object" &&

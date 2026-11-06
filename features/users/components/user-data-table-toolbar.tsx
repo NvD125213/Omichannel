@@ -112,7 +112,7 @@ function FacetedFilter<TData>({
         <Command>
           <CommandInput placeholder={title} />
           <CommandList>
-            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandEmpty>Không có kết quả.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -151,7 +151,7 @@ function FacetedFilter<TData>({
                     onSelect={() => column?.setFilterValue(undefined)}
                     className="cursor-pointer justify-center text-center"
                   >
-                    Clear filters
+                    Xóa bộ lọc
                   </CommandItem>
                 </CommandGroup>
               </>

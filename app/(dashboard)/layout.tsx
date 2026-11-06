@@ -3,7 +3,9 @@ import { ChatUnreadSync } from "@/components/chat-unread-sync";
 import { CGVCallSDKProvider } from "@/components/cgv-call-sdk-provider";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { DashboardPermissionGate } from "@/components/dashboard-permission-gate";
+import { IncomingCallPopup } from "@/features/call-logs/components/incoming-call-popup";
 import { ProtectedRoute } from "@/components/protected-route";
+import { TenantViewBanner } from "@/components/tenant-view-banner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { SidebarConfigProvider } from "@/contexts/sidebar-context";
 import { Suspense } from "react";
@@ -22,6 +24,7 @@ export default function DashboardLayout({
           <SidebarProvider>
             <AppSidebar />
             <SidebarInset>
+              <TenantViewBanner />
               <Suspense>
                 <ChatUnreadSync />
                 <DashboardHeader />
@@ -32,6 +35,7 @@ export default function DashboardLayout({
             </SidebarInset>
           </SidebarProvider>
         </SidebarConfigProvider>
+        <IncomingCallPopup />
       </CGVCallSDKProvider>
     </ProtectedRoute>
   );

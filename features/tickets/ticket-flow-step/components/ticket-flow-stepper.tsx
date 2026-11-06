@@ -39,9 +39,7 @@ import {
 } from "@/components/ui/timeline";
 import { EmptyData } from "@/components/empty-data";
 import { IconFilter, IconMoodEmpty } from "@tabler/icons-react";
-import TicketFlowInstanceDetail, {
-  TicketFlowInstanceActionBar,
-} from "./ticket-flow-instance-detail";
+import TicketFlowInstanceDetail from "./ticket-flow-instance-detail";
 import { cn } from "@/lib/utils";
 
 interface StepData {
@@ -499,31 +497,18 @@ export default function TicketFlowStepper({
         )}
       </div>
 
-      {/* Cột phải — action + detail, border-b khớp với filter để line ngang liền */}
+      {/* Cột phải — chi tiết bước */}
       <div className="col-span-7 flex h-full min-h-0 flex-col">
-        <div className="flex shrink-0 items-center border-b border-border/60 pb-2 px-1">
-          <TicketFlowInstanceActionBar
-            instance={selectedStepInstance}
-            stepData={selectedStepData}
-            ticket_id={ticket_id}
-            flow_id={flow_id}
-            getStepBadgeStyles={getStepBadgeStyles}
-          />
-        </div>
-
         <div className="min-h-0 flex-1 overflow-y-auto px-2 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-border">
           <AnimatePresence mode="wait">
             <TicketFlowInstanceDetail
               instance={selectedStepInstance}
               stepData={selectedStepData}
               isLoading={isLoadingSelectedInstance}
-              ticket_id={ticket_id}
-              flow_id={flow_id}
               getStepIcon={getStepIcon}
               getStepIconBackground={getStepIconBackground}
               getStepBadgeStyles={getStepBadgeStyles}
               getTranslateStatus={getTranslateStatus}
-              showActionBar={false}
             />
           </AnimatePresence>
         </div>

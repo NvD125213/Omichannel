@@ -5,9 +5,7 @@ import {
   BadgeCheck,
   Bell,
   ChevronDown,
-  CreditCard,
   LogOut,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -105,23 +103,10 @@ export function NavUser({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Nâng cấp lên tài khoản Pro
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link href="/settings/account">
-                  <BadgeCheck />
-                  Thông tin tài khoản
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/settings">
-                  <CreditCard />
-                  Thanh toán
+                  <BadgeCheck />
+                  Thông tin tài khoản
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>

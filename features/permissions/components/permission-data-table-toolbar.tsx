@@ -91,7 +91,7 @@ export function FacetedFilter({
         <Command shouldFilter={!onSearch}>
           <CommandInput placeholder={title} onValueChange={onSearch} />
           <CommandList>
-            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandEmpty>Không có kết quả.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -143,7 +143,7 @@ export function FacetedFilter({
                     onSelect={() => onSelect(new Set())}
                     className="justify-center text-center"
                   >
-                    Clear filters
+                    Xóa bộ lọc
                   </CommandItem>
                 </CommandGroup>
               </>

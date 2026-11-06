@@ -26,14 +26,14 @@ import { PERMISSIONS_META } from "@/constants/permission-with-icon";
 const profileFormSchema = z.object({
   username: z
     .string()
-    .min(2, { message: "Username must be at least 2 characters." })
-    .max(30, { message: "Username must not be longer than 30 characters." }),
+    .min(2, { message: "Tên đăng nhập phải có ít nhất 2 ký tự." })
+    .max(30, { message: "Tên đăng nhập không quá 30 ký tự." }),
   email: z
-    .string({ message: "Please select an email to display." })
-    .email({ message: "Please enter a valid email address." }),
-  fullname: z.string().min(1, { message: "Fullname is required." }),
+    .string({ message: "Vui lòng chọn email hiển thị." })
+    .email({ message: "Email không hợp lệ." }),
+  fullname: z.string().min(1, { message: "Vui lòng nhập họ tên." }),
   is_active: z.string(),
-  role: z.string().min(1, { message: "Role is required." }),
+  role: z.string().min(1, { message: "Vui lòng chọn vai trò." }),
   permissions: z.string().optional(),
 });
 
@@ -81,7 +81,7 @@ export default function SettingsProfilePage() {
   }, [userProfile, form]);
 
   function onSubmit(data: ProfileFormValues) {
-    toast.message("Profile updated successfully!", {
+    toast.message("Đã cập nhật hồ sơ", {
       description: (
         <pre className="mt-2 overflow-x-auto rounded-md bg-slate-950 p-4">
           <code className="text-white text-xs">

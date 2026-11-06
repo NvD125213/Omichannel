@@ -53,9 +53,8 @@ export interface ListGraphsResponse {
 
 export interface GraphSummaryDocuments {
   total?: number;
-  indexed?: number;
+  ready?: number;
   failed?: number;
-  pending?: number;
   [key: string]: unknown;
 }
 
@@ -537,4 +536,38 @@ export interface ChatCompletionResponse {
 
 export interface ChatwootWebhookResponse {
   [key: string]: unknown;
+}
+
+// —— Dashboard ——
+
+export interface DashboardRangeParams {
+  from: string;
+  to: string;
+}
+
+export interface DashboardOverview {
+  sessions: number;
+  turns: number;
+  avg_turns_per_session: number;
+  handoff_sessions: number;
+  lead_sessions: number;
+  hot_lead_sessions: number;
+  tokens: { llm_total: number };
+}
+
+export interface DashboardTimeseries {
+  series: { bucket: string; sessions: number }[];
+}
+
+export interface DashboardTopics {
+  top: { topic: string; sessions: number; share: number }[];
+}
+
+export interface KnowledgeGaps {
+  items: {
+    question_key: string;
+    sample_question: string;
+    count: number;
+    reason: string;
+  }[];
 }

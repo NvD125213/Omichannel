@@ -43,6 +43,7 @@ import { useSendConversationRating } from "@/hooks/ratings/use-conversation-rati
 import { cn } from "@/lib/utils";
 import type { ChatConversation, ChatUser } from "../utils/types";
 import { ChatContactUpsertDialog } from "./chat-contact-upsert-dialog";
+import { ChatTicketActions } from "./chat-ticket-actions";
 import {
   CHAT_CONVERSATION_STATUS_OPTIONS,
   conversationStatusBadgeStyle,
@@ -256,6 +257,7 @@ export function ChatHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <ChatTicketActions conversation={conversation} />
         <Select
           value={conversationStatus}
           onValueChange={(value) =>

@@ -14,7 +14,6 @@ import {
   Settings2,
   LayoutGrid,
   List,
-  ListOrdered,
   RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -132,7 +131,7 @@ function Dock({
         mousePos.set(orientation === "vertical" ? e.pageY : e.pageX);
       }}
       role="toolbar"
-      aria-label="Filter dock"
+      aria-label="Thanh bộ lọc"
     >
       <DockContext.Provider
         value={{ mousePos, spring, distance, magnification, orientation }}
@@ -317,6 +316,8 @@ export type NavigationRailFilterProps = {
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
   searchDebounceMs?: number;
+  /** Giá trị đang áp dụng; khi về rỗng thì ô tìm kiếm được xóa theo. */
+  appliedSearch?: string;
   /** Ẩn ô tìm kiếm (dock + panel). Mặc định hiển thị. */
   showSearch?: boolean;
   /** Hiển thị nút làm mới khi được truyền. */
@@ -438,6 +439,7 @@ export function NavigationRailFilter({
   searchPlaceholder = "Tìm kiếm...",
   onSearchChange,
   searchDebounceMs = 500,
+  appliedSearch,
   showSearch = true,
   onRefresh,
   isRefreshing = false,
@@ -519,20 +521,16 @@ export function NavigationRailFilter({
   const [searchValue, setSearchValue] = useState("");
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
-  const [focusSection, setFocusSection] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [focusSearch, setFocusSearch] = useState(false);
 
   // Refs for each section
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const selectTriggerRef = useRef<HTMLButtonElement>(null);
-  const select2TriggerRef = useRef<HTMLButtonElement>(null);
-  const comboboxTriggerRef = useRef<HTMLButtonElement>(null);
-  const tagsTriggerRef = useRef<HTMLButtonElement>(null);
-  const tagsRef = useRef<HTMLDivElement>(null);
-  const columnsRef = useRef<HTMLDivElement>(null);
-  const kanbanPaginationRef = useRef<HTMLDivElement>(null);
 
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (appliedSearch === "") setSearchValue("");
+  }, [appliedSearch]);
 
   const debouncedSearchChange = useCallback(
     (value: string) => {
@@ -547,64 +545,17 @@ export function NavigationRailFilter({
     [onSearchChange, searchDebounceMs],
   );
 
-  // Handle focus when section changes
+  // Đợi panel mở xong mới đặt con trỏ vào ô tìm kiếm
   useEffect(() => {
-    if (!isExpanded || !focusSection) return;
+    if (!isExpanded || !focusSearch) return;
 
     const timer = setTimeout(() => {
-      switch (focusSection) {
-        case "search":
-          searchInputRef.current?.focus();
-          searchInputRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-        case "select":
-          selectTriggerRef.current?.focus();
-          selectTriggerRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-        case "select2":
-          select2TriggerRef.current?.focus();
-          select2TriggerRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-        case "combobox":
-          comboboxTriggerRef.current?.focus();
-          comboboxTriggerRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-        case "tags":
-          tagsRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-        case "columns":
-          columnsRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-        case "kanban-pagination":
-          kanbanPaginationRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-          break;
-      }
-      setFocusSection(null);
+      searchInputRef.current?.focus();
+      setFocusSearch(false);
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [isExpanded, focusSection]);
+  }, [isExpanded, focusSearch]);
 
   const openPanel = useCallback(() => {
     setPanelEverOpened(true);
@@ -631,17 +582,6 @@ export function NavigationRailFilter({
   const handleRailAnimationComplete = useCallback(() => {
     onLayoutTransitionChange?.(false);
   }, [onLayoutTransitionChange]);
-
-  // Handle click focus - expand and set section
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization
-  const handleClickFocus = useCallback(
-    (section: string) => {
-      openPanel();
-      setFocusSection(section);
-      setActiveSection(section);
-    },
-    [openPanel],
-  );
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const handleSearchChange = useCallback(
@@ -699,48 +639,14 @@ export function NavigationRailFilter({
     extraActiveFilterCount,
   ].reduce((a, b) => a + b, 0);
 
-  const getHeaderIcon = () => {
-    let icon: ReactNode = null;
-    let defaultIcon: ReactNode = null;
-
-    switch (activeSection) {
-      case "search":
-        icon = searchIcon;
-        defaultIcon = <Search className="size-5 text-primary" />;
-        break;
-      case "select":
-        icon = selectIcon;
-        defaultIcon = <ListFilter className="size-5 text-primary" />;
-        break;
-      case "select2":
-        icon = select2Icon;
-        defaultIcon = <ListFilter className="size-5 text-primary" />;
-        break;
-      case "combobox":
-        icon = comboboxIcon;
-        defaultIcon = <Layers className="size-5 text-primary" />;
-        break;
-      case "tags":
-        icon = tagsIcon;
-        defaultIcon = <Tags className="size-5 text-primary" />;
-        break;
-      case "columns":
-        icon = columnIcon;
-        defaultIcon = <Settings2 className="size-5 text-primary" />;
-        break;
-      default:
-        icon = filterIcon;
-        defaultIcon = <Filter className="size-5 text-primary" />;
-    }
-
-    if (icon && isValidElement(icon)) {
-      return cloneElement(icon as ReactElement<{ className?: string }>, {
+  const headerIcon =
+    filterIcon && isValidElement(filterIcon) ? (
+      cloneElement(filterIcon as ReactElement<{ className?: string }>, {
         className: "size-5 text-primary",
-      });
-    }
-
-    return icon || defaultIcon;
-  };
+      })
+    ) : (
+      <Filter className="size-5 text-primary" />
+    );
 
   const renderLabelIcon = (icon: ReactNode, defaultIconKey: string) => {
     if (icon && isValidElement(icon)) {
@@ -963,7 +869,7 @@ export function NavigationRailFilter({
           <DockItem
             onClick={() => {
               openPanel();
-              setActiveSection(null);
+              if (showSearch) setFocusSearch(true);
             }}
             isActive={hasActiveFilters}
             badge={hasActiveFilters ? totalActiveFilters : undefined}
@@ -994,27 +900,6 @@ export function NavigationRailFilter({
             </DockItem>
           )}
 
-          <div
-            className={cn(
-              "bg-border/50",
-              orientation === "vertical" ? "w-6 h-px" : "h-6 w-px",
-            )}
-          />
-
-          {/* Search */}
-          {showSearch && (
-            <DockItem
-              onClick={() => handleClickFocus("search")}
-              isActive={!!searchValue}
-              badge={searchValue ? 1 : undefined}
-            >
-              <DockLabel>Tìm kiếm</DockLabel>
-              <DockIcon>
-                {searchIcon || <Search className="size-full" />}
-              </DockIcon>
-            </DockItem>
-          )}
-
           {/* Refresh */}
           {onRefresh && (
             <DockItem onClick={onRefresh}>
@@ -1028,92 +913,6 @@ export function NavigationRailFilter({
               </DockIcon>
             </DockItem>
           )}
-
-          {/* Select */}
-          {selectOptions.length > 0 && (
-            <DockItem
-              onClick={() => handleClickFocus("select")}
-              isActive={!!selectValue}
-              badge={selectValue ? 1 : undefined}
-            >
-              <DockLabel>
-                {selectValue
-                  ? selectOptions.find((o) => o.value === selectValue)?.label ||
-                    selectLabel
-                  : selectPlaceholder}
-              </DockLabel>
-              <DockIcon>
-                {selectIcon || <ListFilter className="size-full" />}
-              </DockIcon>
-            </DockItem>
-          )}
-
-          {/* Select 2 (Priority) */}
-          {select2Options.length > 0 && (
-            <DockItem
-              onClick={() => handleClickFocus("select2")}
-              isActive={!!select2Value}
-              badge={select2Value ? 1 : undefined}
-            >
-              <DockLabel>
-                {select2Value
-                  ? select2Options.find((o) => o.value === select2Value)
-                      ?.label || select2Label
-                  : select2Placeholder}
-              </DockLabel>
-              <DockIcon>
-                {select2Icon || <ListFilter className="size-full" />}
-              </DockIcon>
-            </DockItem>
-          )}
-
-          {/* Combobox */}
-          {comboboxOptions.length > 0 && (
-            <DockItem
-              onClick={() => handleClickFocus("combobox")}
-              isActive={comboboxValues.length > 0}
-              badge={comboboxValues.length || undefined}
-            >
-              <DockLabel>{comboboxLabel}</DockLabel>
-              <DockIcon>
-                {comboboxIcon || <Layers className="size-full" />}
-              </DockIcon>
-            </DockItem>
-          )}
-
-          {/* Tags */}
-          {tags.length > 0 && (
-            <DockItem
-              onClick={() => handleClickFocus("tags")}
-              isActive={selectedTags.length > 0}
-              badge={selectedTags.length || undefined}
-            >
-              <DockLabel>Tags</DockLabel>
-              <DockIcon>{tagsIcon || <Tags className="size-full" />}</DockIcon>
-            </DockItem>
-          )}
-
-          {/* Columns (Display Options) */}
-          {columnOptions.length > 0 && (
-            <DockItem onClick={() => handleClickFocus("columns")}>
-              <DockLabel>Hiển thị cột</DockLabel>
-              <DockIcon>
-                {columnIcon || <Settings2 className="size-full" />}
-              </DockIcon>
-            </DockItem>
-          )}
-
-          {/* Kanban pagination (chỉ khi viewMode === "kanban") */}
-          {viewMode === "kanban" &&
-            onKanbanPageChange &&
-            onKanbanPageSizeChange && (
-              <DockItem onClick={() => handleClickFocus("kanban-pagination")}>
-                <DockLabel>Phân trang</DockLabel>
-                <DockIcon>
-                  <ListOrdered className="size-full" />
-                </DockIcon>
-              </DockItem>
-            )}
 
           {/* Clear All */}
           {hasActiveFilters && (
@@ -1151,12 +950,9 @@ export function NavigationRailFilter({
           <motion.div className="flex-shrink-0 border-b border-border p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <motion.div
-                  key={activeSection || "default"}
-                  className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10"
-                >
-                  {getHeaderIcon()}
-                </motion.div>
+                <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10">
+                  {headerIcon}
+                </div>
                 <div>
                   <h2 className="font-semibold text-base">Bộ lọc</h2>
                   {hasActiveFilters && (
@@ -1236,7 +1032,6 @@ export function NavigationRailFilter({
                     </label>
                     <Select value={selectValue} onValueChange={onSelectChange}>
                       <SelectTrigger
-                        ref={selectTriggerRef}
                         className="w-full h-10 bg-transparent border-input focus:ring-2 focus:ring-primary/20"
                       >
                         <SelectValue placeholder={selectPlaceholder} />
@@ -1270,7 +1065,6 @@ export function NavigationRailFilter({
                       onValueChange={onSelect2Change}
                     >
                       <SelectTrigger
-                        ref={select2TriggerRef}
                         className="w-full h-10 bg-transparent border-input focus:ring-2 focus:ring-primary/20"
                       >
                         <SelectValue placeholder={select2Placeholder} />
@@ -1309,7 +1103,6 @@ export function NavigationRailFilter({
                     <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
                       <PopoverTrigger asChild>
                         <Button
-                          ref={comboboxTriggerRef}
                           variant="outline"
                           role="combobox"
                           aria-expanded={comboboxOpen}
@@ -1393,7 +1186,7 @@ export function NavigationRailFilter({
               {tags.length > 0 && (
                 <>
                   <Separator />
-                  <div ref={tagsRef} className="space-y-2">
+                  <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(tagsIcon, "tags")}
                       Tags
@@ -1401,7 +1194,6 @@ export function NavigationRailFilter({
                     <Popover open={tagsOpen} onOpenChange={setTagsOpen}>
                       <PopoverTrigger asChild>
                         <Button
-                          ref={tagsTriggerRef}
                           variant="outline"
                           role="combobox"
                           aria-expanded={tagsOpen}
@@ -1501,7 +1293,7 @@ export function NavigationRailFilter({
               {columnOptions.length > 0 && (
                 <>
                   <Separator />
-                  <div ref={columnsRef} className="space-y-3">
+                  <div className="space-y-3">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(columnIcon, "columns")}
                       Hiển thị cột
@@ -1542,7 +1334,7 @@ export function NavigationRailFilter({
                 onKanbanPageSizeChange && (
                   <>
                     <Separator />
-                    <div ref={kanbanPaginationRef} className="space-y-3">
+                    <div className="space-y-3">
                       <div className="space-y-3">
                         <div className="space-y-2">
                           <span className="text-xs text-muted-foreground">
@@ -1576,7 +1368,7 @@ export function NavigationRailFilter({
                             Số ticket / trang
                           </span>
                           <Select
-                            value={String(kanbanPageSize ?? 10)}
+                            value={String(kanbanPageSize ?? 100)}
                             onValueChange={(v) =>
                               onKanbanPageSizeChange?.(Number(v))
                             }
@@ -1585,7 +1377,7 @@ export function NavigationRailFilter({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {[10, 20, 30, 50].map((size) => (
+                              {[20, 50, 100].map((size) => (
                                 <SelectItem key={size} value={String(size)}>
                                   {size}
                                 </SelectItem>
@@ -1707,7 +1499,7 @@ export function NavigationRailFilterDemo() {
       onTagSelect={handleTagSelect}
       onTagRemove={handleTagRemove}
       onClearAll={handleClearAll}
-      onApplyFilters={() => console.log("Áp dụng bộ lọc")}
+      onApplyFilters={() => {}}
     />
   );
 }

@@ -1361,7 +1361,7 @@ function CsatResponsesDetail({
   );
 }
 
-function CsatPanel({
+export function CsatPanel({
   tenantId,
   since,
   until,
@@ -1759,7 +1759,7 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-12 lg:items-stretch">
-        <Card className="flex flex-col border-border/50 bg-card py-0 shadow-sm lg:col-span-4">
+        <Card className="flex flex-col border-border/50 bg-card py-0 shadow-sm lg:col-span-12">
           <CardHeader className="px-5 pt-5 pb-0">
             <CardTitle className="text-xl font-bold">Hội thoại</CardTitle>
             <CardDescription>
@@ -1856,11 +1856,6 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col border-border/50 bg-card py-0 shadow-sm lg:col-span-8">
-          <CardContent className="flex flex-1 flex-col px-5 py-5 sm:px-6">
-            <CsatPanel tenantId={tenantId} since={since} until={until} />
-          </CardContent>
-        </Card>
       </div>
 
       <MetricsGrid items={overviewItems} />

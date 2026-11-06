@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { needsCustomerChoice } from "@/hooks/customer/use-customer-crm";
+import { toastApiMutation } from "@/lib/toast-api-mutation";
 import {
   callLogService,
   type CreateCallLogRequest,
+  type CreateTicketFromCallRequest,
   type GetCallLogEventsParams,
   type GetCallLogsParams,
   type UpdateCallLogRequest,
@@ -9,6 +13,7 @@ import {
 
 const QUERY_KEY = "call-logs";
 const EVENTS_QUERY_KEY = "call-log-events";
+const CONTEXT_QUERY_KEY = "call-context";
 
 export const useGetCallLogs = (params?: GetCallLogsParams, enabled = true) => {
   return useQuery({
@@ -16,6 +21,57 @@ export const useGetCallLogs = (params?: GetCallLogsParams, enabled = true) => {
     queryFn: () => callLogService.getCallLogs(params),
     enabled,
     placeholderData: (previousData) => previousData,
+  });
+};
+
+export const useCallContext = (sipCallId: string | null, enabled: boolean) =>
+  useQuery({
+    queryKey: [CONTEXT_QUERY_KEY, "call", sipCallId],
+    queryFn: () => callLogService.getCallContext(sipCallId ?? ""),
+    enabled: enabled && !!sipCallId,
+  });
+
+export const usePhoneContext = (phone: string | null, enabled: boolean) =>
+  useQuery({
+    queryKey: [CONTEXT_QUERY_KEY, "phone", phone],
+    queryFn: () => callLogService.getPhoneContext(phone ?? ""),
+    enabled: enabled && !!phone,
+  });
+
+export const useCreateCustomerFromCall = (sipCallId: string) => {
+  const queryClient = useQueryClient();
+  const fallback = "Không tạo được khách hàng";
+  return useMutation({
+    mutationFn: (data: { customer_id?: string }) =>
+      callLogService.createCustomerFromCall(sipCallId, data),
+    onSuccess: (res) => {
+      if (!needsCustomerChoice(res)) {
+        toastApiMutation(res, "Đã gắn khách hàng", fallback);
+      }
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CONTEXT_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+    },
+    onError: () => toast.error(fallback),
+  });
+};
+
+export const useCreateTicketFromCall = (sipCallId: string) => {
+  const queryClient = useQueryClient();
+  const fallback = "Không tạo được ticket";
+  return useMutation({
+    mutationFn: (data: CreateTicketFromCallRequest) =>
+      callLogService.createTicketFromCall(sipCallId, data),
+    onSuccess: (res) => {
+      if (res.status_code >= 400) {
+        toast.error(res.message || fallback);
+        return;
+      }
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: [CONTEXT_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+    },
+    onError: () => toast.error(fallback),
   });
 };
 

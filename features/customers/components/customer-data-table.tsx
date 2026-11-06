@@ -24,6 +24,7 @@ import {
   Phone,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -52,6 +53,8 @@ import {
   withDefault,
 } from "use-query-params";
 import type { Customer } from "@/services/customer/service";
+import type { ObjectSchemaField } from "@/services/object-schema/service";
+import { formatObjectFieldValue } from "./object-field-input";
 import { CustomerDataPagination } from "./customer-pagination";
 import { CustomerDataToolbar } from "./customer-data-toolbar";
 import { convertDateTime } from "@/utils/convert-time";
@@ -69,6 +72,7 @@ interface CustomerDataTableProps {
     total_pages: number;
   };
   isLoading?: boolean;
+  listFields?: ObjectSchemaField[];
   columnVisibility?: VisibilityState;
   onColumnVisibilityChange?: (visibility: VisibilityState) => void;
 }
@@ -79,6 +83,7 @@ export function CustomerDataTable({
   onEditCustomer,
   pagination,
   isLoading,
+  listFields = [],
   columnVisibility: externalColumnVisibility,
   onColumnVisibilityChange,
 }: CustomerDataTableProps) {
@@ -208,7 +213,12 @@ export function CustomerDataTable({
         const customer = row.original;
         return (
           <div className="flex flex-col">
-            <span className="font-medium">{customer.name}</span>
+            <Link
+              href={`/customers/${customer.id}`}
+              className="font-medium hover:underline"
+            >
+              {customer.name}
+            </Link>
             <span className="text-sm text-muted-foreground">
               {customer.email}
             </span>
@@ -236,6 +246,21 @@ export function CustomerDataTable({
       ),
       cell: ({ row }) => <span className="text-sm">{row.original.phone}</span>,
     },
+    ...listFields.map(
+      (field): ColumnDef<Customer> => ({
+        id: `cf_${field.key}`,
+        header: field.label,
+        enableSorting: false,
+        cell: ({ row }) => (
+          <span className="text-sm">
+            {formatObjectFieldValue(
+              field,
+              row.original.custom_fields?.[field.key],
+            )}
+          </span>
+        ),
+      }),
+    ),
     {
       accessorKey: "tags",
       header: "Tags",

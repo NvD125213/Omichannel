@@ -20,7 +20,7 @@ export function ForbiddenError() {
           <Button variant="outline" onClick={() => router.back()}>
             Quay lại
           </Button>
-          <Button onClick={() => router.push("/")}>Back to Home</Button>
+          <Button onClick={() => router.push("/")}>Về trang chủ</Button>
         </div>
       </div>
     </div>

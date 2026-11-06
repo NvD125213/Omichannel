@@ -177,7 +177,7 @@ function DepartmentsPageContent() {
           <AppBreadcrumb
             items={[
               {
-                label: "Home",
+                label: "Trang chủ",
                 href: "/dashboard",
                 icon: <Home className="size-4" />,
               },

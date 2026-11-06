@@ -1,4 +1,8 @@
 import apiClient from "@/lib/api-client";
+import type {
+  CustomerLinkResult,
+  CustomerMatchContext,
+} from "@/services/customer/crm-service";
 
 export type CallDirection = "inbound" | "outbound" | string;
 
@@ -87,6 +91,19 @@ export interface Pagination {
   page: number;
   page_size: number;
   total_pages: number;
+}
+
+export interface CallContext extends CustomerMatchContext {
+  phone_number: string;
+  call: CallLog | null;
+}
+
+export interface CreateTicketFromCallRequest {
+  title?: string;
+  description?: string;
+  priority?: string;
+  flow_id?: string;
+  assigned_to?: string;
 }
 
 export interface GetCallLogsParams {
@@ -214,6 +231,44 @@ export const callLogService = {
       `/call-logs/${encodeURIComponent(sipCallId)}`,
       data,
     );
+    return response.data;
+  },
+
+  /** Dữ liệu popup cuộc gọi: khách hàng, ticket đang mở, ứng viên khi trùng */
+  getCallContext: async (sipCallId: string) => {
+    const response = await apiClient.get<ApiResponse<CallContext>>(
+      `/call-logs/${encodeURIComponent(sipCallId)}/context`,
+    );
+    return response.data;
+  },
+
+  /** Như getCallContext khi softphone chỉ biết số điện thoại */
+  getPhoneContext: async (phone: string) => {
+    const response = await apiClient.get<ApiResponse<CallContext>>(
+      "/call-logs/phone-context",
+      { params: { phone } },
+    );
+    return response.data;
+  },
+
+  createCustomerFromCall: async (
+    sipCallId: string,
+    data: { customer_id?: string },
+  ) => {
+    const response = await apiClient.post<ApiResponse<CustomerLinkResult>>(
+      `/call-logs/${encodeURIComponent(sipCallId)}/customer`,
+      data,
+    );
+    return response.data;
+  },
+
+  createTicketFromCall: async (
+    sipCallId: string,
+    data: CreateTicketFromCallRequest,
+  ) => {
+    const response = await apiClient.post<
+      ApiResponse<{ id: string; code: string }>
+    >(`/call-logs/${encodeURIComponent(sipCallId)}/ticket`, data);
     return response.data;
   },
 

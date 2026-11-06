@@ -7,6 +7,8 @@ import {
   SidebarRail,
   Sidebar as UISidebar,
 } from "@/components/ui/sidebar";
+import { adminSidebarData, isAdminPath } from "@/constants/admin-sidebar-data";
+import { usePathname } from "next/navigation";
 import { sidebarData } from "@/constants/sidebar-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useSidebarConfig } from "@/contexts/sidebar-context";
@@ -25,9 +27,15 @@ type AppSidebarProps = React.ComponentProps<typeof UISidebar> & {
 };
 
 export default function AppSidebar({
-  navGroups = sidebarData.navGroups,
+  navGroups: navGroupsProp,
   ...props
 }: AppSidebarProps) {
+  const pathname = usePathname();
+  const navGroups =
+    navGroupsProp ??
+    (isAdminPath(pathname ?? "")
+      ? adminSidebarData.navGroups
+      : sidebarData.navGroups);
   const { permissions, isPlatformAdmin } = useAuth();
   const { config } = useSidebarConfig();
   const totalUnread = useTotalUnread();

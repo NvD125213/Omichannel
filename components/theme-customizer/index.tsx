@@ -152,7 +152,7 @@ export function ThemeCustomizer({ open, onOpenChange }: ThemeCustomizerProps) {
               </div>
             </div>
             <SheetDescription className="text-sm text-muted-foreground sr-only">
-              Customize the them and layout of your dashboard.
+              Tùy chỉnh giao diện và bố cục bảng điều khiển.
             </SheetDescription>
           </SheetHeader>
 

@@ -71,6 +71,7 @@ import { EmptyData } from "@/components/empty-data";
 import { IconMoodEmpty } from "@tabler/icons-react";
 import { convertDateTime } from "@/utils/convert-time";
 import Link from "next/link";
+import { TicketSlaBadge } from "@/features/tickets/ticket-sla/components/ticket-sla-badge";
 
 interface DataTableProps {
   tickets: Ticket[];
@@ -509,6 +510,41 @@ export function DataTable({
       },
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id));
+      },
+    },
+    {
+      accessorKey: "sla_status",
+      header: "SLA",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <TicketSlaBadge
+          status={row.original.sla_status}
+          dueAt={row.original.resolution_due_at}
+        />
+      ),
+    },
+    {
+      accessorKey: "customer_name",
+      header: "Khách hàng",
+      enableSorting: false,
+      cell: ({ row }) => {
+        const { customer_id, customer_name, customer_phone } = row.original;
+        if (!customer_id) {
+          return <span className="text-muted-foreground text-sm">-</span>;
+        }
+        return (
+          <Link
+            href={`/customers/${customer_id}`}
+            className="flex flex-col hover:underline"
+          >
+            <span className="text-sm font-medium">{customer_name}</span>
+            {customer_phone && (
+              <span className="text-muted-foreground text-xs">
+                {customer_phone}
+              </span>
+            )}
+          </Link>
+        );
       },
     },
     {

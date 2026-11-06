@@ -1,5 +1,7 @@
 "use client";
 
+import { isAdminPath } from "@/constants/admin-sidebar-data";
+import { useAuth } from "@/contexts/auth-context";
 import { Check, ChevronsUpDown } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -36,14 +38,25 @@ const CHATBOT_WORKSPACE = {
   href: "/ai/dashboard",
 } as const;
 
-const WORKSPACES = [DASHBOARD_WORKSPACE, CHATBOT_WORKSPACE] as const;
+const ADMIN_WORKSPACE = {
+  id: "admin",
+  name: "Super Admin",
+  plan: "Quản trị nền tảng",
+  href: "/admin",
+} as const;
+
+const WORKSPACES = [
+  DASHBOARD_WORKSPACE,
+  CHATBOT_WORKSPACE,
+  ADMIN_WORKSPACE,
+] as const;
 
 type Workspace = (typeof WORKSPACES)[number];
 
 function isWorkspaceActive(pathname: string, workspace: Workspace) {
-  return workspace.id === "chatbot"
-    ? isChatbotPath(pathname)
-    : !isChatbotPath(pathname);
+  if (workspace.id === "admin") return isAdminPath(pathname);
+  if (workspace.id === "chatbot") return isChatbotPath(pathname);
+  return !isChatbotPath(pathname) && !isAdminPath(pathname);
 }
 
 export function TeamSwitcher() {
@@ -51,14 +64,17 @@ export function TeamSwitcher() {
   const pathname = usePathname();
   const { isMobile, state } = useSidebar();
   const { hasGraphAccess } = useGraphAccess();
+  const { isPlatformAdmin } = useAuth();
   const isCollapsed = state === "collapsed";
 
   const availableWorkspaces = useMemo(
     () =>
-      hasGraphAccess
-        ? [...WORKSPACES]
-        : WORKSPACES.filter((workspace) => workspace.id !== "chatbot"),
-    [hasGraphAccess],
+      WORKSPACES.filter(
+        (workspace) =>
+          (workspace.id !== "chatbot" || hasGraphAccess) &&
+          (workspace.id !== "admin" || isPlatformAdmin),
+      ),
+    [hasGraphAccess, isPlatformAdmin],
   );
 
   const activeWorkspace = useMemo(() => {
@@ -92,7 +108,9 @@ export function TeamSwitcher() {
       {!isCollapsed && (
         <>
           <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-semibold">{activeWorkspace.name}</span>
+            <span className="truncate font-semibold">
+              {activeWorkspace.name}
+            </span>
             <span className="truncate text-xs text-white">
               {activeWorkspace.plan}
             </span>

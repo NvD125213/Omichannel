@@ -17,12 +17,6 @@ const COOKIE_OPTIONS: Cookies.CookieAttributes = {
   path: "/",
 };
 
-// Refresh token có thời gian sống dài hơn (30 ngày)
-const REFRESH_TOKEN_COOKIE_OPTIONS: Cookies.CookieAttributes = {
-  ...COOKIE_OPTIONS,
-  expires: 30,
-};
-
 // Types
 export interface LoginRequest {
   username: string;
@@ -35,8 +29,9 @@ export interface LoginResponse {
   status_code: number;
   message: string;
   data: {
-    access_token: string;
-    refresh_token: string;
+    access_token?: string;
+    two_factor_required?: boolean;
+    challenge_token?: string;
   };
 }
 
@@ -53,7 +48,6 @@ export interface RefreshTokenResponse {
   message: string;
   data: {
     access_token: string;
-    refresh_token: string;
   } | null;
 }
 
@@ -65,22 +59,15 @@ export interface ApiError {
 
 // Token Keys
 const ACCESS_TOKEN_KEY = "access_token";
-const REFRESH_TOKEN_KEY = "refresh_token";
+// Cookie cũ do JS ghi. Refresh token nay nằm trong cookie HttpOnly do backend đặt.
+const LEGACY_REFRESH_TOKEN_KEY = "refresh_token";
 
 /**
- * Lưu tokens vào cookies
- * @param accessToken - Access token từ API
- * @param refreshToken - Refresh token từ API
- *
- * NOTE: Để chuyển sang HttpOnly cookies (an toàn hơn):
- * 1. Tạo API route: /api/auth/set-tokens
- * 2. Server sẽ set cookies với httpOnly: true
- * 3. Client không thể đọc được cookies này (chống XSS)
+ * Lưu access token vào cookie. Refresh token do backend quản lý, JS không đọc được.
  */
-export function setTokens(accessToken: string, refreshToken: string): void {
+export function setAccessToken(accessToken: string): void {
   if (typeof window !== "undefined") {
     Cookies.set(ACCESS_TOKEN_KEY, accessToken, COOKIE_OPTIONS);
-    Cookies.set(REFRESH_TOKEN_KEY, refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS);
   }
 }
 
@@ -96,23 +83,29 @@ export function getAccessToken(): string | null {
 }
 
 /**
- * Lấy refresh token từ cookies
- * @returns Refresh token hoặc null nếu không tồn tại
+ * Refresh token cũ của phiên đăng nhập trước khi chuyển sang cookie HttpOnly.
+ * Chỉ dùng để đổi một lần lấy cookie mới. Bỏ hàm này khi các phiên cũ đã hết hạn.
  */
-export function getRefreshToken(): string | null {
+export function getLegacyRefreshToken(): string | null {
   if (typeof window !== "undefined") {
-    return Cookies.get(REFRESH_TOKEN_KEY) || null;
+    return Cookies.get(LEGACY_REFRESH_TOKEN_KEY) || null;
   }
   return null;
 }
 
+export function clearLegacyRefreshToken(): void {
+  if (typeof window !== "undefined") {
+    Cookies.remove(LEGACY_REFRESH_TOKEN_KEY, { path: "/" });
+  }
+}
+
 /**
- * Xóa tất cả tokens khỏi cookies (dùng khi logout)
+ * Xóa token phía client (dùng khi logout). Cookie HttpOnly do backend xóa ở route logout.
  */
 export function clearTokens(): void {
   if (typeof window !== "undefined") {
     Cookies.remove(ACCESS_TOKEN_KEY, { path: "/" });
-    Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
+    clearLegacyRefreshToken();
   }
 }
 

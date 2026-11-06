@@ -25,11 +25,13 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import {
+  Bell,
   Building2,
-  Monitor,
+  ListTree,
   Palette,
   PanelLeft,
   PanelLeftClose,
+  ShieldCheck,
   UserCog,
 } from "lucide-react";
 import type { ElementType } from "react";
@@ -61,6 +63,16 @@ const settingsNavGroups: SettingsNavGroup[] = [
         href: "/settings",
         icon: UserCog,
       },
+      {
+        title: "Bảo mật",
+        href: "/settings/account",
+        icon: ShieldCheck,
+      },
+      {
+        title: "Thông báo",
+        href: "/settings/notifications",
+        icon: Bell,
+      },
     ],
   },
   {
@@ -75,6 +87,12 @@ const settingsNavGroups: SettingsNavGroup[] = [
           PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
           PERMISSIONS.EDIT_OWN_TENANT_SETTINGS,
         ],
+      },
+      {
+        title: "Cấu trúc thông tin",
+        href: "/settings/object-schema",
+        icon: ListTree,
+        permissions: [PERMISSIONS.EDIT_OWN_TENANT_SETTINGS],
       },
       {
         title: "Nhân viên hỗ trợ",
@@ -94,6 +112,12 @@ const settingsNavGroups: SettingsNavGroup[] = [
           PERMISSIONS.VIEW_MESSAGING_LABELS,
           PERMISSIONS.CREATE_MESSAGING_LABEL,
         ],
+      },
+      {
+        title: "Câu trả lời mẫu",
+        href: "/settings/canned-response",
+        icon: IconMessageCircle,
+        permissions: [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS],
       },
       {
         title: "Quản lý đội nhóm",
@@ -122,11 +146,6 @@ const settingsNavGroups: SettingsNavGroup[] = [
         title: "Giao diện",
         href: "/settings/appearance",
         icon: Palette,
-      },
-      {
-        title: "Hiển thị",
-        href: "/settings/display",
-        icon: Monitor,
       },
     ],
   },

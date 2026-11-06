@@ -1,0 +1,296 @@
+"use client";
+
+import { Plus, TicketCheck } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
+import { useConversationCustomer } from "@/hooks/customer/use-customer-crm";
+import { useGetTicketFlows } from "@/hooks/ticket/ticket-flows/use-ticket-flow";
+import {
+  useConversationTickets,
+  useCreateTicketFromConversation,
+} from "@/hooks/ticket/ticket-list/use-ticket-workflow";
+import type { ChatConversation } from "../utils/types";
+
+const PRIORITIES = [
+  { value: "low", label: "Thấp" },
+  { value: "medium", label: "Trung bình" },
+  { value: "high", label: "Cao" },
+  { value: "urgent", label: "Khẩn cấp" },
+  { value: "critical", label: "Nghiêm trọng" },
+];
+
+const NO_FLOW = "__none__";
+
+function CreateTicketDialog({
+  conversation,
+  conversationId,
+  onClose,
+}: {
+  conversation: ChatConversation;
+  conversationId: number;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [title, setTitle] = useState(`Hỗ trợ ${conversation.name}`);
+  const [description, setDescription] = useState(
+    conversation.lastMessage?.content ?? "",
+  );
+  const [priority, setPriority] = useState("medium");
+  const [flowId, setFlowId] = useState(NO_FLOW);
+  const createTicket = useCreateTicketFromConversation(conversationId);
+  const { data: customerResponse } = useConversationCustomer(
+    conversationId,
+    undefined,
+    true,
+  );
+  const customerContext = customerResponse?.data;
+  const contact = customerContext?.contact;
+  const contactSummary = [contact?.phone, contact?.email]
+    .filter(Boolean)
+    .join(" · ");
+  const { data: flowsResponse } = useGetTicketFlows({
+    page: 1,
+    page_size: 100,
+  });
+  const flows = flowsResponse?.data.data.flows ?? [];
+  const hasFlow = flowId !== NO_FLOW;
+
+  const submit = () =>
+    createTicket.mutate(
+      {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        priority,
+        conversation_id: conversationId,
+        ...(hasFlow ? { flow_id: flowId } : { assigned_to: user?.id }),
+      },
+      {
+        onSuccess: (response) => {
+          if (response.status_code >= 400) return;
+          const { id, code } = response.data;
+          toast.success(`Đã tạo ticket ${code}`, {
+            action: {
+              label: "Mở ticket",
+              onClick: () => router.push(`/tickets/${id}`),
+            },
+          });
+          onClose();
+        },
+      },
+    );
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Tạo ticket từ hội thoại</DialogTitle>
+          <DialogDescription>
+            Ticket được gắn với hội thoại này và tự khớp khách hàng theo số điện
+            thoại hoặc email.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="chat-ticket-title">Tiêu đề</Label>
+            <Input
+              id="chat-ticket-title"
+              value={title}
+              maxLength={255}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="chat-ticket-description">Mô tả</Label>
+            <Textarea
+              id="chat-ticket-description"
+              value={description}
+              rows={4}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Mức ưu tiên</Label>
+              <Select value={priority} onValueChange={setPriority}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRIORITIES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Luồng xử lý</Label>
+              <Select value={flowId} onValueChange={setFlowId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_FLOW}>Không dùng luồng</SelectItem>
+                  {flows.map((flow) => (
+                    <SelectItem key={flow.id} value={flow.id}>
+                      {flow.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="rounded-md border px-3 py-2 text-sm">
+            <p className="text-muted-foreground text-xs">Khách hàng</p>
+            {customerContext?.customer ? (
+              <p className="font-medium">{customerContext.customer.name}</p>
+            ) : contactSummary ? (
+              <p>
+                <span className="font-medium">
+                  {contact?.name || conversation.name}
+                </span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  ({contactSummary}), sẽ tạo khách hàng mới
+                </span>
+              </p>
+            ) : (
+              <p className="text-muted-foreground">
+                Liên hệ chưa có số điện thoại hoặc email nên chưa gắn được khách
+                hàng.
+              </p>
+            )}
+          </div>
+          <p className="text-muted-foreground text-xs">
+            {hasFlow
+              ? "Ticket sẽ được giao theo bước đầu của luồng."
+              : "Ticket sẽ được giao cho bạn."}
+          </p>
+        </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button
+            type="button"
+            disabled={!title.trim() || createTicket.isPending}
+            onClick={submit}
+          >
+            {createTicket.isPending ? "Đang tạo..." : "Tạo ticket"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ChatTicketActions({
+  conversation,
+}: {
+  conversation: ChatConversation;
+}) {
+  const { hasPermission } = useAuth();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const canView = hasPermission(PERMISSIONS.VIEW_TICKETS);
+  const canCreate = hasPermission(PERMISSIONS.CREATE_TICKET);
+  // Kết quả tìm kiếm có thể mang id tạm, không gắn ticket được.
+  const conversationId = /^\d+$/.test(conversation.id)
+    ? Number(conversation.id)
+    : null;
+  const { data: tickets } = useConversationTickets(
+    conversationId,
+    canView && conversationId !== null,
+  );
+
+  if (conversationId === null) return null;
+
+  return (
+    <>
+      {canView && !!tickets?.length && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="h-8">
+              <TicketCheck className="size-4" />
+              <Badge variant="secondary" className="h-5 px-1.5">
+                {tickets.length}
+              </Badge>
+              <span className="sr-only">Ticket của hội thoại</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-72">
+            {tickets.map((ticket) => (
+              <DropdownMenuItem key={ticket.id} asChild>
+                <Link
+                  href={`/tickets/${ticket.ticket_id}`}
+                  className="flex cursor-pointer flex-col items-start gap-0.5"
+                >
+                  <span className="text-xs font-medium">
+                    {ticket.ticket_code}
+                  </span>
+                  <span className="text-muted-foreground w-full truncate text-xs">
+                    {ticket.ticket_title}
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+
+      {canCreate && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8"
+          onClick={() => setIsCreateOpen(true)}
+        >
+          <Plus className="size-4" />
+          Tạo ticket
+        </Button>
+      )}
+
+      {isCreateOpen && (
+        <CreateTicketDialog
+          conversation={conversation}
+          conversationId={conversationId}
+          onClose={() => setIsCreateOpen(false)}
+        />
+      )}
+    </>
+  );
+}

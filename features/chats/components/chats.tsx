@@ -55,6 +55,7 @@ import {
   type ConversationSidebarAssigneeFilter,
   type ConversationSidebarLabelFilter,
 } from "./chat-notification-sidebar";
+import { ChatCustomerPanel } from "@/features/customers/components/chat-customer-panel";
 import { ChatHeader } from "./chat-header";
 import { MessageInput } from "./message-input";
 import { MessageList } from "./message-list";
@@ -1556,6 +1557,11 @@ export function Chat() {
             )}
           </div>
         </div>
+
+        <ChatCustomerPanel
+          conversationId={selectedConversation}
+          tenantId={tenantId || undefined}
+        />
 
         <NavigationRailFilter
           displayMode="overlay"

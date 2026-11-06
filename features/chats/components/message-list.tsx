@@ -983,12 +983,19 @@ export function MessageList({
                           isOwnMessage ? "order-2" : "order-1",
                           isDeleted
                             ? "bg-muted/60 text-muted-foreground italic"
-                            : isOwnMessage
-                              ? "bg-primary text-primary-foreground rounded-br-md"
-                              : "bg-muted rounded-bl-md",
+                            : message.private
+                              ? "border border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100"
+                              : isOwnMessage
+                                ? "bg-primary text-primary-foreground rounded-br-md"
+                                : "bg-muted rounded-bl-md",
                           isConsecutive && "mt-1",
                         )}
                       >
+                        {message.private && !isDeleted && (
+                          <p className="mb-1 text-xs font-semibold">
+                            Ghi chú nội bộ, khách không thấy
+                          </p>
+                        )}
                         {replyParentId && !isDeleted && (
                           <div
                             className={cn(

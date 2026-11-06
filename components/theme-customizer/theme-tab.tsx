@@ -132,7 +132,7 @@ export function ThemeTab({
           }}
         >
           <SelectTrigger className="w-full cursor-pointer">
-            <SelectValue placeholder="Choose Shadcn Theme" />
+            <SelectValue placeholder="Chọn giao diện Shadcn" />
           </SelectTrigger>
           <SelectContent className="max-h-60">
             <div className="p-2">
@@ -211,7 +211,7 @@ export function ThemeTab({
           }}
         >
           <SelectTrigger className="w-full cursor-pointer">
-            <SelectValue placeholder="Choose Tweakcn Theme" />
+            <SelectValue placeholder="Chọn giao diện Tweakcn" />
           </SelectTrigger>
           <SelectContent className="max-h-60">
             <div className="p-2">

@@ -75,6 +75,15 @@ const ActionTypeLabels: Record<string, string> = {
   COMMENTED: "Bình luận",
   ATTACHED: "Đính kèm",
   DETACHED: "Gỡ đính kèm",
+  STATUS_CHANGED: "Đổi trạng thái",
+  REOPENED: "Mở lại",
+  CONVERSATION_LINKED: "Gắn hội thoại",
+  CUSTOMER_LINKED: "Gắn khách hàng",
+  CUSTOMER_UNLINKED: "Gỡ khách hàng",
+  FLOW_STARTED: "Bắt đầu luồng",
+  FLOW_STEP_ADVANCED: "Chuyển bước",
+  FLOW_STEP_RETURNED: "Trả lại bước",
+  FLOW_COMPLETED: "Hoàn tất luồng",
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -93,6 +102,11 @@ const FIELD_LABELS: Record<string, string> = {
   comment: "Bình luận",
   note: "Ghi chú",
   actor: "Tác nhân",
+  from_step: "Từ bước",
+  to_step: "Tới bước",
+  step_name: "Bước",
+  flow_name: "Luồng",
+  customer_name: "Khách hàng",
 };
 
 const getEventIcon = (type: string) => {

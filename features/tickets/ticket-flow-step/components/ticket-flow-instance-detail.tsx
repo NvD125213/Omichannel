@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -8,32 +7,9 @@ import {
   FileText,
   Calendar,
   Hash,
-  Play,
-  RefreshCw,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { convertDateTime } from "@/utils/convert-time";
 import { IconReportMoney } from "@tabler/icons-react";
-import {
-  useUpdateTicketFlowInstance,
-  useCreateTicketFlowInstance,
-} from "@/hooks/ticket/ticket-flows/use-ticket-flow-instance";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-const STATUS_OPTIONS = [
-  { value: "running", label: "Đang xử lý" },
-  { value: "completed", label: "Hoàn thành" },
-  { value: "pending", label: "Chờ xử lý" },
-  { value: "paused", label: "Tạm dừng" },
-  { value: "failed", label: "Thất bại" },
-  { value: "cancelled", label: "Hủy bỏ" },
-];
 
 interface FlowInstance {
   id: string;
@@ -70,127 +46,18 @@ interface TicketFlowInstanceDetailProps {
   instance?: FlowInstance;
   stepData?: StepData;
   isLoading: boolean;
-  ticket_id: string;
-  flow_id: string;
   getStepIcon: (status?: string) => React.ReactNode;
   getStepIconBackground: (status?: string) => string;
   getStepBadgeStyles: (status?: string) => string;
   getTranslateStatus: (status?: string) => string;
-  showActionBar?: boolean;
-}
-
-export function TicketFlowInstanceActionBar({
-  instance,
-  stepData,
-  ticket_id,
-  flow_id,
-  getStepBadgeStyles,
-}: {
-  instance?: FlowInstance;
-  stepData?: StepData;
-  ticket_id: string;
-  flow_id: string;
-  getStepBadgeStyles: (status?: string) => string;
-}) {
-  const updateInstanceMutation = useUpdateTicketFlowInstance();
-  const createInstanceMutation = useCreateTicketFlowInstance();
-
-  const [selectedStatus, setSelectedStatus] = useState<string>(
-    instance?.status || "running",
-  );
-
-  useEffect(() => {
-    if (instance?.status) {
-      setSelectedStatus(instance.status);
-    }
-  }, [instance?.status, instance?.id]);
-
-  const handleAction = () => {
-    if (!stepData) return;
-
-    if (instance?.id) {
-      updateInstanceMutation.mutate({
-        id: instance.id,
-        data: {
-          current_step_id: stepData.id,
-          status: selectedStatus,
-        },
-      });
-    } else {
-      createInstanceMutation.mutate({
-        ticket_id: ticket_id,
-        flow_id: flow_id,
-        current_step_id: stepData.id,
-      });
-    }
-  };
-
-  const isActionLoading =
-    updateInstanceMutation.isPending || createInstanceMutation.isPending;
-
-  if (!stepData) return null;
-
-  if (!instance) {
-    return (
-      <Button
-        onClick={handleAction}
-        disabled={isActionLoading}
-        className="h-7 gap-1.5 text-xs"
-        size="sm"
-      >
-        {isActionLoading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Play className="h-3.5 w-3.5" />
-        )}
-        Thực hiện bước
-      </Button>
-    );
-  }
-
-  return (
-    <div className="grid w-full grid-cols-2 gap-1.5">
-      <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-        <SelectTrigger
-          className={`${getStepBadgeStyles(selectedStatus)} h-7 w-full border px-2 text-xs font-medium`}
-        >
-          <SelectValue placeholder="Trạng thái" />
-        </SelectTrigger>
-        <SelectContent>
-          {STATUS_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        onClick={handleAction}
-        disabled={isActionLoading}
-        className="h-9 w-full text-xs"
-        variant="outline"
-        size="sm"
-      >
-        {isActionLoading ? (
-          <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-        ) : (
-          <RefreshCw className="mr-1 h-3 w-3" />
-        )}
-        Cập nhật
-      </Button>
-    </div>
-  );
 }
 
 export default function TicketFlowInstanceDetail({
   instance,
   stepData,
   isLoading,
-  ticket_id,
-  flow_id,
   getStepBadgeStyles,
   getTranslateStatus,
-  showActionBar = true,
 }: TicketFlowInstanceDetailProps) {
   if (isLoading) {
     return (
@@ -219,18 +86,6 @@ export default function TicketFlowInstanceDetail({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {showActionBar && instance && (
-        <div className="sticky top-0 z-10 shrink-0 bg-white pb-2 dark:bg-zinc-900">
-          <TicketFlowInstanceActionBar
-            instance={instance}
-            stepData={stepData}
-            ticket_id={ticket_id}
-            flow_id={flow_id}
-            getStepBadgeStyles={getStepBadgeStyles}
-          />
-        </div>
-      )}
-
       {instance ? (
         <div className="min-h-0 flex-1 overflow-y-auto pt-2 pr-1">
           <motion.div
@@ -380,19 +235,8 @@ export default function TicketFlowInstanceDetail({
             Chưa thực hiện đến bước này
           </p>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
-            {showActionBar
-              ? "Nhấn nút bên dưới để bắt đầu"
-              : "Dùng nút phía trên để bắt đầu"}
+            Luồng được xử lý trên màn hình chi tiết ticket
           </p>
-          {showActionBar && (
-            <TicketFlowInstanceActionBar
-              instance={instance}
-              stepData={stepData}
-              ticket_id={ticket_id}
-              flow_id={flow_id}
-              getStepBadgeStyles={getStepBadgeStyles}
-            />
-          )}
         </div>
       )}
     </div>

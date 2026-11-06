@@ -1,6 +1,6 @@
 "use client";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useDroppable } from "@dnd-kit/core";
@@ -8,10 +8,10 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { ChevronsLeft, ChevronsRight } from "lucide-react";
+import { useMemo } from "react";
 import type { Ticket } from "../utils/ticket-schema";
 import { TicketKanbanCard } from "./ticket-kanban-card";
-import { IconTicketOff } from "@tabler/icons-react";
-import { useMemo } from "react";
 
 interface TicketKanbanColumnProps {
   id: string; // status
@@ -19,6 +19,8 @@ interface TicketKanbanColumnProps {
   tickets?: Ticket[];
   color: string;
   loading?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: (id: string) => void;
   onEditTicket?: (ticket: Ticket) => void;
   onDeleteTicket?: (id: string) => void;
 }
@@ -29,9 +31,12 @@ export function TicketKanbanColumn({
   tickets = [],
   color,
   loading,
+  collapsed,
+  onToggleCollapsed,
   onEditTicket,
   onDeleteTicket,
 }: TicketKanbanColumnProps) {
+  // Gắn droppable vào cả cột để thả được vào phần trống và vào cột đang thu gọn
   const { setNodeRef, isOver } = useDroppable({
     id,
     data: {
@@ -41,100 +46,95 @@ export function TicketKanbanColumn({
   });
 
   const itemIds = useMemo(() => tickets.map((t) => t.id || t.code), [tickets]);
+  const count = loading ? (
+    <Skeleton className="h-4 w-5 rounded-full" />
+  ) : (
+    tickets.length
+  );
+
+  if (collapsed) {
+    return (
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "bg-muted/40 flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-lg border py-2 transition-colors",
+          isOver && "ring-primary bg-muted ring-2",
+        )}
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-7"
+          aria-label={`Mở cột ${title}`}
+          title={`Mở cột ${title}`}
+          onClick={() => onToggleCollapsed?.(id)}
+        >
+          <ChevronsRight className="size-4" />
+        </Button>
+        <span className="text-muted-foreground text-xs font-semibold tabular-nums">
+          {count}
+        </span>
+        <span className={cn("size-2 shrink-0 rounded-full", color)} />
+        <span className="text-sm font-medium whitespace-nowrap [writing-mode:vertical-rl]">
+          {title}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
+      ref={setNodeRef}
       className={cn(
-        "flex h-full max-h-full min-w-[300px] flex-1 shrink-0 flex-col rounded-xl border transition-all duration-200 bg-transparent",
-        isOver &&
-          "ring-primary ring-2 scale-[1.01] shadow-lg bg-slate-100 dark:bg-zinc-800",
+        "bg-muted/40 flex h-full w-64 shrink-0 flex-col overflow-hidden rounded-lg border transition-colors",
+        isOver && "ring-primary bg-muted ring-2",
       )}
     >
-      <div
-        className={cn(
-          "flex items-center justify-between border-b p-4 rounded-t-xl",
-          "bg-white/50 backdrop-blur-sm dark:bg-zinc-900/50",
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <div className={cn("size-2.5 rounded-full relative", color)}>
-            <span
-              className={cn(
-                "absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping",
-                color,
-              )}
-            ></span>
-          </div>
-          <h3
-            className={cn(
-              "text-sm font-bold tracking-tight text-zinc-700 dark:text-zinc-200",
-            )}
-          >
-            {title}
-          </h3>
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-[11px] font-bold shadow-xs text-white",
-              color,
-            )}
-          >
-            {loading ? (
-              <Skeleton className="h-4 w-6 rounded-full" />
-            ) : (
-              tickets.length
-            )}
-          </span>
-        </div>
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
+        <span className={cn("size-2 shrink-0 rounded-full", color)} />
+        <h3 className="min-w-0 truncate text-sm font-semibold">{title}</h3>
+        <span className="text-muted-foreground text-xs font-semibold tabular-nums">
+          {count}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground ml-auto size-7"
+          aria-label={`Thu gọn cột ${title}`}
+          title="Thu gọn cột"
+          onClick={() => onToggleCollapsed?.(id)}
+        >
+          <ChevronsLeft className="size-4" />
+        </Button>
       </div>
 
-      <ScrollArea className="px-2 pt-2 h-[calc(200px*3)]">
-        <div
-          ref={setNodeRef}
-          className="flex min-h-[200px] flex-col gap-2 pb-2"
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+        <SortableContext
+          items={itemIds}
+          strategy={verticalListSortingStrategy}
+          disabled={loading}
         >
-          <SortableContext
-            items={itemIds}
-            strategy={verticalListSortingStrategy}
-            disabled={loading}
-          >
-            {loading
-              ? Array.from({ length: 3 }).map((_, i) => (
-                  <TicketKanbanCard key={i} isLoading />
-                ))
-              : tickets.map((ticket) => (
-                  <TicketKanbanCard
-                    key={ticket.id || ticket.code}
-                    ticket={ticket}
-                    onEditTicket={onEditTicket}
-                    onDeleteTicket={onDeleteTicket}
-                  />
-                ))}
-          </SortableContext>
-          {!loading && tickets.length === 0 && (
-            <div
-              className={cn(
-                "flex flex-col items-center justify-center h-32 rounded-lg border-2 border-dashed gap-2 transition-colors border-slate-200 dark:border-zinc-800",
-                "bg-white/30 dark:bg-zinc-900/10",
-              )}
-            >
-              <div
-                className={cn(
-                  "p-2 rounded-full bg-white dark:bg-zinc-800 shadow-sm text-slate-400",
-                )}
-              >
-                <IconTicketOff className="size-5 opacity-50" />
-              </div>
-              <p
-                className={cn(
-                  "text-[11px] font-bold uppercase tracking-wider text-slate-400",
-                )}
-              >
-                Trống
-              </p>
-            </div>
-          )}
-        </div>
-      </ScrollArea>
+          {loading
+            ? Array.from({ length: 3 }).map((_, i) => (
+                <TicketKanbanCard key={i} isLoading />
+              ))
+            : tickets.map((ticket) => (
+                <TicketKanbanCard
+                  key={ticket.id || ticket.code}
+                  ticket={ticket}
+                  onEditTicket={onEditTicket}
+                  onDeleteTicket={onDeleteTicket}
+                />
+              ))}
+        </SortableContext>
+        {!loading && tickets.length === 0 && (
+          <p className="text-muted-foreground rounded-md border border-dashed py-6 text-center text-xs">
+            Không có ticket
+          </p>
+        )}
+      </div>
     </div>
   );
 }

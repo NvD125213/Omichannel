@@ -28,8 +28,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useListUser } from "@/hooks/user/use-list-user";
+import { TicketCustomerSelect } from "./ticket-customer-select";
 import { useGetTicketTemplates } from "@/hooks/ticket/ticket-templates/use-ticket-templates";
-import { useCreateTicketFlowInstance } from "@/hooks/ticket/ticket-flows/use-ticket-flow-instance";
+import { useGetSlas } from "@/hooks/ticket/ticket-slas/use-ticket-sla";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useGetTags } from "@/hooks/tag/use-tag-ticket";
 import {
   useCreateTicket,
@@ -61,6 +69,8 @@ interface TicketFormProps {
   onSuccess?: () => void;
 }
 
+const AUTO_SLA = "__auto__";
+
 export default function TicketForm({
   ticket,
   selectedFlowId,
@@ -70,8 +80,8 @@ export default function TicketForm({
   const isEditMode = !!ticket;
 
   const createTicketMutation = useCreateTicket();
+  const { data: slasData } = useGetSlas({ is_active: true, page_size: 100 });
   const updateTicketMutation = useUpdateTicket();
-  const createFlowInstanceMutation = useCreateTicketFlowInstance();
 
   const [openAssignee, setOpenAssignee] = React.useState(false);
   const [openTemplate, setOpenTemplate] = React.useState(false);
@@ -130,6 +140,7 @@ export default function TicketForm({
         description: ticket.description || "",
         assigned_to: ticket.assigned_to || "",
         template_id: ticket.template_id || "",
+        sla_id: ticket.sla_id || "",
         priority: ticket.priority || "",
         tag_ids: tagIds,
         extension_data: extensionDataObj,
@@ -198,7 +209,11 @@ export default function TicketForm({
     form.setValue("tag_ids", newTags);
   };
 
-  function onSubmit(data: TicketFormValues) {
+  function onSubmit(values: TicketFormValues) {
+    // Không chọn SLA thì bỏ trường để backend tự chọn theo mẫu hoặc mức ưu tiên
+    const { sla_id, ...rest } = values;
+    const data = sla_id ? values : rest;
+
     if (isEditMode && ticket?.id) {
       // Flow is locked in edit mode, just update ticket data
       updateTicketMutation.mutate(
@@ -221,82 +236,10 @@ export default function TicketForm({
 
       createTicketMutation.mutate(createPayload as any, {
         onSuccess: (response: any) => {
-          console.log("✅ Ticket created! Full response:", response);
-          console.log("🔍 Response structure check:");
-          console.log(
-            "  - response?.data?.ticket?.id:",
-            response?.data?.ticket?.id,
-          );
-          console.log(
-            "  - response?.data?.data?.ticket?.id:",
-            response?.data?.data?.ticket?.id,
-          );
-          console.log("  - response?.data?.id:", response?.data?.id);
-          console.log("  - response?.id:", response?.id);
-
+          if (response?.status_code >= 400) return;
           form.reset();
           setExtensionFields([]);
-
-          // Enhanced ticket ID extraction to handle various response structures
-          // Case 1: Standard ActionTicketResponse -> response.data.ticket.id
-          // Case 2: Deeply nested (potential interceptor issue) -> response.data.data.ticket.id
-          // Case 3: Flat ticket object -> response.id
-          // Case 4: Maybe directly in data -> response.data.id
-          const ticketId =
-            response?.data?.ticket?.id ||
-            response?.data?.data?.ticket?.id ||
-            response?.data?.id ||
-            response?.id;
-
-          console.log("🎫 Extracted ticketId:", ticketId);
-          console.log("🔄 Flow instance creation check:");
-          console.log(
-            "  - selectedFlowId:",
-            selectedFlowId,
-            selectedFlowId ? "✓" : "❌",
-          );
-          console.log(
-            "  - selectedStepId:",
-            selectedStepId,
-            selectedStepId ? "✓" : "❌",
-          );
-          console.log("  - ticketId:", ticketId, ticketId ? "✓" : "❌");
-
-          // Create flow instance if flow and step are selected
-          if (selectedFlowId && selectedStepId && ticketId) {
-            console.log("✨ Creating flow instance with:", {
-              ticket_id: ticketId,
-              flow_id: selectedFlowId,
-              current_step_id: selectedStepId,
-            });
-            createFlowInstanceMutation.mutate(
-              {
-                ticket_id: ticketId,
-                flow_id: selectedFlowId,
-                current_step_id: selectedStepId,
-              },
-              {
-                onSuccess: () => {
-                  console.log("✅ Flow instance created successfully!");
-                  onSuccess?.();
-                },
-                onError: (err) => {
-                  console.error("❌ Flow instance creation failed:", err);
-                  onSuccess?.();
-                },
-              },
-            );
-          } else {
-            console.warn(
-              "⚠️ Skipping flow instance creation. Missing requirements:",
-              {
-                selectedFlowId: selectedFlowId || "MISSING",
-                selectedStepId: selectedStepId || "MISSING",
-                ticketId: ticketId || "MISSING",
-              },
-            );
-            onSuccess?.();
-          }
+          onSuccess?.();
         },
       });
     }
@@ -392,6 +335,23 @@ export default function TicketForm({
           )}
         />
 
+        {!isEditMode && (
+          <FormField
+            control={form.control}
+            name="customer_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Khách hàng</FormLabel>
+                <TicketCustomerSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
         <FormField
           control={form.control}
           name="assigned_to"
@@ -459,6 +419,39 @@ export default function TicketForm({
                   </Command>
                 </PopoverContent>
               </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="sla_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>SLA</FormLabel>
+              <Select
+                value={field.value || AUTO_SLA}
+                onValueChange={(value) =>
+                  field.onChange(value === AUTO_SLA ? "" : value)
+                }
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value={AUTO_SLA}>
+                    Tự động theo mẫu hoặc mức ưu tiên
+                  </SelectItem>
+                  {(slasData?.data?.slas ?? []).map((sla) => (
+                    <SelectItem key={sla.id} value={sla.id}>
+                      {sla.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}

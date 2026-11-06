@@ -10,6 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth-context";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,7 +18,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { SignInSchema, signInSchema } from "../utils/sign-in-schema";
@@ -25,9 +26,11 @@ import { SignInSchema, signInSchema } from "../utils/sign-in-schema";
 export default function SignIn() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, completeTwoFactorLogin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const form = useForm<SignInSchema>({
     resolver: zodResolver(signInSchema),
@@ -38,19 +41,46 @@ export default function SignIn() {
     },
   });
 
+  const goToApp = () => {
+    const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+    router.push(callbackUrl);
+    router.refresh();
+  };
+
   const onSubmit = async (data: SignInSchema) => {
     try {
       setIsLoading(true);
-      await login(data.name_tenant, data.username, data.password);
-      const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
-      router.push(callbackUrl);
-      router.refresh();
+      const pending = await login(
+        data.name_tenant,
+        data.username,
+        data.password,
+      );
+      if (pending) {
+        setChallengeToken(pending.challengeToken);
+        return;
+      }
+      goToApp();
     } catch (error) {
-      console.error("Sign in error:", error);
       toast.error(
         error instanceof Error
           ? error.message
           : "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const onSubmitTwoFactor = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!challengeToken) return;
+    try {
+      setIsLoading(true);
+      await completeTwoFactorLogin(challengeToken, twoFactorCode.trim());
+      goToApp();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Mã xác thực không đúng",
       );
     } finally {
       setIsLoading(false);
@@ -153,6 +183,49 @@ export default function SignIn() {
             </p>
           </div>
 
+          {challengeToken ? (
+            <form onSubmit={onSubmitTwoFactor} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="two-factor-code">Mã xác thực hai lớp</Label>
+                <Input
+                  id="two-factor-code"
+                  autoFocus
+                  autoComplete="one-time-code"
+                  placeholder="Mã 6 số hoặc mã khôi phục"
+                  value={twoFactorCode}
+                  disabled={isLoading}
+                  className="h-12 bg-muted/30 border-muted-foreground/20 transition-colors focus:bg-background"
+                  onChange={(event) => setTwoFactorCode(event.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Mở ứng dụng xác thực trên điện thoại để lấy mã.
+                </p>
+              </div>
+              <Button
+                className="h-12 w-full"
+                type="submit"
+                disabled={isLoading || twoFactorCode.trim().length < 6}
+              >
+                {isLoading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  "Xác nhận"
+                )}
+              </Button>
+              <Button
+                className="w-full"
+                type="button"
+                variant="ghost"
+                disabled={isLoading}
+                onClick={() => {
+                  setChallengeToken(null);
+                  setTwoFactorCode("");
+                }}
+              >
+                Quay lại đăng nhập
+              </Button>
+            </form>
+          ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField
@@ -253,10 +326,11 @@ export default function SignIn() {
               </Button>
             </form>
           </Form>
+          )}
 
           <p className="text-center flex justify-center text-underline items-center gap-1 text-sm text-muted-foreground">
             Chưa có tài khoản?{" "}
-            <div className="text-blue-400">Liên hệ admin để đăng ký nhé.</div>
+            <span className="text-blue-400">Liên hệ admin để đăng ký nhé.</span>
           </p>
         </div>
       </div>

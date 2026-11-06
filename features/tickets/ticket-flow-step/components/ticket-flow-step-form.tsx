@@ -100,6 +100,7 @@ interface StepPreview {
   id?: string;
   step_name: string;
   step_order: number;
+  due_minutes?: number;
   assignee: string;
   assignee_user?: {
     id: string;
@@ -505,6 +506,7 @@ export function TicketFlowStepFormSheet({
           id: step.id,
           step_name: step.step_name,
           step_order: step.step_order,
+          due_minutes: step.due_minutes ?? undefined,
           assignee_user_id: step.assignee_user_id || undefined,
           assignee_group_id: step.assignee_group_id || undefined,
           flow: step.flow,
@@ -554,6 +556,7 @@ export function TicketFlowStepFormSheet({
       {
         step_name: step.step_name,
         step_order: step.step_order,
+        due_minutes: step.due_minutes,
         assignee: assigneeType,
         assignee_user_id: step.assignee_user_id || "",
         assignee_group_id: step.assignee_group_id || "",
@@ -615,6 +618,7 @@ export function TicketFlowStepFormSheet({
             flow_id: flowId,
             step_name: values.step_name,
             step_order: values.step_order,
+            due_minutes: values.due_minutes ?? null,
             ...(values.assignee === "user"
               ? { assignee_user_id: values.assignee_user_id }
               : { assignee_group_id: values.assignee_group_id }),
@@ -627,6 +631,7 @@ export function TicketFlowStepFormSheet({
           ...stepToUpdate,
           step_name: values.step_name,
           step_order: values.step_order,
+          due_minutes: values.due_minutes,
           assignee_user_id:
             values.assignee === "user" ? values.assignee_user_id : undefined,
           assignee_group_id:
@@ -667,6 +672,7 @@ export function TicketFlowStepFormSheet({
         clientKey: createClientKey(),
         step_name: values.step_name,
         step_order: nextOrder,
+        due_minutes: values.due_minutes,
         ...(values.assignee === "user"
           ? { assignee_user_id: values.assignee_user_id }
           : { assignee_group_id: values.assignee_group_id }),
@@ -854,6 +860,7 @@ export function TicketFlowStepFormSheet({
         flow_id: flowId,
         step_name: step.step_name,
         step_order: step.step_order,
+        due_minutes: step.due_minutes,
         ...(step.assignee_user_id
           ? { assignee_user_id: step.assignee_user_id }
           : { assignee_group_id: step.assignee_group_id }),
@@ -933,6 +940,31 @@ export function TicketFlowStepFormSheet({
                                   <Input
                                     placeholder="Nhập tên bước"
                                     {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="due_minutes"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Hạn xử lý (phút)</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    min={1}
+                                    placeholder="Không giới hạn"
+                                    value={field.value ?? ""}
+                                    onChange={(event) =>
+                                      field.onChange(
+                                        Number.isNaN(event.target.valueAsNumber)
+                                          ? undefined
+                                          : event.target.valueAsNumber,
+                                      )
+                                    }
                                   />
                                 </FormControl>
                                 <FormMessage />

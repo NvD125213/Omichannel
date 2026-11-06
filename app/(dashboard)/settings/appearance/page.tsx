@@ -22,10 +22,10 @@ import { z } from "zod";
 
 const appearanceFormSchema = z.object({
   theme: z.enum(["light", "dark"], {
-    message: "Please select a theme.",
+    message: "Vui lòng chọn giao diện.",
   }),
   font: z.enum(["inter", "manrope", "system"], {
-    message: "Please select a font.",
+    message: "Vui lòng chọn phông chữ.",
   }),
 });
 
@@ -61,7 +61,7 @@ export default function AppearancePage() {
   function onSubmit(data: AppearanceFormValues) {
     setTheme(data.theme);
     setFont(data.font as FontOption);
-    toast.message("Appearance updated successfully!", {
+    toast.message("Đã cập nhật giao diện", {
       description: (
         <pre className="mt-2 overflow-x-auto rounded-md bg-slate-950 p-4">
           <code className="text-white text-xs">
@@ -183,7 +183,7 @@ export default function AppearancePage() {
               </FormItem>
             )}
           />
-          <Button type="submit">Update preferences</Button>
+          <Button type="submit">Lưu tùy chọn</Button>
         </form>
       </Form>
     </ContentSection>

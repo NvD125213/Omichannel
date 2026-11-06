@@ -29,6 +29,7 @@ export const ticketFlowStepFormSchema = z
     assignee_user_id: z.string().optional(),
     assignee_group_id: z.string().optional(),
     tenant_id: z.string().optional(),
+    due_minutes: z.number().int().min(1, "Tối thiểu 1 phút").optional(),
   })
   .superRefine((data, ctx) => {
     if (data.assignee === "user") {

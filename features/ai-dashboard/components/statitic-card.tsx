@@ -1,15 +1,12 @@
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
-import { TrendingDown, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface StatiticCardProps {
   title: string;
   value: ReactNode;
-  growth: string | number;
-  isGrowth: boolean;
   Icon: LucideIcon;
-  comparisonLabel?: string;
+  description?: string;
   className?: string;
   /** Class nền ô icon (mặc định tím nhạt) */
   iconWrapperClassName?: string;
@@ -17,27 +14,15 @@ export interface StatiticCardProps {
   iconClassName?: string;
 }
 
-function formatGrowth(growth: string | number, isGrowth: boolean): string {
-  if (typeof growth === "string") return growth;
-  if (growth === 0) return "0%";
-  if (growth > 0) return isGrowth ? `+${growth}%` : `-${growth}%`;
-  return `${growth}%`;
-}
-
 export default function StatiticCard({
   title,
   value,
-  growth,
-  isGrowth,
   Icon,
-  comparisonLabel = "so với hôm qua",
+  description,
   className,
   iconWrapperClassName,
   iconClassName,
 }: StatiticCardProps) {
-  const growthText = formatGrowth(growth, isGrowth);
-  const TrendIcon = isGrowth ? TrendingUp : TrendingDown;
-
   return (
     <div
       className={cn(
@@ -68,28 +53,9 @@ export default function StatiticCard({
         {value}
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-        <TrendIcon
-          className={cn(
-            "size-4 shrink-0",
-            isGrowth
-              ? "text-teal-600 dark:text-teal-400"
-              : "text-red-600 dark:text-red-400",
-          )}
-          aria-hidden
-        />
-        <span
-          className={cn(
-            "font-medium",
-            isGrowth
-              ? "text-teal-600 dark:text-teal-400"
-              : "text-red-600 dark:text-red-400",
-          )}
-        >
-          {growthText}
-        </span>
-        <span className="text-foreground">{comparisonLabel}</span>
-      </div>
+      {description && (
+        <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+      )}
     </div>
   );
 }

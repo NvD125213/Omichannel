@@ -19,8 +19,10 @@ import {
   ArrowDown,
   EllipsisVertical,
   Pencil,
+  Power,
   Trash2,
 } from "lucide-react";
+import { useStatusTicketTemplate } from "@/hooks/ticket/ticket-templates/use-ticket-templates";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,6 +139,8 @@ export function DataTable({
       ? "text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-900/20"
       : "text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20";
   };
+
+  const toggleStatus = useStatusTicketTemplate();
 
   const columns: ColumnDef<TicketTemplate>[] = [
     {
@@ -336,6 +340,14 @@ export function DataTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  disabled={toggleStatus.isPending}
+                  onClick={() => toggleStatus.mutate(template.id)}
+                >
+                  <Power className="size-4" />
+                  {template.is_active ? "Tắt" : "Bật"}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer"

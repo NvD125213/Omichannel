@@ -1,43 +1,24 @@
 import type { SidebarData } from "@/lib/types";
 import {
-  IconArrowsExchange,
-  IconBrowserCheck,
-  IconCalendar,
+  IconArrowsShuffle,
+  IconCategory2,
   IconChartBar,
-  IconChecklist,
+  IconClockHour4,
   IconCreditCard,
-  IconHelp,
   IconLayoutDashboard,
   IconLock,
   IconMessages,
-  IconNotification,
-  IconPalette,
   IconReportMoney,
   IconSettings,
-  IconTool,
-  IconUserCog,
   IconUsers,
   IconUserPlus,
   IconShieldCheck,
   IconBuilding,
-  IconBuildingBroadcastTower,
   IconFingerprint,
   IconTag,
-  IconSubtitles,
-  IconRobot,
-  IconBrain,
-  IconUser,
-  IconMessageCircle,
   IconPhoneCall,
-  IconHeadset,
 } from "@tabler/icons-react";
-import {
-  AudioWaveform,
-  Command,
-  GalleryVerticalEnd,
-  Workflow,
-  UserStar,
-} from "lucide-react";
+import { Command, Workflow, UserStar } from "lucide-react";
 import { PERMISSIONS } from "@/constants/permission";
 
 export const sidebarData: SidebarData = {
@@ -47,160 +28,52 @@ export const sidebarData: SidebarData = {
       logo: Command,
       plan: "Omichannel",
     },
-    {
-      name: "Acme Inc",
-      logo: GalleryVerticalEnd,
-      plan: "Enterprise",
-    },
-    {
-      name: "Acme Corp.",
-      logo: AudioWaveform,
-      plan: "Startup",
-    },
   ],
   navGroups: [
     {
-      title: "Quản trị hệ thống",
+      title: "Tổng quan",
       items: [
         {
-          title: "Dashboard Overview",
+          title: "Dashboard",
           url: "/dashboard",
           icon: IconLayoutDashboard,
         },
-        // {
-        //   title: "Dashboard Business",
-        //   url: "/dashboard2",
-        //   icon: IconChartBar,
-        // },
-        // {
-        //   title: "Báo cáo vận hành",
-        //   icon: IconReportMoney,
-        //   items: [
-        //     {
-        //       title: "Báo cáo vận hành",
-        //       url: "/payment-dashboard",
-        //       icon: IconCreditCard,
-        //     },
-        //     {
-        //       title: "Báo cáo giao dịch",
-        //       url: "/payment-transactions",
-        //       icon: IconArrowsExchange,
-        //     },
-        //   ],
-        // },
+        {
+          title: "Báo cáo",
+          icon: IconChartBar,
+          permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+          items: [
+            {
+              title: "Vận hành",
+              url: "/reports",
+              icon: IconChartBar,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Hội thoại",
+              url: "/reports/conversations",
+              icon: IconMessages,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Hiệu suất nhân viên",
+              url: "/reports/performance",
+              icon: IconUsers,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Đánh giá CSAT",
+              url: "/reports/csat",
+              icon: IconChartBar,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+          ],
+        },
       ],
     },
     {
-      title: "Quản lý hệ thống",
+      title: "Vận hành",
       items: [
-        // {
-        //   title: "Mail",
-        //   url: "/mail",
-        //   icon: MailIcon,
-        //   // badge: "Coming Soon",
-        //   badge: "New",
-        //   badgeColor: "green",
-        // },
-        // {
-        //   title: "Discord",
-        //   url: "/discord",
-        //   icon: Icons.discord,
-        //   badge: "New",
-        //   badgeColor: "green",
-        // },
-        // {
-        //   title: "Tasks",
-        //   url: "/tasks",
-        //   icon: IconChecklist,
-        // },
-        {
-          title: "Quản lý ticket",
-          icon: IconReportMoney,
-          items: [
-            {
-              title: "Quản lý ticket",
-              url: "/tickets",
-              icon: IconCreditCard,
-              permissions: [PERMISSIONS.VIEW_TICKETS],
-            },
-            {
-              title: "Quản lý luồng ticket",
-              url: "/tickets/flows",
-              icon: Workflow,
-              permissions: [PERMISSIONS.VIEW_TICKET_FLOWS],
-            },
-            {
-              title: "Quản lý tag",
-              url: "/tickets/tags",
-              icon: IconTag,
-              permissions: [PERMISSIONS.VIEW_TAGS],
-            },
-            // {
-            //   title: "Quản lý template",
-            //   url: "/tickets/templates",
-            //   icon: IconCategory2,
-            //   permissions: [PERMISSIONS.VIEW_TICKET_TEMPLATES],
-            // },
-          ],
-        },
-        {
-          title: "Quản lý khách hàng",
-          icon: IconUsers,
-          items: [
-            {
-              title: "Danh sách khách hàng",
-              url: "/customers",
-              icon: IconUsers,
-              permissions: [PERMISSIONS.VIEW_CUSTOMERS],
-            },
-            {
-              title: "Khách hàng tiềm năng",
-              url: "/customers/leads",
-              icon: UserStar,
-              permissions: [PERMISSIONS.VIEW_CUSTOMERS],
-            },
-            {
-              title: "Quản lý tag",
-              url: "/customers/tags",
-              icon: IconTag,
-              permissions: [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS],
-            },
-          ],
-        },
-
-        {
-          title: "Quản lý người dùng",
-          icon: IconUserPlus,
-          permissions: [PERMISSIONS.VIEW_USERS, PERMISSIONS.VIEW_TENANTS],
-          items: [
-            {
-              title: "Quản lý người dùng",
-              url: "/users",
-              icon: IconUserPlus,
-              permissions: [PERMISSIONS.VIEW_USERS],
-            },
-            {
-              title: "Quản lý doanh nghiệp",
-              url: "/tenants",
-              icon: IconBuildingBroadcastTower,
-              permissions: [PERMISSIONS.VIEW_TENANTS],
-              requirePlatformAdmin: true,
-            },
-          ],
-        },
-
-        {
-          title: "Quản lý phòng ban",
-          url: "/departments",
-          icon: IconBuilding,
-          permissions: [PERMISSIONS.VIEW_DEPARTMENTS, PERMISSIONS.VIEW_GROUPS],
-        },
-        {
-          title: "Danh sách Lead",
-          url: "/lead",
-          icon: IconUser,
-          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
-        },
         {
           title: "Trò chuyện",
           url: "/chats",
@@ -212,127 +85,115 @@ export const sidebarData: SidebarData = {
           ],
         },
         {
-          title: "Lịch sử cuộc gọi",
+          title: "Ticket",
+          url: "/tickets",
+          icon: IconReportMoney,
+          permissions: [PERMISSIONS.VIEW_TICKETS],
+        },
+        {
+          title: "Cuộc gọi",
           url: "/call-logs",
           icon: IconPhoneCall,
-          permissions: [PERMISSIONS.VIEW_LOGS],
+          permissions: [PERMISSIONS.VIEW_CALL_LOGS],
         },
-        // {
-        //   title: "3CX Webclient",
-        //   url: "/3cx",
-        //   icon: IconHeadset,
-        //   permissions: [PERMISSIONS.VIEW_LOGS],
-        // },
-        // {
-        //   title: "Calendar",
-        //   url: "/calendar",
-        //   icon: IconCalendar,
-        // },
-        // {
-        //   title: "AI Chat",
-        //   url: "/ai-chat",
-        //   icon: IconBrain,
-        //   badge: "New",
-        //   badgeColor: "green",
-        // },
-        // {
-        //   title: "Kanban",
-        //   url: "/kanban",
-        //   icon: KanbanIcon,
-        //   badge: "New",
-        //   badgeColor: "green",
-        // },
       ],
     },
-    // {
-    //   title: "Pages",
-    //   items: [
-    //     {
-    //       title: "Auth",
-    //       icon: IconLockAccess,
-    //       items: [
-    //         {
-    //           title: "Sign In",
-    //           url: "/sign-in",
-    //         },
-    //         {
-    //           title: "Sign Up",
-    //           url: "/sign-up",
-    //         },
-    //         {
-    //           title: "Reset Password 1",
-    //           url: "/reset-password-1",
-    //         },
-    //         {
-    //           title: "Reset Password 2",
-    //           url: "/reset-password-2",
-    //         },
-    //       ],
-    //     },
-    //     {
-    //       title: "Pricing",
-    //       icon: IconCreditCard,
-    //       // badge: "Coming Soon",
-    //       items: [
-    //         {
-    //           title: "Column Pricing",
-    //           url: "/pricing/column",
-    //           icon: IconColumns,
-    //         },
-    //         {
-    //           title: "Table Pricing",
-    //           url: "/pricing/table",
-    //           icon: IconTable,
-    //         },
-    //         {
-    //           title: "Single Pricing",
-    //           url: "/pricing/single",
-    //           icon: IconCoin,
-    //         },
-    //       ],
-    //     },
-    //     {
-    //       title: "Errors",
-    //       icon: IconBug,
-    //       items: [
-    //         {
-    //           title: "Unauthorized",
-    //           url: "/unauthorized",
-    //           icon: IconLock,
-    //         },
-    //         {
-    //           title: "Forbidden",
-    //           url: "/forbidden",
-    //           icon: IconUserOff,
-    //         },
-    //         {
-    //           title: "Not Found",
-    //           url: "/not-found",
-    //           icon: IconError404,
-    //         },
-    //         {
-    //           title: "Internal Server Error",
-    //           url: "/internal-server-error",
-    //           icon: IconServerOff,
-    //         },
-    //         {
-    //           title: "Maintenance Error",
-    //           url: "/maintenance-error",
-    //           icon: IconBarrierBlock,
-    //         },
-    //       ],
-    //     },
-    //   ],
-    // },
     {
-      title: "Khác",
+      title: "Khách hàng",
       items: [
         {
-          title: "Quyền hạn",
+          title: "Danh sách khách hàng",
+          url: "/customers",
+          icon: IconUsers,
+          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
+        },
+        {
+          title: "Khách hàng tiềm năng",
+          url: "/lead",
+          icon: UserStar,
+          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
+        },
+      ],
+    },
+    {
+      title: "Cấu hình",
+      items: [
+        {
+          title: "Cấu hình ticket",
+          icon: IconCategory2,
+          items: [
+            {
+              title: "Luồng xử lý",
+              url: "/tickets/flows",
+              icon: Workflow,
+              permissions: [PERMISSIONS.VIEW_TICKET_FLOWS],
+            },
+            {
+              title: "SLA",
+              url: "/tickets/slas",
+              icon: IconClockHour4,
+              permissions: [PERMISSIONS.VIEW_TICKETS],
+            },
+            {
+              title: "Mẫu ticket",
+              url: "/tickets/templates",
+              icon: IconCategory2,
+              permissions: [PERMISSIONS.VIEW_TICKET_TEMPLATES],
+            },
+            {
+              title: "Phân phối ticket",
+              url: "/tickets/distribution",
+              icon: IconArrowsShuffle,
+              permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
+            },
+          ],
+        },
+        {
+          title: "Tag",
+          icon: IconTag,
+          items: [
+            {
+              title: "Tag ticket",
+              url: "/tickets/tags",
+              icon: IconTag,
+              permissions: [PERMISSIONS.VIEW_TAGS],
+            },
+            {
+              title: "Tag khách hàng",
+              url: "/customers/tags",
+              icon: IconTag,
+              permissions: [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS],
+            },
+          ],
+        },
+        {
+          title: "Cài đặt",
+          icon: IconSettings,
+          url: "/settings",
+        },
+      ],
+    },
+    {
+      title: "Tổ chức",
+      items: [
+        {
+          title: "Người dùng",
+          url: "/users",
+          icon: IconUserPlus,
+          permissions: [PERMISSIONS.VIEW_USERS],
+        },
+        {
+          title: "Phòng ban",
+          url: "/departments",
+          icon: IconBuilding,
+          permissions: [PERMISSIONS.VIEW_DEPARTMENTS, PERMISSIONS.VIEW_GROUPS],
+        },
+        {
+          title: "Vai trò và quyền",
           icon: IconFingerprint,
           items: [
             {
-              title: "Quản lý vai trò",
+              title: "Vai trò",
               url: "/roles",
               icon: IconShieldCheck,
               permissions: [PERMISSIONS.VIEW_ROLES],
@@ -345,17 +206,6 @@ export const sidebarData: SidebarData = {
             },
           ],
         },
-        {
-          title: "Settings",
-          icon: IconSettings,
-          url: "/settings",
-          // badge: "Coming Soon",
-        },
-        // {
-        //   title: "Help Center",
-        //   url: "/help-center",
-        //   icon: IconHelp,
-        // },
       ],
     },
   ],

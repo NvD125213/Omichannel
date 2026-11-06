@@ -14,6 +14,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { sidebarData } from "@/constants/sidebar-data";
+import { adminSidebarData, isAdminPath } from "@/constants/admin-sidebar-data";
 import { chatbotSidebarData } from "@/constants/chatbot-sidebar-data";
 import { isChatbotPath } from "@/constants/chatbot-routes";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,9 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
   const groupedItems = React.useMemo(() => {
     const navGroups = isChatbot
       ? chatbotSidebarData.navGroups
-      : sidebarData.navGroups;
+      : isAdminPath(pathname ?? "")
+        ? adminSidebarData.navGroups
+        : sidebarData.navGroups;
 
     const filteredGroups = filterNavGroupsByPermissions(
       navGroups,

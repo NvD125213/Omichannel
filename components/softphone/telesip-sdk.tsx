@@ -27,8 +27,7 @@ export function TelesipSDK() {
           const statusCode = parseInt(statusLine.split(" ")[1]);
 
           if (statusCode >= 400 && statusCode < 600) {
-            console.log("SIP Error:", statusLine);
-            console.log("Full SIP message:", event.data);
+            console.error("Lỗi SIP:", statusLine);
           }
         }
       });
@@ -51,7 +50,6 @@ export function TelesipSDK() {
         onLoad={() => {
           // Initialize key as per script
           window.CGVSDK && (window.CGVSDK.k = "your_api_key");
-          console.log("CGV SDK Loaded");
 
           // Delayed initialization as per script logic (5000ms)
           setTimeout(function () {
@@ -94,7 +92,7 @@ export function TelesipSDK() {
                 cgvSdkInstance.openWidget();
               } else {
                 // Fallback if SDK structure is strictly different but usually one of these exists
-                console.log("Widget show method not found on instance");
+                console.error("Không tìm thấy hàm hiển thị widget");
               }
             };
           }, 5000);

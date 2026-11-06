@@ -14,7 +14,7 @@ function SignInFallback() {
             <div className="flex flex-col">
               <span className="text-xl font-semibold">OMNI HUB</span>
               <span className="text-muted-foreground text-sm">
-                OMNI HUB Dashboard
+                Bảng điều khiển OMNI HUB
               </span>
             </div>
           </div>
@@ -24,9 +24,9 @@ function SignInFallback() {
         <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
           <div className="flex flex-col space-y-2 text-center">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Welcome Back
+              Chào mừng trở lại
             </h1>
-            <p className="text-muted-foreground text-sm">Loading...</p>
+            <p className="text-muted-foreground text-sm">Đang tải...</p>
           </div>
         </div>
       </div>

@@ -298,7 +298,6 @@ function hideWidgetDom() {
  */
 const WIDGET_BLOCKED_PATH_PREFIXES = [
   "/sign-in",
-  "/sign-up",
   "/reset-password",
   "/forbidden",
   "/unauthorized",

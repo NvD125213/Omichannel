@@ -5,6 +5,50 @@ import type * as KgCore from "../interfaces";
 /** API kg-core chatbot omni (Postman collection) */
 
 export const chatbotKgCoreService = {
+  getDashboardOverview: async (
+    graphId: string,
+    params: KgCore.DashboardRangeParams,
+  ): Promise<KgCore.DashboardOverview> => {
+    const response = await apiChatbotCoreConfig.get<KgCore.DashboardOverview>(
+      `/v1/graphs/${graphId}/dashboard/overview`,
+      { params },
+    );
+    return response.data;
+  },
+
+  getDashboardTimeseries: async (
+    graphId: string,
+    params: KgCore.DashboardRangeParams,
+  ): Promise<KgCore.DashboardTimeseries> => {
+    const response = await apiChatbotCoreConfig.get<KgCore.DashboardTimeseries>(
+      `/v1/graphs/${graphId}/dashboard/timeseries`,
+      { params: { ...params, bucket: "day" } },
+    );
+    return response.data;
+  },
+
+  getDashboardTopics: async (
+    graphId: string,
+    params: KgCore.DashboardRangeParams,
+  ): Promise<KgCore.DashboardTopics> => {
+    const response = await apiChatbotCoreConfig.get<KgCore.DashboardTopics>(
+      `/v1/graphs/${graphId}/dashboard/topics`,
+      { params: { ...params, limit: 6 } },
+    );
+    return response.data;
+  },
+
+  getKnowledgeGaps: async (
+    graphId: string,
+    days: number,
+  ): Promise<KgCore.KnowledgeGaps> => {
+    const response = await apiChatbotCoreConfig.get<KgCore.KnowledgeGaps>(
+      `/v1/graphs/${graphId}/dashboard/knowledge-gaps`,
+      { params: { days, limit: 8 } },
+    );
+    return response.data;
+  },
+
   /** GET /health/ready — Health Ready */
   getHealthReady: async (): Promise<KgCore.HealthReadyResponse> => {
     const response =

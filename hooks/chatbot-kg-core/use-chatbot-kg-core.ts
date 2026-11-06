@@ -94,6 +94,52 @@ export const useGetGraph = (graphId: string) => {
   });
 };
 
+function toDateParam(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Số liệu sử dụng AI của một graph trong `days` ngày gần nhất. */
+export const useGetAiUsage = (graphId: string, days: number) => {
+  const end = new Date();
+  const start = new Date(end);
+  start.setDate(end.getDate() - days + 1);
+  const range = { from: toDateParam(start), to: toDateParam(end) };
+  const key = ["chatbot-kg-core", "ai-usage", graphId, range.from, range.to];
+  const enabled = !!graphId;
+
+  const overview = useQuery({
+    queryKey: [...key, "overview"],
+    queryFn: () => chatbotKgCoreService.getDashboardOverview(graphId, range),
+    enabled,
+  });
+  const timeseries = useQuery({
+    queryKey: [...key, "timeseries"],
+    queryFn: () => chatbotKgCoreService.getDashboardTimeseries(graphId, range),
+    enabled,
+  });
+  const topics = useQuery({
+    queryKey: [...key, "topics"],
+    queryFn: () => chatbotKgCoreService.getDashboardTopics(graphId, range),
+    enabled,
+  });
+  const gaps = useQuery({
+    queryKey: [...key, "knowledge-gaps"],
+    queryFn: () => chatbotKgCoreService.getKnowledgeGaps(graphId, days),
+    enabled,
+  });
+
+  return {
+    overview: overview.data,
+    timeseries: timeseries.data,
+    topics: topics.data,
+    gaps: gaps.data,
+    isLoading: overview.isLoading,
+    isError: overview.isError,
+  };
+};
+
 export const useGetGraphSummary = (graphId: string) => {
   return useQuery({
     queryKey: chatbotKgCoreKeys.graphSummary(graphId),

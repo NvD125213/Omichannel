@@ -29,10 +29,13 @@ export function getRequiredPermissionsForPath(
     return [PERMISSIONS.VIEW_TICKET_FLOW_STEPS];
   }
   if (matches(path, "/tickets/flows")) {
-    return [PERMISSIONS.VIEW_TICKET_FLOWS, PERMISSIONS.VIEW_TICKET_FLOW_BY_ID];
+    return [PERMISSIONS.VIEW_TICKET_FLOWS];
   }
   if (matches(path, "/tickets/templates")) {
     return [PERMISSIONS.VIEW_TICKET_TEMPLATES];
+  }
+  if (matches(path, "/tickets/distribution")) {
+    return [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS];
   }
   if (matches(path, "/tickets/tags")) {
     return [PERMISSIONS.VIEW_TAGS];
@@ -42,6 +45,10 @@ export function getRequiredPermissionsForPath(
   }
 
   // ── Customers ────────────────────────────────────────────────────────
+  if (matches(path, "/reports")) {
+    return [PERMISSIONS.VIEW_MESSAGING_REPORTS];
+  }
+
   if (matches(path, "/customers/tags")) {
     return [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS];
   }
@@ -49,7 +56,7 @@ export function getRequiredPermissionsForPath(
     return [PERMISSIONS.VIEW_CUSTOMERS];
   }
   if (matches(path, "/customers")) {
-    return [PERMISSIONS.VIEW_CUSTOMERS, PERMISSIONS.VIEW_CUSTOMER_BY_ID];
+    return [PERMISSIONS.VIEW_CUSTOMERS];
   }
 
   // ── Users / roles / permissions / tenants ────────────────────────────
@@ -62,7 +69,6 @@ export function getRequiredPermissionsForPath(
   if (matches(path, "/permissions")) {
     return [
       PERMISSIONS.VIEW_PERMISSIONS,
-      PERMISSIONS.VIEW_ROLE_PERMISSIONS_BY_ROLE_ID,
       PERMISSIONS.ASSIGN_PERMISSIONS_TO_ROLE,
     ];
   }
@@ -72,20 +78,11 @@ export function getRequiredPermissionsForPath(
 
   // ── Departments & groups ─────────────────────────────────────────────
   if (matches(path, "/departments") && path.includes("/groups")) {
-    return [
-      PERMISSIONS.VIEW_GROUPS,
-      PERMISSIONS.VIEW_GROUP_BY_ID,
-      PERMISSIONS.VIEW_GROUP_DETAIL_BY_ID,
-      PERMISSIONS.VIEW_DEPARTMENTS,
-    ];
+    return [PERMISSIONS.VIEW_GROUPS, PERMISSIONS.VIEW_DEPARTMENTS];
   }
   if (matches(path, "/departments")) {
     // /departments/[id] hiện hiển thị nhóm — cho phép VIEW_DEPARTMENTS hoặc VIEW_GROUPS
-    return [
-      PERMISSIONS.VIEW_DEPARTMENTS,
-      PERMISSIONS.VIEW_DEPARTMENT_BY_ID,
-      PERMISSIONS.VIEW_GROUPS,
-    ];
+    return [PERMISSIONS.VIEW_DEPARTMENTS, PERMISSIONS.VIEW_GROUPS];
   }
 
   // ── Messaging — chats ────────────────────────────────────────────────
@@ -154,6 +151,14 @@ export function getRequiredPermissionsForPath(
     ];
   }
 
+  if (matches(path, "/settings/canned-response")) {
+    return [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS];
+  }
+
+  if (matches(path, "/settings/object-schema")) {
+    return [PERMISSIONS.EDIT_OWN_TENANT_SETTINGS];
+  }
+
   if (matches(path, "/settings/tenant")) {
     return [
       PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
@@ -178,25 +183,8 @@ export function getRequiredPermissionsForPath(
   }
 
   // ── Logs / VoIP ──────────────────────────────────────────────────────
-  if (matches(path, "/call-logs") || matches(path, "/3cx")) {
-    return [PERMISSIONS.VIEW_LOGS];
-  }
-
-  // Dashboard overview & misc demo pages — auth only
-  if (
-    matches(path, "/dashboard") ||
-    matches(path, "/dashboard2") ||
-    matches(path, "/payment-dashboard") ||
-    matches(path, "/payment-transactions") ||
-    matches(path, "/calendar") ||
-    matches(path, "/tasks") ||
-    matches(path, "/kanban") ||
-    matches(path, "/mail") ||
-    matches(path, "/discord") ||
-    matches(path, "/help-center") ||
-    matches(path, "/pricing")
-  ) {
-    return null;
+  if (matches(path, "/call-logs")) {
+    return [PERMISSIONS.VIEW_CALL_LOGS];
   }
 
   return null;
@@ -205,7 +193,7 @@ export function getRequiredPermissionsForPath(
 /** Route chỉ dành cho platform admin (`is_platform_admin` từ `/user/current`). */
 export function requiresPlatformAdminForPath(pathname: string): boolean {
   const path = normalizePath(pathname);
-  return matches(path, "/tenants");
+  return matches(path, "/tenants") || matches(path, "/admin");
 }
 
 /** Toàn bộ permission key trong hệ thống (dùng audit / tooling). */

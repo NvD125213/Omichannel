@@ -7,6 +7,8 @@ export interface CustomerProvidedInfo {
   phone: string;
   description: string;
   tenant_id: string;
+  converted_customer_id?: string | null;
+  converted_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }

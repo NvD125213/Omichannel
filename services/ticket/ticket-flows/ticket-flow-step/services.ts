@@ -26,6 +26,7 @@ export interface TicketFlowStep {
   step_order: number;
   assignee_user_id: string | null;
   assignee_group_id: string | null;
+  due_minutes: number | null;
   created_at: string;
   flow: FlowInfo;
   assignee_user?: AssigneeUser | null;
@@ -56,6 +57,7 @@ export interface CreateFlowStepRequest {
   step_order: number;
   assignee_user_id?: string;
   assignee_group_id?: string;
+  due_minutes?: number | null;
 }
 
 export interface CreateFlowStepResponse {

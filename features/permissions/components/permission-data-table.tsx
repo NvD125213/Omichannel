@@ -378,7 +378,7 @@ export default function PermissionsMatrix() {
       <AppBreadcrumb
         items={[
           {
-            label: "Home",
+            label: "Trang chủ",
             href: "/dashboard",
             icon: <Home className="size-4" />,
           },

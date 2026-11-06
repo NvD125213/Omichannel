@@ -8,10 +8,10 @@ export function ComingSoon() {
         <Card className="w-full max-w-md border-border/50 shadow-lg bg-linear-to-br from-violet-500/5 via-background to-fuchsia-500/5">
           <CardContent className="flex flex-col items-center justify-center gap-4 py-12">
             <Spinner className="size-12 text-violet-500" />
-            <h1 className="text-4xl leading-tight font-bold">Coming Soon</h1>
+            <h1 className="text-4xl leading-tight font-bold">Sắp ra mắt</h1>
             <p className="text-muted-foreground text-center">
-              This page has not been created yet. <br />
-              Stay tuned though!
+              Trang này đang được xây dựng. <br />
+              Vui lòng quay lại sau.
             </p>
           </CardContent>
         </Card>

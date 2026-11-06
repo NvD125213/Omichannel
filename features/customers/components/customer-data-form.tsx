@@ -22,20 +22,26 @@ import {
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronsUpDown, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { useFieldArray, useForm, type Path } from "react-hook-form";
 import type { Customer } from "@/services/customer/service";
 import {
   useCreateCustomer,
   useUpdateCustomer,
   useRemoveCustomerTag,
 } from "@/hooks/customer/use-customer";
+import { useGetObjectSchema } from "@/hooks/object-schema/use-object-schema";
 import { useMe } from "@/hooks/user/use-me";
+import {
+  DEFAULT_CUSTOMER_SCHEMA,
+  type CustomFieldValue,
+} from "@/services/object-schema/service";
 import { removeEmptyFields } from "@/utils/remove-field-empty";
+import { ObjectFieldInput } from "./object-field-input";
 import {
   CustomerFormValues,
+  buildCustomerFormSchema,
   customerDefaultValues,
-  customerFormSchema,
   metadataEntriesToRecord,
   metadataRecordToEntries,
 } from "../utils/schema";
@@ -57,6 +63,19 @@ import { useGetTags } from "@/hooks/tag/use-tag-ticket";
 
 const FIELD_CLASS =
   "h-9 rounded-md border-neutral-300 bg-background text-foreground shadow-none placeholder:text-neutral-400";
+
+/** Chỉ giữ các trường đang hiện; trường đã ẩn không được gửi lên. */
+function mergeCustomFields(
+  defaults: Record<string, CustomFieldValue>,
+  values?: Record<string, CustomFieldValue>,
+) {
+  return Object.fromEntries(
+    Object.entries(defaults).map(([key, empty]) => [
+      key,
+      values?.[key] ?? empty,
+    ]),
+  );
+}
 
 interface CustomerFormDialogProps {
   customer?: Customer | null;
@@ -86,8 +105,34 @@ export function CustomerFormDialog({
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
   const [initialTagIds, setInitialTagIds] = useState<string[]>([]);
 
+  const { data: objectSchema } = useGetObjectSchema(
+    "customer",
+    customer?.tenant_id || currentUser?.tenant_id,
+  );
+  const { sections, fields: schemaFields } =
+    objectSchema ?? DEFAULT_CUSTOMER_SCHEMA;
+  const activeFields = useMemo(
+    () => schemaFields.filter((field) => field.active),
+    [schemaFields],
+  );
+  const customFieldDefaults = useMemo(
+    () =>
+      Object.fromEntries(
+        activeFields
+          .filter((field) => !field.system)
+          .map((field) => [field.key, field.type === "multi_select" ? [] : ""]),
+      ) as Record<string, CustomFieldValue>,
+    [activeFields],
+  );
+  const formSchema = useMemo(
+    () => buildCustomerFormSchema(schemaFields),
+    [schemaFields],
+  );
+  const hasLegacyMetadata =
+    isEditMode && Object.keys(customer?.meta_data ?? {}).length > 0;
+
   const form = useForm<CustomerFormValues>({
-    resolver: zodResolver(customerFormSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: customerDefaultValues,
   });
 
@@ -103,14 +148,19 @@ export function CustomerFormDialog({
   }, [currentUser, form, isEditMode, open]);
 
   useEffect(() => {
+    const customFields = mergeCustomFields(
+      customFieldDefaults,
+      customer?.custom_fields,
+    );
     if (customer && open) {
       const formData: CustomerFormValues = {
         id: customer.id,
         name: customer.name,
-        email: customer.email,
-        phone: customer.phone,
+        email: customer.email ?? "",
+        phone: customer.phone ?? "",
         tenant_id: customer.tenant_id,
         tag_ids: customer.tag_ids ?? [],
+        custom_fields: customFields,
         metadata_entries: metadataRecordToEntries(customer.meta_data),
       };
       form.reset(formData);
@@ -119,19 +169,21 @@ export function CustomerFormDialog({
       form.reset({
         ...customerDefaultValues,
         tenant_id: currentUser?.tenant_id || "",
-        metadata_entries: [{ key: "", value: "" }],
+        custom_fields: customFields,
       });
       setInitialTagIds([]);
     }
-  }, [customer, open, form, currentUser]);
+  }, [customer, open, form, currentUser, customFieldDefaults]);
 
   function onSubmit(data: CustomerFormValues) {
-    const { id, metadata_entries, ...rest } = data;
-    const payload = removeEmptyFields({
-      ...rest,
-      meta_data: metadataEntriesToRecord(metadata_entries),
-    }) as Omit<CustomerFormValues, "id" | "metadata_entries"> & {
-      meta_data: Record<string, string>;
+    const { id, metadata_entries, custom_fields, ...rest } = data;
+    const payload = {
+      ...removeEmptyFields(rest),
+      name: rest.name,
+      custom_fields: mergeCustomFields(customFieldDefaults, custom_fields),
+      ...(hasLegacyMetadata
+        ? { meta_data: metadataEntriesToRecord(metadata_entries) }
+        : {}),
     };
 
     if (isEditMode && (customer?.id || id)) {
@@ -142,7 +194,8 @@ export function CustomerFormDialog({
           data: payload,
         },
         {
-          onSuccess: () => {
+          onSuccess: (res) => {
+            if (res.status_code >= 400) return;
             form.reset();
             setOpen(false);
           },
@@ -150,7 +203,8 @@ export function CustomerFormDialog({
       );
     } else {
       createCustomerMutation.mutate(payload, {
-        onSuccess: () => {
+        onSuccess: (res) => {
+          if (res.status_code >= 400) return;
           form.reset({
             ...customerDefaultValues,
             tenant_id: currentUser?.tenant_id || "",
@@ -189,8 +243,8 @@ export function CustomerFormDialog({
           </SheetTitle>
           <SheetDescription className="text-neutral-600">
             {isEditMode
-              ? "Cập nhật thông tin và metadata khách hàng."
-              : "Tạo khách hàng mới kèm các trường chi tiết (key / value)."}
+              ? "Cập nhật thông tin khách hàng."
+              : "Tạo khách hàng mới theo cấu trúc thông tin của doanh nghiệp."}
           </SheetDescription>
         </SheetHeader>
         <Form {...form}>
@@ -199,61 +253,61 @@ export function CustomerFormDialog({
             className="flex min-h-0 flex-1 flex-col"
           >
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">
-                      Tên khách hàng
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập tên khách hàng"
-                        className={FIELD_CLASS}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập email khách hàng"
-                        className={FIELD_CLASS}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">
-                      Số điện thoại
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Nhập số điện thoại"
-                        className={FIELD_CLASS}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {sections.map((section) => {
+                const sectionFields = activeFields.filter(
+                  (field) => field.section_id === section.id,
+                );
+                if (!sectionFields.length) return null;
+
+                return (
+                  <section key={section.id} className="space-y-3">
+                    {sections.length > 1 && (
+                      <h3 className="text-sm font-medium text-foreground">
+                        {section.title}
+                      </h3>
+                    )}
+                    <div className="grid grid-cols-2 gap-4">
+                      {sectionFields.map((schemaField) => (
+                        <FormField
+                          key={schemaField.key}
+                          control={form.control}
+                          name={
+                            (schemaField.system
+                              ? schemaField.key
+                              : `custom_fields.${schemaField.key}`) as Path<CustomerFormValues>
+                          }
+                          render={({ field }) => (
+                            <FormItem
+                              className={
+                                schemaField.width === "half" ? "" : "col-span-2"
+                              }
+                            >
+                              <FormLabel className="text-foreground">
+                                {schemaField.label}
+                                {schemaField.required && (
+                                  <span className="text-destructive">*</span>
+                                )}
+                              </FormLabel>
+                              <FormControl>
+                                <ObjectFieldInput
+                                  field={schemaField}
+                                  value={
+                                    (field.value as CustomFieldValue) ?? ""
+                                  }
+                                  onChange={field.onChange}
+                                  onBlur={field.onBlur}
+                                  className={FIELD_CLASS}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
               <FormField
                 control={form.control}
                 name="tag_ids"
@@ -430,93 +484,95 @@ export function CustomerFormDialog({
                 }}
               />
 
-              <section className="space-y-3">
-                <div className="space-y-1">
-                  <h3 className="text-sm font-medium text-foreground">
-                    Thông tin chi tiết
-                  </h3>
-                  <p className="text-xs text-neutral-600">
-                    Lưu thêm các trường thông tin chi tiết khách hàng.
-                  </p>
-                </div>
-                <div className="grid grid-cols-[3fr_7fr_auto] items-center gap-2 text-xs font-medium text-neutral-600">
-                  <span>Trường thông tin</span>
-                  <span>Giá trị</span>
-                  <span className="w-8" />
-                </div>
-                {fields.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="grid grid-cols-[3fr_7fr_auto] items-start gap-2"
-                  >
-                    <FormField
-                      control={form.control}
-                      name={`metadata_entries.${index}.key`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="Ví dụ: Nghể nghiệp"
-                              className={FIELD_CLASS}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`metadata_entries.${index}.value`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="Ví dụ: Lập trình viên"
-                              className={FIELD_CLASS}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-9 shrink-0 text-neutral-500 hover:text-destructive"
-                      onClick={() => {
-                        if (fields.length === 1) {
-                          form.setValue("metadata_entries", [
-                            { key: "", value: "" },
-                          ]);
-                          return;
-                        }
-                        remove(index);
-                      }}
-                      aria-label="Xóa trường"
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+              {hasLegacyMetadata && (
+                <section className="space-y-3">
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-medium text-foreground">
+                      Thông tin bổ sung cũ
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Dữ liệu nhập tự do trước đây của khách hàng này.
+                    </p>
                   </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="border-neutral-300 bg-background shadow-none"
-                  onClick={() => append({ key: "", value: "" })}
-                >
-                  <Plus className="size-4" />
-                  Thêm trường
-                </Button>
-                {form.formState.errors.metadata_entries?.message ? (
-                  <p className="text-xs text-destructive">
-                    {form.formState.errors.metadata_entries.message}
-                  </p>
-                ) : null}
-              </section>
+                  <div className="grid grid-cols-[3fr_7fr_auto] items-center gap-2 text-xs font-medium text-neutral-600">
+                    <span>Trường thông tin</span>
+                    <span>Giá trị</span>
+                    <span className="w-8" />
+                  </div>
+                  {fields.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className="grid grid-cols-[3fr_7fr_auto] items-start gap-2"
+                    >
+                      <FormField
+                        control={form.control}
+                        name={`metadata_entries.${index}.key`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="Ví dụ: Nghể nghiệp"
+                                className={FIELD_CLASS}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name={`metadata_entries.${index}.value`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="Ví dụ: Lập trình viên"
+                                className={FIELD_CLASS}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 shrink-0 text-neutral-500 hover:text-destructive"
+                        onClick={() => {
+                          if (fields.length === 1) {
+                            form.setValue("metadata_entries", [
+                              { key: "", value: "" },
+                            ]);
+                            return;
+                          }
+                          remove(index);
+                        }}
+                        aria-label="Xóa trường"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="border-neutral-300 bg-background shadow-none"
+                    onClick={() => append({ key: "", value: "" })}
+                  >
+                    <Plus className="size-4" />
+                    Thêm trường
+                  </Button>
+                  {form.formState.errors.metadata_entries?.message ? (
+                    <p className="text-xs text-destructive">
+                      {form.formState.errors.metadata_entries.message}
+                    </p>
+                  ) : null}
+                </section>
+              )}
             </div>
 
             <SheetFooter className="mt-0 flex-row justify-end border-t border-neutral-200">

@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 import { ChatUnreadNotificationsMenu } from "@/components/chat-unread-notifications-menu";
+import { TicketNotificationsMenu } from "@/components/ticket-notifications-menu";
 
 export function DashboardHeader() {
   const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false);
@@ -39,8 +40,8 @@ export function DashboardHeader() {
 
     const authParam = searchParams.get("auth");
     if (authParam === "success") {
-      toast.success("Signed in successfully!", {
-        description: "Welcome back to your dashboard.",
+      toast.success("Đăng nhập thành công", {
+        description: "Chào mừng bạn trở lại.",
       });
       const url = new URL(window.location.href);
       url.searchParams.delete("auth");
@@ -70,6 +71,7 @@ export function DashboardHeader() {
       </div>
 
       <div className="flex items-center justify-end gap-1">
+        <TicketNotificationsMenu />
         <ChatUnreadNotificationsMenu />
         <ToggleTheme />
 

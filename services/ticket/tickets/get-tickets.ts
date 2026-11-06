@@ -1,6 +1,8 @@
 import apiClient from "@/lib/api-client";
 import { TicketTag } from "../ticket-tags/services";
 
+export type TicketSlaStatus = "on_track" | "at_risk" | "breached" | "met";
+
 export interface Ticket {
   id: string;
   tenant_id: string;
@@ -14,8 +16,20 @@ export interface Ticket {
   sla_id: string;
   created_by: string;
   assigned_to: string;
+  customer_id: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
   created_at: string;
   closed_at: string;
+  sla_name: string | null;
+  sla_status: TicketSlaStatus | null;
+  sla_response_status: TicketSlaStatus | null;
+  sla_resolution_status: TicketSlaStatus | null;
+  first_response_due_at: string | null;
+  resolution_due_at: string | null;
+  first_responded_at: string | null;
+  resolved_at: string | null;
   template_name: string;
   flow_name: string;
   created_by_name: string;

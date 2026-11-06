@@ -150,7 +150,7 @@ function FacetedFilter<TData>({
                     onSelect={() => column?.setFilterValue(undefined)}
                     className="cursor-pointer justify-center text-center"
                   >
-                    Clear filters
+                    Xóa bộ lọc
                   </CommandItem>
                 </CommandGroup>
               </>

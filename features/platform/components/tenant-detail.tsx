@@ -1,0 +1,310 @@
+"use client";
+
+import { ArrowLeft, Eye, Pencil, Plug } from "lucide-react";
+import Link from "next/link";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { TenantFormDialog } from "@/features/tenants/components/tenant-form-modal";
+import {
+  useConnectTenantWebhook,
+  useEnterTenantView,
+  usePlatformTenant,
+  useUpdateTenantSettings,
+  useUpdateTenantStatus,
+} from "@/hooks/platform/use-platform";
+import { useGetTenants } from "@/hooks/tenant/use-get-tenant";
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 rounded-lg border p-4">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="min-w-0 truncate text-right">{children}</span>
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg border p-3">
+      <p className="text-muted-foreground text-xs">{label}</p>
+      <p className="text-xl font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+export function TenantDetail({ tenantId }: { tenantId: string }) {
+  const { data: tenant, isLoading } = usePlatformTenant(tenantId);
+  const { data: editableTenant } = useGetTenants({ id: tenantId });
+  const updateSettings = useUpdateTenantSettings(tenantId);
+  const updateStatus = useUpdateTenantStatus(tenantId);
+  const connectWebhook = useConnectTenantWebhook(tenantId);
+  const enterView = useEnterTenantView();
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isSuspendOpen, setIsSuspendOpen] = useState(false);
+
+  if (isLoading) return <Skeleton className="m-4 h-96" />;
+  if (!tenant) {
+    return (
+      <p className="text-muted-foreground p-6 text-sm">
+        Không tìm thấy doanh nghiệp.
+      </p>
+    );
+  }
+
+  const isActive = tenant.is_active === 1;
+  const { messaging } = tenant;
+
+  return (
+    <div className="space-y-6 px-4 py-4 lg:px-6">
+      <Link
+        href="/admin"
+        className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
+      >
+        <ArrowLeft className="size-4" />
+        Tất cả doanh nghiệp
+      </Link>
+
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {tenant.name}
+            </h1>
+            <Badge variant={isActive ? "secondary" : "outline"}>
+              {isActive ? "Hoạt động" : "Tạm ngưng"}
+            </Badge>
+          </div>
+          {tenant.description && (
+            <p className="text-muted-foreground text-sm">
+              {tenant.description}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            disabled={enterView.isPending}
+            onClick={() =>
+              enterView.mutate({ id: tenant.id, name: tenant.name })
+            }
+          >
+            <Eye className="size-4" />
+            Xem tenant này
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!editableTenant}
+            onClick={() => setIsEditOpen(true)}
+          >
+            <Pencil className="size-4" />
+            Sửa thông tin
+          </Button>
+          {isActive ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsSuspendOpen(true)}
+            >
+              Tạm ngưng
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={updateStatus.isPending}
+              onClick={() => updateStatus.mutate(true)}
+            >
+              Kích hoạt lại
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Metric label="Người dùng" value={tenant.stats.users} />
+        <Metric label="Khách hàng" value={tenant.stats.customers} />
+        <Metric label="Ticket" value={tenant.stats.tickets} />
+        <Metric label="Ticket đang mở" value={tenant.stats.open_tickets} />
+        <Metric label="Cuộc gọi 30 ngày" value={tenant.stats.calls_30d} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Cấu hình vận hành">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="tenant-chatbot">Chatbot AI</Label>
+            <Switch
+              id="tenant-chatbot"
+              checked={tenant.chatbot_enabled}
+              disabled={updateSettings.isPending}
+              onCheckedChange={(chatbot_enabled) =>
+                updateSettings.mutate({ chatbot_enabled })
+              }
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="tenant-rating">Gửi đánh giá CSAT</Label>
+            <Switch
+              id="tenant-rating"
+              checked={tenant.conversation_rating_enabled}
+              disabled={updateSettings.isPending}
+              onCheckedChange={(conversation_rating_enabled) =>
+                updateSettings.mutate({ conversation_rating_enabled })
+              }
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Trả lời mặc định</Label>
+            <Select
+              value={tenant.default_responder ?? undefined}
+              disabled={updateSettings.isPending}
+              onValueChange={(value) =>
+                updateSettings.mutate({
+                  default_responder: value as "bot" | "agent",
+                })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Chưa chọn" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bot">Bot AI</SelectItem>
+                <SelectItem value="agent">Nhân viên</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </Card>
+
+        <Card title="Kênh messaging">
+          <Row label="Tài khoản">
+            {messaging.account_id ? `#${messaging.account_id}` : "Chưa có"}
+          </Row>
+          <Row label="Kết nối Chatwoot">
+            {messaging.reachable ? "Bình thường" : "Không kết nối được"}
+          </Row>
+          <Row label="Số inbox">{messaging.inbox_count ?? "—"}</Row>
+          <Row label="Webhook về OmniHub">
+            {messaging.webhook_connected ? "Đã kết nối" : "Chưa kết nối"}
+          </Row>
+          {messaging.account_id && !messaging.webhook_connected && (
+            <div className="space-y-2">
+              <p className="text-muted-foreground text-xs">
+                Chưa có webhook thì tenant không nhận tin mới theo thời gian
+                thực và bot sẽ không trả lời.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={connectWebhook.isPending}
+                onClick={() => connectWebhook.mutate(undefined)}
+              >
+                <Plug className="size-4" />
+                Kết nối webhook
+              </Button>
+            </div>
+          )}
+        </Card>
+
+        <Card title="AI và tổng đài">
+          <Row label="Graph">
+            {tenant.graph_activated ? "Đã kích hoạt" : "Chưa kích hoạt"}
+          </Row>
+          <Row label="Agent KG">{tenant.kg_agents.length}</Row>
+          <Row label="Bot messaging">{tenant.messaging_bot_count}</Row>
+          <Row label="Tổng đài">
+            {tenant.webcall_configured ? "Đã cấu hình" : "Chưa cấu hình"}
+          </Row>
+        </Card>
+      </div>
+
+      <Card title={`Người dùng (${tenant.users.length})`}>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tài khoản</TableHead>
+                <TableHead>Họ tên</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Vai trò</TableHead>
+                <TableHead>Trạng thái</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {tenant.users.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell className="font-medium">{user.username}</TableCell>
+                  <TableCell>{user.fullname}</TableCell>
+                  <TableCell>{user.email}</TableCell>
+                  <TableCell>{user.role}</TableCell>
+                  <TableCell>
+                    {user.is_active === 1 ? "Hoạt động" : "Đã khóa"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+
+      {editableTenant && (
+        <TenantFormDialog
+          tenant={
+            editableTenant as ComponentProps<typeof TenantFormDialog>["tenant"]
+          }
+          open={isEditOpen}
+          onOpenChange={setIsEditOpen}
+        />
+      )}
+
+      <ConfirmDialog
+        open={isSuspendOpen}
+        onOpenChange={setIsSuspendOpen}
+        title="Tạm ngưng doanh nghiệp"
+        description={
+          <span>
+            Toàn bộ người dùng của{" "}
+            <span className="font-semibold">{tenant.name}</span> sẽ bị đăng xuất
+            và không đăng nhập được cho tới khi kích hoạt lại.
+          </span>
+        }
+        confirmText="Tạm ngưng"
+        cancelText="Hủy"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          updateStatus.mutate(false);
+          setIsSuspendOpen(false);
+        }}
+      />
+    </div>
+  );
+}

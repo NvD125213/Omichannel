@@ -23,6 +23,7 @@ import {
   Phone,
   Send,
   Sparkles,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { IconMoodEmpty } from "@tabler/icons-react";
@@ -265,6 +266,7 @@ interface LeadDataTableProps {
   description?: string;
   emptyTitle?: string;
   emptyDescription?: string;
+  onConvertLead?: (lead: KgLead) => void;
 }
 
 export function LeadDataTable({
@@ -281,6 +283,7 @@ export function LeadDataTable({
   description = "Theo dõi và quản lý danh sách khách hàng tiềm năng của agent",
   emptyTitle = "Chưa có lead",
   emptyDescription = "Chưa có lead nào theo bộ lọc hiện tại. Hãy thử đổi agent hoặc trạng thái.",
+  onConvertLead,
 }: LeadDataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState({});
@@ -533,6 +536,15 @@ export function LeadDataTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {onConvertLead && (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => onConvertLead(lead)}
+                  >
+                    <UserPlus className="size-4" />
+                    Chuyển thành khách hàng
+                  </DropdownMenuItem>
+                )}
                 {LEAD_ACTION_OPTIONS.map((option) => {
                   const isCurrent = lead.status === option.value;
                   const ActionIcon = option.icon;

@@ -25,9 +25,12 @@ import {
   Home,
   Pencil,
   Trash2,
+  UserCheck,
+  UserPlus,
   UserStar,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { IconMoodEmpty, IconUsersGroup } from "@tabler/icons-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -46,6 +49,8 @@ import {
 } from "@/components/navigation-rail-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +78,7 @@ import { convertDateTime } from "@/utils/convert-time";
 import { LeadsDataPagination } from "./leads-pagination";
 import { LeadsDataToolbar } from "./leads-data-toolbar";
 import { LeadsFormDialog } from "./leads-data-form";
+import { useLeadConversion } from "./use-lead-conversion";
 
 const sortOptions: FilterOption[] = [
   {
@@ -149,6 +155,7 @@ interface LeadsDataTableProps {
   onColumnVisibilityChange?: (visibility: VisibilityState) => void;
   onEditLead: (lead: CustomerProvidedInfo) => void;
   onDeleteLead: (id: string) => void;
+  onConvertLead?: (lead: CustomerProvidedInfo) => void;
   page: number;
   pageSize: number;
   onPageChange: (page: number | null | undefined) => void;
@@ -163,6 +170,7 @@ function LeadsDataTable({
   onColumnVisibilityChange,
   onEditLead,
   onDeleteLead,
+  onConvertLead,
   page,
   pageSize,
   onPageChange,
@@ -316,6 +324,26 @@ function LeadsDataTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {onConvertLead && lead.converted_customer_id && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/customers/${lead.converted_customer_id}`}
+                      className="cursor-pointer"
+                    >
+                      <UserCheck className="size-4" />
+                      Mở khách hàng
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {onConvertLead && !lead.converted_customer_id && (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => onConvertLead(lead)}
+                  >
+                    <UserPlus className="size-4" />
+                    Chuyển thành khách hàng
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer"
@@ -433,6 +461,8 @@ function LeadsDataTable({
 }
 
 export function LeadsCustomerFeature() {
+  const { hasPermission } = useAuth();
+  const { convert, dialog } = useLeadConversion();
   const [editingLead, setEditingLead] = useState<CustomerProvidedInfo | null>(
     null,
   );
@@ -536,7 +566,7 @@ export function LeadsCustomerFeature() {
               },
               {
                 label: "Khách hàng tiềm năng",
-                href: "/customers/leads",
+                href: "/lead",
                 icon: <UserStar className="size-4" />,
               },
             ]}
@@ -550,6 +580,12 @@ export function LeadsCustomerFeature() {
             onColumnVisibilityChange={setColumnVisibility}
             onEditLead={handleEditLead}
             onDeleteLead={handleDeleteLead}
+            onConvertLead={
+              hasPermission(PERMISSIONS.CREATE_CUSTOMER)
+                ? (lead) =>
+                    convert({ source: "provided_info", lead_id: lead.id })
+                : undefined
+            }
             page={query.page ?? 1}
             pageSize={query.page_size ?? 10}
             onPageChange={(value) => setQuery({ page: value ?? 1 })}
@@ -580,6 +616,7 @@ export function LeadsCustomerFeature() {
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />
+        {dialog}
       </div>
     </div>
   );

@@ -58,6 +58,7 @@ import { cn } from "@/lib/utils";
 import type { CallLog, Pagination } from "@/services/call-logs/service";
 import { convertDateTime } from "@/utils/convert-time";
 import { CallLogDetail } from "./call-log-detail";
+import { CallLogRowActions } from "./call-log-row-actions";
 import { CallLogsListPagination } from "./call-logs-list-pagination";
 
 function CallLogRowTimeline({
@@ -572,6 +573,8 @@ export function CallLogsListTable({
                 <Eye className="size-4" />
                 <span className="sr-only">Xem chi tiết</span>
               </Button>
+
+              <CallLogRowActions log={row.original} />
 
               {/* <DropdownMenu>
                 <DropdownMenuTrigger asChild>

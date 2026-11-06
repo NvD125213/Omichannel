@@ -69,9 +69,18 @@ export const assignTicketApi = async (
   return response.data;
 };
 
-export const statusTicketApi = async (ticket_id: string) => {
+export interface StatusTicketRequest {
+  status: string;
+  note?: string;
+}
+
+export const statusTicketApi = async (
+  ticket_id: string,
+  payload: StatusTicketRequest,
+) => {
   const response = await apiClient.post<ActionTicketResponse>(
     `tickets/${ticket_id}/status`,
+    payload,
   );
   return response.data;
 };

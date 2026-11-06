@@ -13,6 +13,7 @@ import {
   Reply,
   Send,
   Smile,
+  StickyNote,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,8 +24,14 @@ import {
   useCreateTenantConversationMessage,
   useToggleTenantConversationTyping,
 } from "@/hooks/chatwoot/use-chatwoot";
+import { useCannedResponses } from "@/hooks/chatwoot/use-canned-responses";
+import type { CannedResponse } from "@/services/chatwoot/canned-responses";
 import EmojiPicker from "emoji-picker-react";
 import type { ReplyDraft } from "../utils/types";
+
+// Dấu / ở đầu từ đang gõ mở danh sách mẫu; "http://" không khớp vì / đứng sau ký tự khác
+const CANNED_TRIGGER = /(?:^|\s)\/([^\s/]*)$/;
+const MAX_CANNED_MATCHES = 8;
 
 // ─── file type helpers ────────────────────────────────────────────────────────
 
@@ -163,6 +170,10 @@ export function MessageInput({
   const [message, setMessage] = useState("");
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  // Giữ chế độ ghi chú khi đổi hội thoại: gửi nhầm thành ghi chú ít hại hơn lộ ghi chú cho khách
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [cannedQuery, setCannedQuery] = useState<string | null>(null);
+  const [cannedIndex, setCannedIndex] = useState(0);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const emojiContainerRef = useRef<HTMLDivElement>(null);
@@ -174,6 +185,22 @@ export function MessageInput({
     useCreateTenantConversationMessage();
   const { mutate: toggleTenantConversationTyping } =
     useToggleTenantConversationTyping();
+
+  const { data: cannedResponses } = useCannedResponses(
+    tenantId,
+    cannedQuery !== null,
+  );
+  const cannedMatches = useMemo(() => {
+    if (cannedQuery === null) return [];
+    const keyword = cannedQuery.toLowerCase();
+    return (cannedResponses ?? [])
+      .filter(
+        (item) =>
+          item.short_code.toLowerCase().includes(keyword) ||
+          item.content.toLowerCase().includes(keyword),
+      )
+      .slice(0, MAX_CANNED_MATCHES);
+  }, [cannedQuery, cannedResponses]);
 
   const isComposerDisabled = disabled;
   const canSend =
@@ -288,6 +315,7 @@ export function MessageInput({
     const capturedContent = trimmedMessage;
     const capturedFiles = stagedFiles.map((sf) => sf.file);
     const capturedReplyAttrs = { ...replyAttributes };
+    const capturedPrivate = isPrivate;
     const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     // Thông báo hiển thị optimistic message ngay lập tức
@@ -302,7 +330,7 @@ export function MessageInput({
         const formData = new FormData();
         formData.append("content", capturedContent);
         formData.append("message_type", "outgoing");
-        formData.append("private", "false");
+        formData.append("private", String(capturedPrivate));
         formData.append("content_type", "text");
         if ("in_reply_to" in capturedReplyAttrs) {
           formData.append(
@@ -325,7 +353,7 @@ export function MessageInput({
           data: {
             content: capturedContent,
             message_type: "outgoing",
-            private: false,
+            private: capturedPrivate,
             content_type: "text",
             content_attributes: capturedReplyAttrs,
           },
@@ -352,6 +380,7 @@ export function MessageInput({
     canSend,
     conversationId,
     createTenantConversationMessageAsync,
+    isPrivate,
     message,
     onBeforeSend,
     onSendResult,
@@ -360,7 +389,69 @@ export function MessageInput({
     tenantId,
   ]);
 
+  const updateCannedQuery = (value: string, caret: number) => {
+    const match = CANNED_TRIGGER.exec(value.slice(0, caret));
+    setCannedQuery(match ? match[1] : null);
+    setCannedIndex(0);
+  };
+
+  const resizeTextarea = () => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
+    }
+  };
+
+  const applyCannedResponse = (item: CannedResponse) => {
+    const textarea = textareaRef.current;
+    const caret = textarea?.selectionStart ?? message.length;
+    const start = message.slice(0, caret).lastIndexOf("/");
+    const nextCaret = start + item.content.length;
+    setMessage(message.slice(0, start) + item.content + message.slice(caret));
+    setCannedQuery(null);
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(nextCaret, nextCaret);
+      resizeTextarea();
+    });
+  };
+
+  const handleCannedKey = (e: React.KeyboardEvent) => {
+    const count = cannedMatches.length;
+    switch (e.key) {
+      case "ArrowDown":
+        setCannedIndex((index) => (index + 1) % count);
+        break;
+      case "ArrowUp":
+        setCannedIndex((index) => (index - 1 + count) % count);
+        break;
+      case "Tab":
+      case "Enter":
+        if (e.key === "Enter" && e.shiftKey) return false;
+        applyCannedResponse(cannedMatches[Math.min(cannedIndex, count - 1)]);
+        break;
+      case "Escape":
+        setCannedQuery(null);
+        break;
+      default:
+        return false;
+    }
+    e.preventDefault();
+    return true;
+  };
+
+  const togglePrivate = () => {
+    if (!isPrivate && isTypingActiveRef.current) {
+      clearTypingTimeout();
+      emitTypingStatus("off");
+      isTypingActiveRef.current = false;
+    }
+    setIsPrivate((prev) => !prev);
+    textareaRef.current?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (cannedMatches.length > 0 && handleCannedKey(e)) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void handleSendMessage();
@@ -370,7 +461,9 @@ export function MessageInput({
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     setMessage(value);
-    if (!isComposerDisabled) {
+    updateCannedQuery(value, e.target.selectionStart ?? value.length);
+    // Ghi chú nội bộ không báo "đang nhập" cho khách
+    if (!isComposerDisabled && !isPrivate) {
       if (value.trim().length > 0) {
         if (!isTypingActiveRef.current) {
           emitTypingStatus("on");
@@ -383,10 +476,7 @@ export function MessageInput({
         isTypingActiveRef.current = false;
       }
     }
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
-    }
+    resizeTextarea();
   };
 
   const handlePickFile = useCallback(() => {
@@ -510,11 +600,48 @@ export function MessageInput({
         </div>
       )}
 
+      {/* Private note strip */}
+      {isPrivate && (
+        <div className="mb-1.5 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <StickyNote className="size-3.5 shrink-0" />
+          Ghi chú nội bộ: khách hàng không nhìn thấy nội dung này
+        </div>
+      )}
+
       {/* Input row */}
+      <div className="relative">
+      {cannedMatches.length > 0 && (
+        <ul
+          role="listbox"
+          aria-label="Câu trả lời mẫu"
+          className="bg-popover absolute right-0 bottom-full left-0 z-50 mb-1.5 max-h-64 overflow-y-auto rounded-lg border p-1 shadow-md"
+        >
+          {cannedMatches.map((item, index) => (
+            <li key={item.id} role="option" aria-selected={index === cannedIndex}>
+              <button
+                type="button"
+                className={cn(
+                  "w-full rounded-md px-2 py-1.5 text-left text-sm",
+                  index === cannedIndex ? "bg-accent" : "hover:bg-accent/60",
+                )}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => applyCannedResponse(item)}
+              >
+                <span className="font-medium">/{item.short_code}</span>
+                <span className="text-muted-foreground ml-2 line-clamp-1 text-xs">
+                  {item.content}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div
         className={cn(
           "flex items-end gap-2 rounded-xl border bg-muted/30 px-3 py-2 transition-colors",
           "focus-within:border-primary/40 focus-within:bg-background",
+          isPrivate &&
+            "border-amber-500/40 bg-amber-500/5 focus-within:border-amber-500/60 focus-within:bg-amber-500/5",
         )}
       >
         {/* Hidden file input */}
@@ -539,10 +666,32 @@ export function MessageInput({
           <Paperclip className="size-4" />
         </Button>
 
+        {/* Private note toggle */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={isComposerDisabled}
+          onClick={togglePrivate}
+          className={cn(
+            "mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground",
+            isPrivate && "text-amber-600 hover:text-amber-600 dark:text-amber-400",
+          )}
+          aria-pressed={isPrivate}
+          aria-label="Ghi chú nội bộ"
+          title="Ghi chú nội bộ"
+        >
+          <StickyNote className="size-4" />
+        </Button>
+
         {/* Textarea */}
         <Textarea
           ref={textareaRef}
-          placeholder={placeholder}
+          placeholder={
+            isPrivate
+              ? "Viết ghi chú nội bộ..."
+              : `${placeholder} (gõ / để chọn mẫu)`
+          }
           value={message}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
@@ -594,6 +743,7 @@ export function MessageInput({
         >
           <Send className="size-3.5" />
         </Button>
+      </div>
       </div>
     </div>
   );
