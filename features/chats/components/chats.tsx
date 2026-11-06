@@ -1535,6 +1535,7 @@ export function Chat() {
                   tenantId={tenantId}
                   conversationId={selectedConversation}
                   onSendMessage={handleSendMessage}
+                  contactName={currentConversation?.name}
                   placeholder={`Nhắn tin cho ${currentConversation?.name || ""}...`}
                   replyDraft={replyDraft}
                   onClearReply={() => setReplyDraft(null)}

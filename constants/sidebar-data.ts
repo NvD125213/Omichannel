@@ -8,6 +8,7 @@ import {
   IconLock,
   IconMessages,
   IconReportMoney,
+  IconSend,
   IconSettings,
   IconUsers,
   IconUserPlus,
@@ -74,6 +75,17 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
+      title: "Tiếp cận khách",
+      items: [
+        {
+          title: "Nhắn hàng loạt",
+          url: "/broadcasts",
+          icon: IconSend,
+          permissions: [PERMISSIONS.SEND_BROADCAST],
+        },
+      ],
+    },
+    {
       title: "Phân tích",
       items: [
         {
@@ -116,6 +128,11 @@ export const sidebarData: SidebarData = {
           title: "Thiết lập",
           icon: IconSettings,
           items: [
+            {
+              title: "Tin nhắn nhanh",
+              url: "/settings/canned-response",
+              icon: IconMessages,
+            },
             {
               title: "Luồng xử lý",
               url: "/tickets/flows",

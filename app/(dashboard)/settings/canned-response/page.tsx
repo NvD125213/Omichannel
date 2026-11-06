@@ -4,7 +4,7 @@ import { CannedResponseList } from "@/features/settings/canned-response/componen
 export default function CannedResponsePage() {
   return (
     <ContentSection
-      title="Câu trả lời mẫu"
+      title="Tin nhắn nhanh"
       desc="Mẫu dùng chung cho nhân viên, chèn trong ô chat bằng dấu /."
       innerClassName="w-full max-w- lg:max-w-none"
     >

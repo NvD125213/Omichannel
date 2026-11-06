@@ -124,6 +124,7 @@ export const PERMISSIONS = {
   VIEW_OWN_TENANT_SETTINGS: "view_own_tenant_settings",
   EDIT_OWN_TENANT_SETTINGS: "edit_own_tenant_settings",
   MANAGE_KG_RESOURCES: "manage_kg_resources",
+  SEND_BROADCAST: "send_broadcast",
 
   // Logs
   VIEW_LOGS: "view_logs",

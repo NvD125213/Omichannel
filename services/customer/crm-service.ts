@@ -37,6 +37,12 @@ export interface ConversationCustomerContext extends CustomerMatchContext {
     name: string | null;
     phone: string | null;
     email: string | null;
+    channel: string | null;
+    labels: string[];
+    attributes: Partial<
+      Record<"company_name" | "city" | "country" | "description", string>
+    >;
+    conversation_created_at: number | string | null;
   };
 }
 

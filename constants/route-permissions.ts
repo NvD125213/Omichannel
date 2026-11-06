@@ -45,6 +45,9 @@ export function getRequiredPermissionsForPath(
   }
 
   // ── Customers ────────────────────────────────────────────────────────
+  if (matches(path, "/broadcasts")) {
+    return [PERMISSIONS.SEND_BROADCAST];
+  }
   if (matches(path, "/reports")) {
     return [PERMISSIONS.VIEW_MESSAGING_REPORTS];
   }

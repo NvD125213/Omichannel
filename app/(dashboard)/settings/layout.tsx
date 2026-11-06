@@ -114,7 +114,7 @@ const settingsNavGroups: SettingsNavGroup[] = [
         ],
       },
       {
-        title: "Câu trả lời mẫu",
+        title: "Tin nhắn nhanh",
         href: "/settings/canned-response",
         icon: IconMessageCircle,
         permissions: [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS],

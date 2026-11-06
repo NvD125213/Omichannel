@@ -25,9 +25,27 @@ import {
   AlarmClockOff,
   Search,
   X,
+  ListChecks,
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
+import { CHAT_CONVERSATION_STATUS_OPTIONS } from "@/features/chats/utils/conversation-filter";
+import { BroadcastDialog } from "@/features/broadcasts/components/broadcast-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -480,6 +498,12 @@ export function ChatConversationList({
     mutate: assignTenantConversation,
     isPending: isAssigningTenantConversation,
   } = useAssignTenantConversation();
+  const { hasPermission } = useAuth();
+  const canBulkEdit = hasPermission(PERMISSIONS.BULK_MESSAGING_ACTIONS);
+  const canBroadcast = hasPermission(PERMISSIONS.SEND_BROADCAST);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
   const { mutate: bulkAction, isPending: isBulkActionPending } =
     useBulkAction();
   const {
@@ -755,6 +779,43 @@ export function ChatConversationList({
     ? isSearchFetchingNextPage
     : Boolean(isLoadingMore);
   const showTabs = !shouldHideTabs && !isSearchMode;
+
+  const toggleChecked = useCallback((id: string) => {
+    setCheckedIds((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const exitSelection = useCallback(() => {
+    setSelectionMode(false);
+    setCheckedIds(new Set());
+  }, []);
+
+  const handleBulkStatus = (status: string) => {
+    if (!tenantId.trim() || checkedIds.size === 0) return;
+    bulkAction(
+      {
+        tenantId,
+        data: {
+          type: "Conversation",
+          ids: [...checkedIds],
+          fields: { status },
+        },
+      },
+      {
+        onSuccess: (response) => {
+          if (response.status_code >= 400) {
+            toast.error(response.message);
+            return;
+          }
+          toast.success(`Đã đổi trạng thái ${checkedIds.size} hội thoại`);
+          exitSelection();
+        },
+      },
+    );
+  };
 
   const conversationItemRefs = useRef(new Map<string, HTMLElement>());
   const loadMoreForScrollRef = useRef<string | null>(null);
@@ -1642,6 +1703,93 @@ export function ChatConversationList({
       {showTabs && renderConversationTabs()}
 
       {/* Conversations */}
+      {!isCollapsed && canBulkEdit && (
+        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1 text-xs">
+          {selectionMode ? (
+            <>
+              <Checkbox
+                checked={
+                  sortedConversations.length > 0 &&
+                  checkedIds.size === sortedConversations.length
+                }
+                aria-label="Chọn tất cả"
+                onCheckedChange={(checked) =>
+                  setCheckedIds(
+                    new Set(
+                      checked ? sortedConversations.map((item) => item.id) : [],
+                    ),
+                  )
+                }
+              />
+              <span className="font-medium">Đã chọn {checkedIds.size}</span>
+              <Select
+                value=""
+                disabled={checkedIds.size === 0 || isBulkActionPending}
+                onValueChange={handleBulkStatus}
+              >
+                <SelectTrigger className="h-7 w-32 text-xs" aria-label="Đổi trạng thái">
+                  <SelectValue placeholder="Đổi trạng thái" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CHAT_CONVERSATION_STATUS_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {canBroadcast && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  disabled={checkedIds.size === 0}
+                  onClick={() => setIsBroadcastOpen(true)}
+                >
+                  Nhắn hàng loạt
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="ml-auto h-7 text-xs"
+                onClick={exitSelection}
+              >
+                Xong
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-muted-foreground ml-auto h-7 text-xs"
+              onClick={() => setSelectionMode(true)}
+            >
+              <ListChecks className="size-3.5" />
+              Chọn nhiều
+            </Button>
+          )}
+        </div>
+      )}
+      {isBroadcastOpen && (
+        <BroadcastDialog
+          open
+          tenantId={tenantId}
+          onOpenChange={(open) => {
+            setIsBroadcastOpen(open);
+            if (!open) exitSelection();
+          }}
+          recipients={sortedConversations
+            .filter((item) => checkedIds.has(item.id))
+            .map((item) => ({
+              conversation_id: Number(item.id),
+              name: item.name,
+            }))}
+        />
+      )}
       <AnimatePresence mode="wait" initial={false}>
         {isSearchMode && isSearchLoading && sortedConversations.length === 0 ? (
           <motion.div
@@ -1749,6 +1897,12 @@ export function ChatConversationList({
 
                   return (
                     <ContextMenu key={conversation.id}>
+                      <HoverCard
+                        openDelay={500}
+                        closeDelay={80}
+                        open={selectionMode ? false : undefined}
+                      >
+                      <HoverCardTrigger asChild>
                       <ContextMenuTrigger asChild>
                         <motion.div
                           ref={(node) =>
@@ -1766,9 +1920,18 @@ export function ChatConversationList({
                               : "hover:bg-accent/60",
                           )}
                           onClick={() =>
-                            handleSelectConversation(conversation.id)
+                            selectionMode
+                              ? toggleChecked(conversation.id)
+                              : handleSelectConversation(conversation.id)
                           }
                         >
+                          {selectionMode && (
+                            <Checkbox
+                              className="mt-3.5 shrink-0"
+                              checked={checkedIds.has(conversation.id)}
+                              aria-label={`Chọn ${conversation.name}`}
+                            />
+                          )}
                           <div className="relative mt-0.5 shrink-0">
                             <Avatar
                               className={cn(
@@ -1945,6 +2108,27 @@ export function ChatConversationList({
                           </div>
                         </motion.div>
                       </ContextMenuTrigger>
+                      </HoverCardTrigger>
+                      <HoverCardContent
+                        side="right"
+                        align="start"
+                        className="w-80 space-y-2"
+                      >
+                        <p className="flex items-center justify-between gap-3 text-sm font-semibold">
+                          <span className="min-w-0 truncate">
+                            {conversation.name}
+                          </span>
+                          <ConversationStatusChip status={conversation.status} />
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          Tin nhắn cuối
+                        </p>
+                        <p className="max-h-48 overflow-y-auto text-sm break-words whitespace-pre-wrap">
+                          {conversation.lastMessage.content ||
+                            "Chưa có tin nhắn"}
+                        </p>
+                      </HoverCardContent>
+                      </HoverCard>
 
                       {renderConversationContextMenuContent(conversation)}
                     </ContextMenu>

@@ -10,21 +10,27 @@ import {
   UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AiThinking } from "@/components/ai-thinking";
 import { Button } from "@/components/ui/button";
 import { useTypewriter } from "@/hooks/use-typewriter";
 import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatObjectFieldValue } from "@/features/customers/components/object-field-input";
+import { convertDateTime } from "@/utils/convert-time";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import {
   needsCustomerChoice,
+  useAddCustomerNote,
   useConversationCustomer,
   useCreateCustomerFromConversation,
   useCustomerProfile,
 } from "@/hooks/customer/use-customer-crm";
 import type {
+  ConversationCustomerContext,
   CustomerBrief,
   TimelineItem,
 } from "@/services/customer/crm-service";
@@ -102,52 +108,245 @@ function ConversationSummary({
   );
 }
 
-const ACTIVITY_LIMIT = 5;
+const ACTIVITY_LIMIT = 6;
+
+const CONVERSATION_STATUS: Record<string, string> = {
+  open: "Đang mở",
+  pending: "Chờ xử lý",
+  resolved: "Đã giải quyết",
+  snoozed: "Tạm hoãn",
+};
+const TICKET_STATUS: Record<string, string> = {
+  pending: "Đang chờ",
+  open: "Đang mở",
+  in_progress: "Đang xử lý",
+  on_hold: "Tạm dừng",
+  resolved: "Đã giải quyết",
+  closed: "Đã đóng",
+  cancelled: "Đã hủy",
+};
+const CHANNEL_LABELS: Record<string, string> = {
+  "Channel::Api": "Zalo OA",
+  "Channel::WebWidget": "Live chat",
+  "Channel::Email": "Email",
+  "Channel::FacebookPage": "Facebook",
+};
+const ATTRIBUTE_LABELS = {
+  company_name: "Công ty",
+  city: "Thành phố",
+  country: "Quốc gia",
+  description: "Mô tả",
+} as const;
+
+function channelLabel(channel: string | null) {
+  if (!channel) return null;
+  return CHANNEL_LABELS[channel] ?? channel.replace("Channel::", "");
+}
+
+function shortDate(value: string | null) {
+  return value ? convertDateTime(value, "short").date : "";
+}
 
 function activityLine(item: TimelineItem) {
   switch (item.kind) {
     case "ticket":
-      return { icon: Ticket, text: `Ticket: ${item.data.title}`, href: `/tickets/${item.data.id}` };
+      return {
+        icon: Ticket,
+        text: item.data.title,
+        detail: TICKET_STATUS[item.data.status.toLowerCase()] ?? item.data.status,
+        href: `/tickets/${item.data.id}`,
+      };
     case "call":
-      return { icon: Phone, text: `Cuộc gọi ${item.data.phone_number}` };
+      return {
+        icon: Phone,
+        text: item.data.direction === "inbound" ? "Cuộc gọi đến" : "Cuộc gọi đi",
+        detail: item.data.phone_number,
+      };
     case "conversation":
-      return { icon: MessageSquare, text: `Hội thoại ${(item.data.channel ?? "").replace("Channel::", "")}`.trim() };
+      return {
+        icon: MessageSquare,
+        text: `${channelLabel(item.data.channel) ?? "Hội thoại"} #${item.data.conversation_id}`,
+        detail: CONVERSATION_STATUS[item.data.status ?? ""] ?? item.data.status,
+        href: `/chats?conversation_id=${item.data.conversation_id}`,
+      };
     default:
-      return { icon: StickyNote, text: item.data.content };
+      return { icon: StickyNote, text: item.data.content, detail: item.data.username };
   }
 }
 
-function RecentActivity({ customerId }: { customerId: string }) {
+function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3 text-sm">
+      <dt className="text-muted-foreground shrink-0">{label}</dt>
+      <dd className="min-w-0 truncate text-right" title={String(value)}>
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-muted/50 rounded-md px-2 py-1.5 text-center">
+      <p className="text-sm font-semibold tabular-nums">{value}</p>
+      <p className="text-muted-foreground text-[11px]">{label}</p>
+    </div>
+  );
+}
+
+function CustomerDetails({
+  customerId,
+  conversationId,
+}: {
+  customerId: string;
+  conversationId: number;
+}) {
+  const [note, setNote] = useState("");
+  const addNote = useAddCustomerNote(customerId);
   const { data } = useCustomerProfile(customerId, {
     page: 1,
-    page_size: ACTIVITY_LIMIT,
+    page_size: ACTIVITY_LIMIT + 1,
   });
-  const items = data?.data?.timeline?.items ?? [];
-  if (items.length === 0) return null;
+  const profile = data?.data;
+  if (!profile) return <Skeleton className="h-40 w-full" />;
+
+  const { customer, summary, fields } = profile;
+  const activity = profile.timeline.items
+    .filter(
+      (item) =>
+        item.kind !== "conversation" ||
+        item.data.conversation_id !== conversationId,
+    )
+    .slice(0, ACTIVITY_LIMIT);
+  const customFields = fields.filter(
+    (field) => field.active && !field.system && customer.custom_fields?.[field.key],
+  );
 
   return (
-    <div className="space-y-1.5">
-      <p className="text-muted-foreground text-xs">Hoạt động gần đây</p>
-      {items.map((item) => {
-        const { icon: Icon, text, href } = activityLine(item);
-        const label = (
-          <>
-            <Icon className="text-muted-foreground size-3.5 shrink-0" />
-            <span className="truncate">{text}</span>
-          </>
-        );
-        const className = "flex items-center gap-2 text-sm";
-        return href ? (
-          <Link key={item.id} href={href} className={`${className} hover:underline`}>
-            {label}
-          </Link>
-        ) : (
-          <p key={item.id} className={className} title={text}>
-            {label}
-          </p>
-        );
-      })}
-    </div>
+    <>
+      <div className="grid grid-cols-3 gap-1.5">
+        <Stat label="Ticket" value={summary.tickets ?? 0} />
+        <Stat label="Đang mở" value={summary.open_tickets ?? 0} />
+        <Stat label="Cuộc gọi" value={summary.calls ?? 0} />
+      </div>
+
+      {customer.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {customer.tags.map((tag) => (
+            <Badge key={tag.id} variant="secondary" className="text-[11px]">
+              {tag.name}
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      <dl className="space-y-1">
+        {customFields.map((field) => (
+          <InfoRow
+            key={field.key}
+            label={field.label}
+            value={formatObjectFieldValue(field, customer.custom_fields[field.key])}
+          />
+        ))}
+        <InfoRow label="Khách từ" value={shortDate(customer.created_at)} />
+      </dl>
+
+      {activity.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-muted-foreground text-xs">Hoạt động gần đây</p>
+          {activity.map((item) => {
+            const { icon: Icon, text, detail, href } = activityLine(item);
+            const body = (
+              <>
+                <Icon className="text-muted-foreground mt-0.5 size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{text}</span>
+                  <span className="text-muted-foreground block truncate text-xs">
+                    {[detail, shortDate(item.occurred_at)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+              </>
+            );
+            const className = "flex items-start gap-2 text-sm";
+            return href ? (
+              <Link key={item.id} href={href} className={`${className} hover:underline`}>
+                {body}
+              </Link>
+            ) : (
+              <div key={item.id} className={className}>
+                {body}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <form
+        className="flex gap-1.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!note.trim()) return;
+          addNote.mutate(note.trim(), { onSuccess: () => setNote("") });
+        }}
+      >
+        <Input
+          value={note}
+          className="h-8 text-sm"
+          placeholder="Thêm ghi chú về khách"
+          aria-label="Ghi chú về khách"
+          onChange={(event) => setNote(event.target.value)}
+        />
+        <Button
+          type="submit"
+          size="sm"
+          variant="outline"
+          className="h-8"
+          disabled={!note.trim() || addNote.isPending}
+        >
+          Lưu
+        </Button>
+      </form>
+
+      <Link
+        href={`/customers/${customerId}`}
+        className="text-primary block text-sm hover:underline"
+      >
+        Xem hồ sơ đầy đủ
+      </Link>
+    </>
+  );
+}
+
+function ContactDetails({
+  contact,
+}: {
+  contact: ConversationCustomerContext["contact"];
+}) {
+  const attributes = Object.entries(contact.attributes ?? {}) as [
+    keyof typeof ATTRIBUTE_LABELS,
+    string,
+  ][];
+  const channel = channelLabel(contact.channel);
+  return (
+    <>
+      <dl className="space-y-1">
+        {channel && <InfoRow label="Kênh" value={channel} />}
+        {attributes.map(([key, value]) => (
+          <InfoRow key={key} label={ATTRIBUTE_LABELS[key]} value={value} />
+        ))}
+      </dl>
+      {contact.labels?.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {contact.labels.map((label) => (
+            <Badge key={label} variant="secondary" className="text-[11px]">
+              {label}
+            </Badge>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -246,9 +445,13 @@ function PanelContent({
         </div>
       )}
 
-      {customer && <RecentActivity customerId={customer.id} />}
-
       <ConversationSummary conversationId={conversationId} tenantId={tenantId} />
+
+      <ContactDetails contact={contact} />
+
+      {customer && (
+        <CustomerDetails customerId={customer.id} conversationId={conversationId} />
+      )}
 
       <CustomerCandidatesDialog
         candidates={candidates}

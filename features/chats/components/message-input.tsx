@@ -16,7 +16,9 @@ import {
   StickyNote,
   X,
   Sparkles,
+  Zap,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiThinking } from "@/components/ai-thinking";
 import { Button } from "@/components/ui/button";
@@ -146,6 +148,8 @@ interface MessageInputProps {
   tenantId: string;
   conversationId: string;
   onSendMessage: (content: string) => void;
+  /** Tên khách để điền {{ten}} trong tin nhắn nhanh */
+  contactName?: string;
   disabled?: boolean;
   placeholder?: string;
   replyDraft?: ReplyDraft | null;
@@ -164,6 +168,7 @@ export function MessageInput({
   tenantId,
   conversationId,
   onSendMessage,
+  contactName,
   disabled = false,
   placeholder = "Nhập tin nhắn...",
   replyDraft = null,
@@ -422,8 +427,10 @@ export function MessageInput({
     const textarea = textareaRef.current;
     const caret = textarea?.selectionStart ?? message.length;
     const start = message.slice(0, caret).lastIndexOf("/");
-    const nextCaret = start + item.content.length;
-    setMessage(message.slice(0, start) + item.content + message.slice(caret));
+    const nextCaret =
+      start + item.content.replaceAll("{{ten}}", contactName ?? "bạn").length;
+    const text = item.content.replaceAll("{{ten}}", contactName ?? "bạn");
+    setMessage(message.slice(0, start) + text + message.slice(caret));
     setCannedQuery(null);
     requestAnimationFrame(() => {
       textarea?.focus();
@@ -626,10 +633,10 @@ export function MessageInput({
 
       {/* Input row */}
       <div className="relative">
-      {cannedMatches.length > 0 && (
+      {cannedQuery !== null && (
         <ul
           role="listbox"
-          aria-label="Câu trả lời mẫu"
+          aria-label="Tin nhắn nhanh"
           className="bg-popover absolute right-0 bottom-full left-0 z-50 mb-1.5 max-h-64 overflow-y-auto rounded-lg border p-1 shadow-md"
         >
           {cannedMatches.map((item, index) => (
@@ -650,6 +657,19 @@ export function MessageInput({
               </button>
             </li>
           ))}
+          {cannedMatches.length === 0 && (
+            <li className="text-muted-foreground px-2 py-2 text-sm">
+              Chưa có tin nhắn nhanh phù hợp.
+            </li>
+          )}
+          <li className="border-t pt-1">
+            <Link
+              href="/settings/canned-response"
+              className="text-muted-foreground hover:text-foreground block px-2 py-1 text-xs"
+            >
+              Thiết lập tin nhắn nhanh
+            </Link>
+          </li>
         </ul>
       )}
       <div
@@ -736,6 +756,22 @@ export function MessageInput({
           rows={1}
           className={cn(suggestReply.isPending && "hidden", "order-first min-h-0 w-full basis-full resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed")}
         />
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={isComposerDisabled}
+          onClick={() => {
+            setCannedQuery((current) => (current === null ? "" : null));
+            setCannedIndex(0);
+          }}
+          className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
+          aria-label="Tin nhắn nhanh"
+          title="Tin nhắn nhanh (gõ /)"
+        >
+          <Zap className="size-4" />
+        </Button>
 
         <span className="ml-auto" />
         {canSuggest && !isPrivate && (
