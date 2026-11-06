@@ -9,6 +9,10 @@ import {
 } from "@/components/ui/sidebar";
 import { adminSidebarData, isAdminPath } from "@/constants/admin-sidebar-data";
 import { usePathname } from "next/navigation";
+import {
+  isSettingsPath,
+  settingsSidebarData,
+} from "@/constants/settings-sidebar-data";
 import { sidebarData } from "@/constants/sidebar-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useSidebarConfig } from "@/contexts/sidebar-context";
@@ -35,7 +39,9 @@ export default function AppSidebar({
     navGroupsProp ??
     (isAdminPath(pathname ?? "")
       ? adminSidebarData.navGroups
-      : sidebarData.navGroups);
+      : isSettingsPath(pathname ?? "")
+        ? settingsSidebarData.navGroups
+        : sidebarData.navGroups);
   const { permissions, isPlatformAdmin } = useAuth();
   const { config } = useSidebarConfig();
   const totalUnread = useTotalUnread();

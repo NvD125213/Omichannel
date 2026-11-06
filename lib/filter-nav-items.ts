@@ -3,6 +3,7 @@ import { NavGroup, NavItem } from "@/lib/types";
 type NavAccessItem = {
   permissions?: string[];
   requirePlatformAdmin?: boolean;
+  hideForPlatformAdmin?: boolean;
 };
 
 function canSeeNavEntry(
@@ -11,6 +12,9 @@ function canSeeNavEntry(
   isPlatformAdmin: boolean,
 ): boolean {
   if (item.requirePlatformAdmin && !isPlatformAdmin) {
+    return false;
+  }
+  if (item.hideForPlatformAdmin && isPlatformAdmin) {
     return false;
   }
   if (!item.permissions || item.permissions.length === 0) {

@@ -39,6 +39,8 @@ interface BaseNavItem {
   permissions?: string[];
   /** Chỉ hiện khi `/user/current` có `is_platform_admin === true`. */
   requirePlatformAdmin?: boolean;
+  /** Ẩn với platform admin vì mục này chỉ dành cho một doanh nghiệp */
+  hideForPlatformAdmin?: boolean;
 }
 
 type NavLink = BaseNavItem & {

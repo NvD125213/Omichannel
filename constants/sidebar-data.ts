@@ -1,24 +1,15 @@
 import type { SidebarData } from "@/lib/types";
 import {
-  IconArrowsShuffle,
-  IconCategory2,
   IconChartBar,
-  IconClockHour4,
   IconLayoutDashboard,
-  IconLock,
   IconMessages,
   IconReportMoney,
   IconSend,
   IconSettings,
   IconUsers,
-  IconUserPlus,
-  IconShieldCheck,
-  IconBuilding,
-  IconFingerprint,
-  IconTag,
   IconPhoneCall,
 } from "@tabler/icons-react";
-import { Command, Workflow, UserStar } from "lucide-react";
+import { Command, UserStar } from "lucide-react";
 import { PERMISSIONS } from "@/constants/permission";
 
 export const sidebarData: SidebarData = {
@@ -72,11 +63,6 @@ export const sidebarData: SidebarData = {
           icon: UserStar,
           permissions: [PERMISSIONS.VIEW_CUSTOMERS],
         },
-      ],
-    },
-    {
-      title: "Tiếp cận khách",
-      items: [
         {
           title: "Nhắn hàng loạt",
           url: "/broadcasts",
@@ -122,92 +108,12 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: "Quản trị",
+      title: "Hệ thống",
       items: [
         {
           title: "Thiết lập",
+          url: "/settings",
           icon: IconSettings,
-          items: [
-            {
-              title: "Tổng đài",
-              url: "/settings/telephony",
-              icon: IconPhoneCall,
-              permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
-            },
-            {
-              title: "Tin nhắn nhanh",
-              url: "/settings/canned-response",
-              icon: IconMessages,
-            },
-            {
-              title: "Luồng xử lý",
-              url: "/tickets/flows",
-              icon: Workflow,
-              permissions: [PERMISSIONS.VIEW_TICKET_FLOWS],
-            },
-            {
-              title: "SLA",
-              url: "/tickets/slas",
-              icon: IconClockHour4,
-              permissions: [PERMISSIONS.VIEW_TICKETS],
-            },
-            {
-              title: "Mẫu ticket",
-              url: "/tickets/templates",
-              icon: IconCategory2,
-              permissions: [PERMISSIONS.VIEW_TICKET_TEMPLATES],
-            },
-            {
-              title: "Phân phối ticket",
-              url: "/tickets/distribution",
-              icon: IconArrowsShuffle,
-              permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
-            },
-            {
-              title: "Tag ticket",
-              url: "/tickets/tags",
-              icon: IconTag,
-              permissions: [PERMISSIONS.VIEW_TAGS],
-            },
-            {
-              title: "Tag khách hàng",
-              url: "/customers/tags",
-              icon: IconTag,
-              permissions: [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS],
-            },
-            {
-              title: "Người dùng",
-              url: "/users",
-              icon: IconUserPlus,
-              permissions: [PERMISSIONS.VIEW_USERS],
-            },
-            {
-              title: "Phòng ban",
-              url: "/departments",
-              icon: IconBuilding,
-              permissions: [
-                PERMISSIONS.VIEW_DEPARTMENTS,
-                PERMISSIONS.VIEW_GROUPS,
-              ],
-            },
-            {
-              title: "Vai trò",
-              url: "/roles",
-              icon: IconShieldCheck,
-              permissions: [PERMISSIONS.VIEW_ROLES],
-            },
-            {
-              title: "Phân quyền",
-              url: "/permissions",
-              icon: IconLock,
-              permissions: [PERMISSIONS.ASSIGN_PERMISSIONS_TO_ROLE],
-            },
-            {
-              title: "Cài đặt",
-              icon: IconSettings,
-              url: "/settings",
-            },
-          ],
         },
       ],
     },

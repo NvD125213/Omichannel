@@ -317,9 +317,13 @@ const SidebarMenuCollapsedDropdown = ({
 };
 
 function checkIsActive(href: string, item: NavItem, mainNav = false) {
+  const path = href.split("?")[0];
+  const url = typeof item.url === "string" ? item.url : "";
   return (
     href === item.url ||
-    href.split("?")[0] === item.url ||
+    path === item.url ||
+    // Trang con như /tickets/abc vẫn sáng mục cha. /settings là một mục riêng nên phải khớp đúng.
+    (url.length > 1 && url !== "/settings" && path.startsWith(`${url}/`)) ||
     !!item?.items?.filter((i) => i.url === href).length ||
     (mainNav &&
       href.split("/")[1] !== "" &&

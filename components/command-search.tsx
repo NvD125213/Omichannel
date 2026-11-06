@@ -24,6 +24,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { settingsSidebarData } from "@/constants/settings-sidebar-data";
 import { sidebarData } from "@/constants/sidebar-data";
 import { adminSidebarData, isAdminPath } from "@/constants/admin-sidebar-data";
 import { chatbotSidebarData } from "@/constants/chatbot-sidebar-data";
@@ -136,7 +137,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       ? chatbotSidebarData.navGroups
       : isAdminPath(pathname ?? "")
         ? adminSidebarData.navGroups
-        : sidebarData.navGroups;
+        : [...sidebarData.navGroups, ...settingsSidebarData.navGroups.slice(1)];
     return flattenNavGroupsForSearch(
       filterNavGroupsByPermissions(navGroups, permissions, isPlatformAdmin),
     );
