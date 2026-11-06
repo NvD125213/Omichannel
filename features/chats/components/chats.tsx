@@ -12,6 +12,8 @@ import {
   Trash2,
   X,
   MessagesSquare,
+  List,
+  PanelLeft,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -108,27 +110,20 @@ function ConversationListStatusBadge({
   if (statuses.length === 0) return null;
 
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-1">
-      {statuses.map((value) => {
-        const style = conversationStatusBadgeStyle(value);
-        return (
-          <span
-            key={value}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-medium leading-none",
-              style.bg,
-              style.text,
-              style.border,
-            )}
-          >
-            <span
-              className={cn("size-1.5 rounded-full", style.dot)}
-              aria-hidden
-            />
-            {conversationStatusLabel(value)}
-          </span>
-        );
-      })}
+    <span
+      className="flex shrink-0 items-center gap-1"
+      title={statuses.map(conversationStatusLabel).join(", ")}
+    >
+      {statuses.map((value) => (
+        <span
+          key={value}
+          className={cn(
+            "size-2 rounded-full",
+            conversationStatusBadgeStyle(value).dot,
+          )}
+          aria-label={conversationStatusLabel(value)}
+        />
+      ))}
     </span>
   );
 }
@@ -950,8 +945,9 @@ export function Chat() {
   const selectedConversation = selectedConversationFromQuery;
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // Cột thư mục ít dùng nên thu gọn sẵn, nhường chỗ cho nội dung hội thoại
   const [isNotificationSidebarCollapsed, setIsNotificationSidebarCollapsed] =
-    useState(false);
+    useState(true);
   const [isConversationListCollapsed, setIsConversationListCollapsed] =
     useState(false);
 
@@ -1282,7 +1278,7 @@ export function Chat() {
                 <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold leading-none">
                   <MessagesSquare className="size-4 shrink-0" />
                   <span className="min-w-0 truncate py-1 whitespace-nowrap transition-opacity duration-300">
-                    Danh sách trò chuyện
+                    Trò chuyện
                   </span>
                   {conversationListStatus.length > 0 && (
                     <ConversationListStatusBadge
@@ -1331,14 +1327,15 @@ export function Chat() {
                         onClick={() =>
                           setIsNotificationSidebarCollapsed((prev) => !prev)
                         }
-                        className="h-7 px-2 text-xs"
+                        className="size-7 p-0"
+                        title="Thư mục"
                         aria-label={
                           isNotificationSidebarCollapsed
-                            ? "Mở sidebar thông báo"
-                            : "Đóng sidebar thông báo"
+                            ? "Mở cột thư mục"
+                            : "Đóng cột thư mục"
                         }
                       >
-                        Sidebar
+                        <PanelLeft className="size-4" />
                       </Button>
                       <Button
                         variant={
@@ -1348,14 +1345,15 @@ export function Chat() {
                         onClick={() =>
                           setIsConversationListCollapsed((prev) => !prev)
                         }
-                        className="h-7 px-2 text-xs"
+                        className="size-7 p-0"
+                        title="Danh sách"
                         aria-label={
                           isConversationListCollapsed
                             ? "Mở danh sách trò chuyện"
                             : "Đóng danh sách trò chuyện"
                         }
                       >
-                        Danh sách
+                        <List className="size-4" />
                       </Button>
                     </div>
                   )}

@@ -375,3 +375,47 @@
   width: 42px !important;
   height: 42px !important;
 }
+
+@keyframes ai-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.ai-shimmer-text {
+  background: linear-gradient(
+    90deg,
+    var(--muted-foreground) 30%,
+    var(--primary) 50%,
+    var(--muted-foreground) 70%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 1.8s linear infinite;
+}
+
+.ai-shimmer-block {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    color-mix(in oklab, var(--primary) 18%, var(--muted)) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: ai-shimmer 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-shimmer-text {
+    animation: none;
+    color: var(--muted-foreground);
+  }
+
+  .ai-shimmer-block {
+    animation: none;
+  }
+}

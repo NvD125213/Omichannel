@@ -4,7 +4,6 @@ import {
   IconCategory2,
   IconChartBar,
   IconClockHour4,
-  IconCreditCard,
   IconLayoutDashboard,
   IconLock,
   IconMessages,
@@ -31,13 +30,52 @@ export const sidebarData: SidebarData = {
   ],
   navGroups: [
     {
-      title: "Tổng quan",
+      title: "Công việc",
       items: [
         {
           title: "Dashboard",
           url: "/dashboard",
           icon: IconLayoutDashboard,
         },
+        {
+          title: "Trò chuyện",
+          url: "/chats",
+          badgeColor: "green",
+          icon: IconMessages,
+          permissions: [
+            PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS,
+            PERMISSIONS.SEND_MESSAGING_MESSAGE,
+          ],
+        },
+        {
+          title: "Ticket",
+          url: "/tickets",
+          icon: IconReportMoney,
+          permissions: [PERMISSIONS.VIEW_TICKETS],
+        },
+        {
+          title: "Cuộc gọi",
+          url: "/call-logs",
+          icon: IconPhoneCall,
+          permissions: [PERMISSIONS.VIEW_CALL_LOGS],
+        },
+        {
+          title: "Khách hàng",
+          url: "/customers",
+          icon: IconUsers,
+          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
+        },
+        {
+          title: "Khách hàng tiềm năng",
+          url: "/lead",
+          icon: UserStar,
+          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
+        },
+      ],
+    },
+    {
+      title: "Phân tích",
+      items: [
         {
           title: "Báo cáo",
           icon: IconChartBar,
@@ -72,55 +110,11 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: "Vận hành",
+      title: "Quản trị",
       items: [
         {
-          title: "Trò chuyện",
-          url: "/chats",
-          badgeColor: "green",
-          icon: IconMessages,
-          permissions: [
-            PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS,
-            PERMISSIONS.SEND_MESSAGING_MESSAGE,
-          ],
-        },
-        {
-          title: "Ticket",
-          url: "/tickets",
-          icon: IconReportMoney,
-          permissions: [PERMISSIONS.VIEW_TICKETS],
-        },
-        {
-          title: "Cuộc gọi",
-          url: "/call-logs",
-          icon: IconPhoneCall,
-          permissions: [PERMISSIONS.VIEW_CALL_LOGS],
-        },
-      ],
-    },
-    {
-      title: "Khách hàng",
-      items: [
-        {
-          title: "Danh sách khách hàng",
-          url: "/customers",
-          icon: IconUsers,
-          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
-        },
-        {
-          title: "Khách hàng tiềm năng",
-          url: "/lead",
-          icon: UserStar,
-          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
-        },
-      ],
-    },
-    {
-      title: "Cấu hình",
-      items: [
-        {
-          title: "Cấu hình ticket",
-          icon: IconCategory2,
+          title: "Thiết lập",
+          icon: IconSettings,
           items: [
             {
               title: "Luồng xử lý",
@@ -146,12 +140,6 @@ export const sidebarData: SidebarData = {
               icon: IconArrowsShuffle,
               permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
             },
-          ],
-        },
-        {
-          title: "Tag",
-          icon: IconTag,
-          items: [
             {
               title: "Tag ticket",
               url: "/tickets/tags",
@@ -164,34 +152,21 @@ export const sidebarData: SidebarData = {
               icon: IconTag,
               permissions: [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS],
             },
-          ],
-        },
-        {
-          title: "Cài đặt",
-          icon: IconSettings,
-          url: "/settings",
-        },
-      ],
-    },
-    {
-      title: "Tổ chức",
-      items: [
-        {
-          title: "Người dùng",
-          url: "/users",
-          icon: IconUserPlus,
-          permissions: [PERMISSIONS.VIEW_USERS],
-        },
-        {
-          title: "Phòng ban",
-          url: "/departments",
-          icon: IconBuilding,
-          permissions: [PERMISSIONS.VIEW_DEPARTMENTS, PERMISSIONS.VIEW_GROUPS],
-        },
-        {
-          title: "Vai trò và quyền",
-          icon: IconFingerprint,
-          items: [
+            {
+              title: "Người dùng",
+              url: "/users",
+              icon: IconUserPlus,
+              permissions: [PERMISSIONS.VIEW_USERS],
+            },
+            {
+              title: "Phòng ban",
+              url: "/departments",
+              icon: IconBuilding,
+              permissions: [
+                PERMISSIONS.VIEW_DEPARTMENTS,
+                PERMISSIONS.VIEW_GROUPS,
+              ],
+            },
             {
               title: "Vai trò",
               url: "/roles",
@@ -203,6 +178,11 @@ export const sidebarData: SidebarData = {
               url: "/permissions",
               icon: IconLock,
               permissions: [PERMISSIONS.ASSIGN_PERMISSIONS_TO_ROLE],
+            },
+            {
+              title: "Cài đặt",
+              icon: IconSettings,
+              url: "/settings",
             },
           ],
         },

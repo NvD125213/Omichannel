@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { AiThinking } from "@/components/ai-thinking";
 import { Button } from "@/components/ui/button";
+import { useTypewriter } from "@/hooks/use-typewriter";
 import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/constants/permission";
@@ -55,16 +57,36 @@ function ConversationSummary({
   tenantId?: string;
 }) {
   const [summary, setSummary] = useState("");
+  const { type } = useTypewriter(setSummary);
   const assist = useConversationAssist<{ text: string }>(
     tenantId,
     conversationId,
     "summary",
-    (data) => setSummary(data.text),
+    (data) => type(data.text),
   );
 
   return (
     <div className="space-y-2">
-      {summary && <p className="bg-muted rounded-md p-2 text-sm">{summary}</p>}
+      {assist.isPending ? (
+        <div className="space-y-2 rounded-md border p-2">
+          <AiThinking
+            steps={[
+              "Đang đọc hội thoại...",
+              "Đang rút ra ý chính...",
+              "Đang viết tóm tắt...",
+            ]}
+          />
+          <div className="ai-shimmer-block h-3 w-full rounded" />
+          <div className="ai-shimmer-block h-3 w-11/12 rounded" />
+          <div className="ai-shimmer-block h-3 w-2/3 rounded" />
+        </div>
+      ) : (
+        summary && (
+          <p className="bg-muted rounded-md p-2 text-sm whitespace-pre-line">
+            {summary}
+          </p>
+        )
+      )}
       <Button
         type="button"
         size="sm"
@@ -74,11 +96,7 @@ function ConversationSummary({
         onClick={() => assist.mutate()}
       >
         <Sparkles className="size-4" />
-        {assist.isPending
-          ? "Đang tóm tắt..."
-          : summary
-            ? "Tóm tắt lại"
-            : "Tóm tắt hội thoại"}
+        {summary ? "Tóm tắt lại" : "Tóm tắt hội thoại"}
       </Button>
     </div>
   );

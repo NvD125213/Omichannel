@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AiThinking } from "@/components/ai-thinking";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
@@ -136,22 +137,33 @@ function CreateTicketDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={fillDraft.isPending}
-            onClick={() => fillDraft.mutate()}
-          >
-            <Sparkles className="size-4" />
-            {fillDraft.isPending ? "AI đang đọc hội thoại..." : "Điền bằng AI"}
-          </Button>
+          {fillDraft.isPending ? (
+            <AiThinking
+              steps={[
+                "Đang đọc hội thoại...",
+                "Đang xác định vấn đề của khách...",
+                "Đang soạn nội dung ticket...",
+              ]}
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fillDraft.mutate()}
+            >
+              <Sparkles className="size-4" />
+              Điền bằng AI
+            </Button>
+          )}
           <div className="space-y-2">
             <Label htmlFor="chat-ticket-title">Tiêu đề</Label>
             <Input
               id="chat-ticket-title"
               value={title}
               maxLength={255}
+              disabled={fillDraft.isPending}
+              className={fillDraft.isPending ? "ai-shimmer-block" : undefined}
               onChange={(event) => setTitle(event.target.value)}
             />
           </div>
@@ -161,6 +173,8 @@ function CreateTicketDialog({
               id="chat-ticket-description"
               value={description}
               rows={4}
+              disabled={fillDraft.isPending}
+              className={fillDraft.isPending ? "ai-shimmer-block" : undefined}
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>

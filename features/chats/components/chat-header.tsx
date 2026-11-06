@@ -267,7 +267,7 @@ export function ChatHeader({
         >
           <SelectTrigger
             className={cn(
-              "h-8 w-43 border-neutral-500/25 text-xs dark:bg-transparent",
+              "h-8 w-32 border-neutral-500/25 text-xs dark:bg-transparent",
               conversationStatusBadgeStyle(conversationStatus).text,
             )}
           >

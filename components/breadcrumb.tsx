@@ -15,6 +15,9 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 
+/** Thanh lọc gắn nút của nó vào đây để không chiếm một cột riêng. */
+export const PAGE_TOOLBAR_SLOT_ID = "page-toolbar-slot";
+
 type BreadcrumbItemType = {
   label: string;
   href?: string;
@@ -75,6 +78,8 @@ export function AppBreadcrumb({ items }: AppBreadcrumbProps) {
         </BreadcrumbList>
       </Breadcrumb>
 
+      <div className="ml-auto flex items-center gap-2">
+      <div id={PAGE_TOOLBAR_SLOT_ID} className="flex items-center gap-2" />
       {previousItem && (
         <Button variant="ghost" size="sm" asChild>
           <Link href={backHref} className="flex items-center gap-1.5">
@@ -83,6 +88,7 @@ export function AppBreadcrumb({ items }: AppBreadcrumbProps) {
           </Link>
         </Button>
       )}
+      </div>
     </div>
   );
 }

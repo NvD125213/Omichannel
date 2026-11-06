@@ -18,7 +18,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AiThinking } from "@/components/ai-thinking";
 import { Button } from "@/components/ui/button";
+import { useTypewriter } from "@/hooks/use-typewriter";
 import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -170,6 +172,7 @@ export function MessageInput({
   onSendResult,
 }: MessageInputProps) {
   const [message, setMessage] = useState("");
+  const { type: typeMessage, stop: stopTyping } = useTypewriter(setMessage);
   const numericConversationId = Number(conversationId);
   const canSuggest = Number.isInteger(numericConversationId);
   const suggestReply = useConversationAssist<{ text: string }>(
@@ -177,7 +180,7 @@ export function MessageInput({
     numericConversationId,
     "suggest_reply",
     (data) => {
-      setMessage(data.text);
+      typeMessage(data.text);
       textareaRef.current?.focus();
     },
   );
@@ -697,6 +700,17 @@ export function MessageInput({
           <StickyNote className="size-4" />
         </Button>
 
+        {suggestReply.isPending && (
+          <AiThinking
+            className="order-first basis-full px-1"
+            steps={[
+              "Đang đọc hội thoại...",
+              "Đang tìm trong kiến thức doanh nghiệp...",
+              "Đang soạn câu trả lời...",
+            ]}
+          />
+        )}
+
         {/* Textarea */}
         <Textarea
           ref={textareaRef}
@@ -706,7 +720,10 @@ export function MessageInput({
               : `${placeholder} (gõ / để chọn mẫu)`
           }
           value={message}
-          onChange={handleChange}
+          onChange={(event) => {
+            stopTyping();
+            handleChange(event);
+          }}
           onKeyDown={(event) => {
             if (event.altKey && event.key.toLowerCase() === "g") {
               event.preventDefault();
@@ -717,7 +734,7 @@ export function MessageInput({
           }}
           disabled={isComposerDisabled}
           rows={1}
-          className="order-first min-h-0 w-full basis-full resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed"
+          className={cn(suggestReply.isPending && "hidden", "order-first min-h-0 w-full basis-full resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed")}
         />
 
         <span className="ml-auto" />

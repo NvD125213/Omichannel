@@ -1,6 +1,8 @@
 ﻿"use client";
 
 import { useState, useCallback } from "react";
+import { createPortal } from "react-dom";
+import { PAGE_TOOLBAR_SLOT_ID } from "@/components/breadcrumb";
 import {
   Search,
   Filter,
@@ -530,6 +532,17 @@ export function NavigationRailFilter({
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [focusSearch, setFocusSearch] = useState(false);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
+
+  // Trang có breadcrumb thì đặt nút ở đó, không có thì giữ dock dọc
+  useEffect(() => {
+    if (isOverlay || orientation !== "vertical") return;
+    const findSlot = () =>
+      setToolbarSlot(document.getElementById(PAGE_TOOLBAR_SLOT_ID));
+    findSlot();
+    const timer = setTimeout(findSlot, 300);
+    return () => clearTimeout(timer);
+  }, [isOverlay, orientation]);
 
   // Refs for each section
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -681,7 +694,72 @@ export function NavigationRailFilter({
   };
 
   const isVertical = orientation === "vertical";
-  const railWidth = isExpanded ? RAIL_EXPANDED_WIDTH : RAIL_COLLAPSED_WIDTH;
+  const collapsedWidth = toolbarSlot ? 0 : RAIL_COLLAPSED_WIDTH;
+  const railWidth = isExpanded ? RAIL_EXPANDED_WIDTH : collapsedWidth;
+
+  const toolbarButtons = toolbarSlot
+    ? createPortal(
+        <>
+          <Button
+            type="button"
+            variant={hasActiveFilters ? "secondary" : "outline"}
+            size="sm"
+            className="h-8 gap-1.5"
+            aria-expanded={isExpanded}
+            onClick={() => {
+              if (isExpanded) {
+                setExpanded(false);
+                return;
+              }
+              openPanel();
+              if (showSearch) setFocusSearch(true);
+            }}
+          >
+            <Filter className="size-4" />
+            Bộ lọc
+            {hasActiveFilters && (
+              <Badge className="h-5 min-w-5 px-1 tabular-nums">
+                {totalActiveFilters}
+              </Badge>
+            )}
+          </Button>
+          {viewMode && onViewModeChange && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5"
+              onClick={() =>
+                onViewModeChange(viewMode === "list" ? "kanban" : "list")
+              }
+            >
+              {viewMode === "list" ? (
+                <LayoutGrid className="size-4" />
+              ) : (
+                <List className="size-4" />
+              )}
+              {viewMode === "list" ? "Kanban" : "Danh sách"}
+            </Button>
+          )}
+          {onRefresh && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-8"
+              aria-label={refreshLabel}
+              title={refreshLabel}
+              onClick={onRefresh}
+            >
+              <RefreshCw
+                className={cn("size-4", isRefreshing && "animate-spin")}
+              />
+            </Button>
+          )}
+        </>,
+        toolbarSlot,
+      )
+    : null;
 
   if (isOverlay && hideDock) {
     return (
@@ -851,7 +929,9 @@ export function NavigationRailFilter({
       onAnimationStart={handleRailAnimationStart}
       onAnimationComplete={handleRailAnimationComplete}
     >
+      {toolbarButtons}
       {/* Dock (luôn trong DOM, fade khi mở panel) */}
+      {!toolbarSlot && (
       <motion.div
         className={cn(
           "absolute inset-y-0 left-0 z-10 flex items-center",
@@ -941,6 +1021,7 @@ export function NavigationRailFilter({
           )}
         </Dock>
       </motion.div>
+      )}
 
       {panelEverOpened && (
         <motion.div
