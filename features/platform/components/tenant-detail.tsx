@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  TenantOffboardingCard,
+  TenantPlanCard,
+} from "./tenant-plan-card";
 import { ArrowLeft, Eye, Pencil, Plug } from "lucide-react";
 import Link from "next/link";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -245,6 +249,11 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
             {tenant.webcall_configured ? "Đã cấu hình" : "Chưa cấu hình"}
           </Row>
         </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TenantPlanCard tenant={tenant} />
+        <TenantOffboardingCard tenant={tenant} />
       </div>
 
       <Card title={`Người dùng (${tenant.users.length})`}>

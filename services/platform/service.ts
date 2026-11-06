@@ -59,9 +59,27 @@ export interface PlatformTenantDetail extends PlatformTenant {
     webhook_connected: boolean;
     inbox_count: number | null;
   };
+  plan: string | null;
+  limits: PlatformPlan | null;
+  usage: {
+    users: number;
+    inboxes: number | null;
+    ai_tokens_month: number | null;
+  };
+  plans: Record<string, PlatformPlan>;
+}
+
+export interface PlatformPlan {
+  label: string;
+  max_users: number;
+  max_inboxes: number;
+  max_ai_tokens_month: number;
+  max_documents: number;
+  max_storage_mb: number;
 }
 
 export interface PlatformTenantSettings {
+  plan?: string;
   chatbot_enabled?: boolean;
   default_responder?: "bot" | "agent";
   conversation_rating_enabled?: boolean;
@@ -122,6 +140,22 @@ export const platformService = {
   connectWebhook: async (tenantId: string) => {
     const response = await apiClient.post<ApiBody<null>>(
       `/platform/tenants/${tenantId}/webhook`,
+    );
+    return response.data;
+  },
+
+  exportTenant: async (tenantId: string) => {
+    const response = await apiClient.get<Blob>(
+      `/platform/tenants/${tenantId}/export`,
+      { responseType: "blob" },
+    );
+    return response.data;
+  },
+
+  deleteTenant: async (tenantId: string, confirmName: string) => {
+    const response = await apiClient.post<ApiBody<unknown>>(
+      `/platform/tenants/${tenantId}/delete`,
+      { confirm_name: confirmName },
     );
     return response.data;
   },
