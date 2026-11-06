@@ -129,6 +129,12 @@ export const sidebarData: SidebarData = {
           icon: IconSettings,
           items: [
             {
+              title: "Tổng đài",
+              url: "/settings/telephony",
+              icon: IconPhoneCall,
+              permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
+            },
+            {
               title: "Tin nhắn nhanh",
               url: "/settings/canned-response",
               icon: IconMessages,

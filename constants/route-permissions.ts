@@ -154,6 +154,9 @@ export function getRequiredPermissionsForPath(
     ];
   }
 
+  if (matches(path, "/settings/telephony")) {
+    return [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS];
+  }
   if (matches(path, "/settings/canned-response")) {
     return [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS];
   }

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import {
   IconMessageCircle,
   IconSubtitles,
+  IconPhoneCall,
   IconTag,
   IconUsers,
 } from "@tabler/icons-react";
@@ -118,6 +119,12 @@ const settingsNavGroups: SettingsNavGroup[] = [
         href: "/settings/canned-response",
         icon: IconMessageCircle,
         permissions: [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS],
+      },
+      {
+        title: "Tổng đài",
+        href: "/settings/telephony",
+        icon: IconPhoneCall,
+        permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
       },
       {
         title: "Quản lý đội nhóm",

@@ -153,6 +153,8 @@ function webcallFingerprint(webcall: UserWebcallConfig): string {
     webcall.sip_extension,
     webcall.sip_password,
     webcall.ws_server,
+    webcall.sip_proxy,
+    webcall.ice_servers?.join(","),
     webcall.enable_widget,
     webcall.sip_only,
     webcall.api_key,
@@ -508,6 +510,10 @@ function ensureSharedSdk(webcall: UserWebcallConfig): any {
       sipDomain,
       wsServer,
       sipPassword,
+      ...(webcall.sip_proxy ? { viaHost: webcall.sip_proxy } : {}),
+      ...(webcall.ice_servers?.length
+        ? { iceServers: webcall.ice_servers.map((urls) => ({ urls })) }
+        : {}),
     },
   );
 

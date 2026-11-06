@@ -11,6 +11,8 @@ export interface UserWebcallConfig {
   sip_password?: string | null;
   sip_domain?: string | null;
   ws_server?: string | null;
+  sip_proxy?: string | null;
+  ice_servers?: string[];
   sip_port?: number | string | null;
   sip_protocol?: string | null;
   api_key?: string | null;
