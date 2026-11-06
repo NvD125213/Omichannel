@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -40,7 +42,8 @@ export function FaqDataToolbar({
           Lọc
         </Button>
         {onAdd && (
-          <Button
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             size="sm"
             className="h-8 cursor-pointer rounded-lg"
@@ -49,6 +52,7 @@ export function FaqDataToolbar({
             <Plus className="size-4" />
             Thêm FAQ
           </Button>
+</PermissionGuard>
         )}
       </div>
     </div>

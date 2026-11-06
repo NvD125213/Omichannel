@@ -38,13 +38,20 @@ export const chatbotKgCoreService = {
     return response.data;
   },
 
+  resolveKnowledgeGap: async (graphId: string, questionKey: string) => {
+    await apiChatbotCoreConfig.post(
+      `/v1/graphs/${graphId}/dashboard/knowledge-gaps/resolve`,
+      { question_key: questionKey },
+    );
+  },
+
   getKnowledgeGaps: async (
     graphId: string,
     days: number,
   ): Promise<KgCore.KnowledgeGaps> => {
     const response = await apiChatbotCoreConfig.get<KgCore.KnowledgeGaps>(
       `/v1/graphs/${graphId}/dashboard/knowledge-gaps`,
-      { params: { days, limit: 8 } },
+      { params: { days, limit: 50 } },
     );
     return response.data;
   },

@@ -7,6 +7,7 @@ import {
   toStartEndDateTimeFormats,
   type StartEndDateTimeValue,
 } from "@/components/start-and-end-datetime-picker";
+import { OnboardingChecklist } from "@/features/dashboard2/components/onboarding-checklist";
 import { OverviewReport } from "@/features/dashboard2/components/overview-report";
 
 /** Số liệu chi tiết nằm ở menu Báo cáo; trang này chỉ giữ tình hình chung. */
@@ -40,6 +41,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="@container/main px-4 pb-24 lg:px-6">
+        <OnboardingChecklist />
         {isValid && <OverviewReport since={since} until={until} />}
       </div>
     </>

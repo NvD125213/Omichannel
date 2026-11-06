@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import {
   flexRender,
   getCoreRowModel,
@@ -387,7 +389,8 @@ export function AgentDataListTable() {
         const agent = row.original;
         return (
           <div className="flex items-center gap-1">
-            <Button
+            <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
               type="button"
               variant="ghost"
               size="icon"
@@ -397,6 +400,7 @@ export function AgentDataListTable() {
               <Trash2 className="size-4" />
               <span className="sr-only">Xóa</span>
             </Button>
+</PermissionGuard>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button

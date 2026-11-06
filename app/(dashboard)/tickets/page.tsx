@@ -10,8 +10,10 @@ import { DataTable } from "@/features/tickets/ticket-list/components/ticket-list
 import { TicketCreateSheet } from "@/features/tickets/ticket-list/components/ticket-sheet-sidebar";
 import type { Ticket } from "@/features/tickets/ticket-list/utils/ticket-schema";
 import {
+  useAssignTicket,
   useDeleteTicket,
   useGetTickets,
+  useUpdateTicket,
 } from "@/hooks/ticket/ticket-list/use-ticket-list";
 import { useGetTags } from "@/hooks/tag/use-tag-ticket";
 import { IconReportMoney } from "@tabler/icons-react";
@@ -51,6 +53,8 @@ import {
 } from "@/components/navigation-rail-filter";
 import { ProtectedRoute } from "@/components/protected-route";
 import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
+import { track } from "@/lib/track";
 import { TicketKanbanBoard } from "@/features/tickets/ticket-list/components/ticket-kanban-board";
 import { useStatusTicket } from "@/hooks/ticket/ticket-list/use-ticket-list";
 import {
@@ -58,6 +62,7 @@ import {
   TicketSlaFilter,
 } from "@/features/tickets/ticket-sla/components/ticket-sla-badge";
 import { Button } from "@/components/ui/button";
+import type { ActionTicketRequest } from "@/services/ticket/tickets/action-tickets";
 
 export enum TicketStatus {
   PENDING = "pending",
@@ -85,6 +90,14 @@ const STATUS_COLUMN_OPTIONS: ColumnOption[] = [
   { id: TicketStatus.RESOLVED, label: "Đã giải quyết" },
   { id: TicketStatus.CLOSED, label: "Đã đóng" },
   { id: TicketStatus.CANCELLED, label: "Đã hủy" },
+];
+
+const TICKET_VIEWS = [
+  { id: "all", label: "Tất cả" },
+  { id: "mine", label: "Của tôi" },
+  { id: "unassigned", label: "Chưa giao" },
+  { id: "at_risk", label: "Sắp trễ SLA" },
+  { id: "breached", label: "Đã trễ SLA" },
 ];
 
 // Status options với icons
@@ -141,6 +154,9 @@ function TicketListPageContent() {
   // Kanban chia ticket cho nhiều cột nên cần tải nhiều hơn một trang của bảng
   const [kanbanPageSize, setKanbanPageSize] = useState(100);
   const { mutateAsync: updateTicketStatus } = useStatusTicket();
+  const { mutate: assignTicket } = useAssignTicket();
+  const { mutate: updateTicket } = useUpdateTicket();
+  const { user } = useAuth();
 
   // State để quản lý edit sheet
   const [editSheetOpen, setEditSheetOpen] = useState(false);
@@ -163,6 +179,7 @@ function TicketListPageContent() {
     assigned_to: StringParam,
     tag_ids: ArrayParam,
     sla_status: StringParam,
+    view: StringParam,
   });
 
   // Set default query params in URL on mount
@@ -193,9 +210,15 @@ function TicketListPageContent() {
     template_id: query.template_id || undefined,
     flow_id: query.flow_id || undefined,
     created_by: query.created_by || undefined,
-    assigned_to: query.assigned_to || undefined,
+    assigned_to:
+      query.view === "mine" ? user?.id : query.assigned_to || undefined,
+    unassigned: query.view === "unassigned" || undefined,
     tag_ids: query.tag_ids || undefined,
-    sla_status: query.sla_status || undefined,
+    sla_status:
+      query.view === "at_risk" || query.view === "breached"
+        ? query.view
+        : query.sla_status || undefined,
+    with_status_counts: viewMode === "kanban" || undefined,
   });
 
   const tickets: Ticket[] = useMemo(
@@ -288,9 +311,49 @@ function TicketListPageContent() {
       assigned_to: undefined,
       tag_ids: undefined,
       sla_status: undefined,
+      view: undefined,
       page: 1,
     });
   };
+
+  const handleAssignToMe = (ticket: Ticket) => {
+    if (ticket.id && user?.id) {
+      track("kanban_quick_action");
+      assignTicket({ id: ticket.id, payload: { assigned_to: user.id } });
+    }
+  };
+
+  const handleChangePriority = (ticket: Ticket, priority: string) => {
+    if (ticket.id) {
+      track("kanban_quick_action");
+      updateTicket({
+        id: ticket.id,
+        payload: { priority } as ActionTicketRequest,
+      });
+    }
+  };
+
+  // Phím N tạo ticket, trừ khi đang gõ trong ô nhập
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        event.key.toLowerCase() !== "n" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        target.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setEditingTicket(null);
+      setEditSheetOpen(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const handleRailLayoutTransition = useCallback((animating: boolean) => {
     setRailLayoutAnimating(animating);
@@ -445,7 +508,7 @@ function TicketListPageContent() {
           <div className="flex items-center justify-between shrink-0">
             <AppBreadcrumb
               items={[
-                { label: "Home", href: "/", icon: <Home className="size-4" /> },
+                { label: "Trang chủ", href: "/", icon: <Home className="size-4" /> },
                 {
                   label: "Quản lý ticket",
                   href: "/tickets",
@@ -453,6 +516,35 @@ function TicketListPageContent() {
                 },
               ]}
             />
+          </div>
+
+          <div
+            role="group"
+            aria-label="Chế độ xem ticket"
+            className="flex shrink-0 flex-wrap gap-1"
+          >
+            {TICKET_VIEWS.map((view) => {
+              const active = (query.view ?? "all") === view.id;
+              return (
+                <Button
+                  key={view.id}
+                  type="button"
+                  size="sm"
+                  variant={active ? "secondary" : "ghost"}
+                  aria-pressed={active}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => {
+                    if (view.id !== "all") track("ticket_view_used");
+                    setQuery({
+                      view: view.id === "all" ? undefined : view.id,
+                      page: 1,
+                    });
+                  }}
+                >
+                  {view.label}
+                </Button>
+              );
+            })}
           </div>
 
           {/* Data toolbar: List đã có toolbar bên trong DataTable */}
@@ -473,6 +565,7 @@ function TicketListPageContent() {
               <Button
                 size="sm"
                 className="ml-auto h-8 gap-1"
+                title="Phím tắt: N"
                 onClick={() => {
                   setEditingTicket(null);
                   setEditSheetOpen(true);
@@ -517,6 +610,11 @@ function TicketListPageContent() {
                 onDeleteTicket={handleDeleteTicket}
                 onEditTicket={handleEditTicket}
                 visibleStatuses={columnVisibility}
+                statusCounts={
+                  query.status ? undefined : data?.data?.status_counts
+                }
+                onAssignToMe={handleAssignToMe}
+                onChangePriority={handleChangePriority}
               />
             )}
           </div>

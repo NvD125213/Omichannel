@@ -148,7 +148,7 @@ const TAB_COLORS: Record<ConversationTab, string> = {
 const TAB_LABELS: Record<ConversationTab, string> = {
   all: "Tất cả",
   me: "Của tôi",
-  unassigned: "Chưa phân công",
+  unassigned: "Chưa giao",
 };
 const ASSIGNEE_TABS_HELP =
   "Các tab lọc theo nhân sự được phân công xử lý cuộc trò chuyện: Tất cả (mọi người), Của tôi (bạn phụ trách), Chưa phân công (chưa gán cho ai xử lý).";
@@ -1364,7 +1364,7 @@ export function ChatConversationList({
                     )}
                   >
                     <span className="inline-flex max-w-full min-w-0 items-center justify-center gap-1.5">
-                      <span className="min-w-0 truncate text-xs py-1 font-bold leading-none">
+                      <span className="py-1 text-[11px] leading-none font-bold whitespace-nowrap">
                         {TAB_LABELS[tab]}
                       </span>
                       <span

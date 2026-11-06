@@ -19,7 +19,11 @@ interface TicketKanbanColumnProps {
   tickets?: Ticket[];
   color: string;
   loading?: boolean;
+  /** Tổng thật của cột, có thể lớn hơn số thẻ đang tải */
+  total?: number;
   collapsed?: boolean;
+  onAssignToMe?: (ticket: Ticket) => void;
+  onChangePriority?: (ticket: Ticket, priority: string) => void;
   onToggleCollapsed?: (id: string) => void;
   onEditTicket?: (ticket: Ticket) => void;
   onDeleteTicket?: (id: string) => void;
@@ -31,7 +35,10 @@ export function TicketKanbanColumn({
   tickets = [],
   color,
   loading,
+  total,
   collapsed,
+  onAssignToMe,
+  onChangePriority,
   onToggleCollapsed,
   onEditTicket,
   onDeleteTicket,
@@ -49,7 +56,7 @@ export function TicketKanbanColumn({
   const count = loading ? (
     <Skeleton className="h-4 w-5 rounded-full" />
   ) : (
-    tickets.length
+    (total ?? tickets.length)
   );
 
   if (collapsed) {
@@ -126,6 +133,8 @@ export function TicketKanbanColumn({
                   ticket={ticket}
                   onEditTicket={onEditTicket}
                   onDeleteTicket={onDeleteTicket}
+                  onAssignToMe={onAssignToMe}
+                  onChangePriority={onChangePriority}
                 />
               ))}
         </SortableContext>

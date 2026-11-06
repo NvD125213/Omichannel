@@ -13,7 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
 import { useGetAiUsage } from "@/hooks/chatbot-kg-core/use-chatbot-kg-core";
 import {
   Coins,
@@ -24,6 +27,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { GapToFaqDialog } from "./gap-to-faq-dialog";
 import StatiticCard from "./statitic-card";
 
 const RANGE_OPTIONS = [
@@ -58,6 +62,12 @@ function percent(part: number, total: number) {
 
 export function AiUsageReport({ graphId }: { graphId: string }) {
   const [days, setDays] = useState(30);
+  const { hasPermission } = useAuth();
+  const canManage = hasPermission(PERMISSIONS.MANAGE_KG_RESOURCES);
+  const [activeGap, setActiveGap] = useState<{
+    question_key: string;
+    sample_question: string;
+  } | null>(null);
   const { overview, timeseries, topics, gaps, isLoading, isError } =
     useGetAiUsage(graphId, days);
 
@@ -227,12 +237,30 @@ export function AiUsageReport({ graphId }: { graphId: string }) {
                     <span className="w-12 shrink-0 text-right tabular-nums">
                       {formatNumber(gap.count)} lần
                     </span>
+                    {canManage && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 shrink-0"
+                        onClick={() => setActiveGap(gap)}
+                      >
+                        Thêm FAQ
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
           </div>
         </>
+      )}
+      {activeGap && (
+        <GapToFaqDialog
+          graphId={graphId}
+          gap={activeGap}
+          onClose={() => setActiveGap(null)}
+        />
       )}
     </section>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { Plus, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -93,7 +95,8 @@ export function DocumentDataTableToolbar<TData>({
         )}
       </div>
       <div className="flex items-center gap-2">
-        <Button
+        <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
           type="button"
           size="sm"
           className="h-8 cursor-pointer rounded-lg px-3"
@@ -102,6 +105,7 @@ export function DocumentDataTableToolbar<TData>({
           <Plus className="size-4" />
           Thêm
         </Button>
+</PermissionGuard>
         <DocumentDataTableViewOptions table={table} />
       </div>
     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import {
   flexRender,
   getCoreRowModel,
@@ -605,7 +607,8 @@ export function DocumentDataListTable() {
                   <FileText className="size-4" />
                   Chi tiết
                 </DropdownMenuItem>
-                <DropdownMenuItem
+                <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer rounded-lg"
                   onClick={() => handleDeleteDocument(document.id)}
@@ -613,6 +616,7 @@ export function DocumentDataListTable() {
                   <Trash2 className="size-4" />
                   Xóa
                 </DropdownMenuItem>
+</PermissionGuard>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

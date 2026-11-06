@@ -58,7 +58,7 @@ export function DashboardHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 ml-2 grid h-16 shrink-0 grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-2 border-b border-border/50 bg-transparent px-4 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 ml-2 grid h-16 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-2 border-b border-border/50 bg-transparent px-4 backdrop-blur-xl">
       <div className="flex items-center">
         <SidebarTrigger className="-ml-1 text-muted-foreground transition-colors hover:text-foreground" />
       </div>
@@ -73,14 +73,16 @@ export function DashboardHeader() {
       <div className="flex items-center justify-end gap-1">
         <TicketNotificationsMenu />
         <ChatUnreadNotificationsMenu />
-        <ToggleTheme />
+        <span className="hidden sm:inline-flex">
+          <ToggleTheme />
+        </span>
 
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={() => setThemeCustomizerOpen(true)}
-          className="text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground hidden sm:inline-flex"
         >
           <Settings className="h-[1.2rem] w-[1.2rem]" />
           <span className="sr-only">Mở tùy chỉnh giao diện</span>

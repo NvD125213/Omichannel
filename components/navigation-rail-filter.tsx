@@ -186,6 +186,14 @@ function DockItem({
     <motion.div
       ref={ref}
       onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onClick?.();
+        }
+      }}
       className={cn(
         "relative flex items-center justify-center cursor-pointer rounded-xl transition-colors",
         orientation === "vertical" ? "mx-auto" : "my-auto",
@@ -1189,7 +1197,7 @@ export function NavigationRailFilter({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(tagsIcon, "tags")}
-                      Tags
+                      Tag
                     </label>
                     <Popover open={tagsOpen} onOpenChange={setTagsOpen}>
                       <PopoverTrigger asChild>
@@ -1201,7 +1209,7 @@ export function NavigationRailFilter({
                         >
                           {selectedTags.length > 0
                             ? `${selectedTags.length} tag đã chọn`
-                            : "Chọn tags..."}
+                            : "Chọn tag..."}
                           <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>

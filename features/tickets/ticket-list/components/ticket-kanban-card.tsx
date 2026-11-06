@@ -8,6 +8,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +20,15 @@ import { cn } from "@/lib/utils";
 import { convertDateTime } from "@/utils/convert-time";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Eye, MoreHorizontal, Pencil, Trash2, UserRound } from "lucide-react";
+import {
+  Eye,
+  Flag,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  UserCheck,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps, Ref } from "react";
 import type { Ticket } from "../utils/ticket-schema";
@@ -26,6 +38,8 @@ interface TicketKanbanCardProps {
   isLoading?: boolean;
   onEditTicket?: (ticket: Ticket) => void;
   onDeleteTicket?: (id: string) => void;
+  onAssignToMe?: (ticket: Ticket) => void;
+  onChangePriority?: (ticket: Ticket, priority: string) => void;
 }
 
 const MAX_VISIBLE_TAGS = 2;
@@ -94,6 +108,8 @@ interface TicketCardViewProps extends ComponentProps<typeof Card> {
   cardRef?: Ref<HTMLDivElement>;
   onEditTicket?: (ticket: Ticket) => void;
   onDeleteTicket?: (id: string) => void;
+  onAssignToMe?: (ticket: Ticket) => void;
+  onChangePriority?: (ticket: Ticket, priority: string) => void;
 }
 
 /** Phần hiển thị, dùng chung cho thẻ trên cột và thẻ đang kéo. */
@@ -103,6 +119,8 @@ export function TicketKanbanCardView({
   className,
   onEditTicket,
   onDeleteTicket,
+  onAssignToMe,
+  onChangePriority,
   ...cardProps
 }: TicketCardViewProps) {
   const priority = PRIORITY_STYLES[ticket.priority?.toLowerCase()];
@@ -158,6 +176,28 @@ export function TicketKanbanCardView({
               <Pencil className="mr-2 size-4" />
               Chỉnh sửa
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAssignToMe?.(ticket)}>
+              <UserCheck className="mr-2 size-4" />
+              Giao cho tôi
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Flag className="mr-2 size-4" />
+                Độ ưu tiên
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {Object.entries(PRIORITY_STYLES).map(([value, style]) => (
+                  <DropdownMenuItem
+                    key={value}
+                    disabled={ticket.priority?.toLowerCase() === value}
+                    onClick={() => onChangePriority?.(ticket, value)}
+                  >
+                    {style.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
               onClick={() => ticket.id && onDeleteTicket?.(ticket.id)}
@@ -260,6 +300,8 @@ function SortableTicketCard({
   ticket,
   onEditTicket,
   onDeleteTicket,
+  onAssignToMe,
+  onChangePriority,
 }: TicketKanbanCardProps & { ticket: Ticket }) {
   const {
     attributes,
@@ -279,6 +321,8 @@ function SortableTicketCard({
       cardRef={setNodeRef}
       onEditTicket={onEditTicket}
       onDeleteTicket={onDeleteTicket}
+      onAssignToMe={onAssignToMe}
+      onChangePriority={onChangePriority}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(isDragging && "opacity-40")}
       {...attributes}
@@ -292,6 +336,8 @@ export function TicketKanbanCard({
   isLoading,
   onEditTicket,
   onDeleteTicket,
+  onAssignToMe,
+  onChangePriority,
 }: TicketKanbanCardProps) {
   if (isLoading) {
     return (
@@ -310,6 +356,8 @@ export function TicketKanbanCard({
       ticket={ticket}
       onEditTicket={onEditTicket}
       onDeleteTicket={onDeleteTicket}
+      onAssignToMe={onAssignToMe}
+      onChangePriority={onChangePriority}
     />
   );
 }

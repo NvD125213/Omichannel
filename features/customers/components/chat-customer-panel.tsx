@@ -1,9 +1,18 @@
 "use client";
 
-import { Mail, Phone, UserRoundPlus } from "lucide-react";
+import {
+  Mail,
+  MessageSquare,
+  Phone,
+  Sparkles,
+  StickyNote,
+  Ticket,
+  UserRoundPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
@@ -11,8 +20,12 @@ import {
   needsCustomerChoice,
   useConversationCustomer,
   useCreateCustomerFromConversation,
+  useCustomerProfile,
 } from "@/hooks/customer/use-customer-crm";
-import type { CustomerBrief } from "@/services/customer/crm-service";
+import type {
+  CustomerBrief,
+  TimelineItem,
+} from "@/services/customer/crm-service";
 import { CustomerCandidatesDialog } from "./customer-candidates-dialog";
 
 function ContactLine({ phone, email }: { phone?: string | null; email?: string | null }) {
@@ -30,6 +43,92 @@ function ContactLine({ phone, email }: { phone?: string | null; email?: string |
           <span className="truncate">{email}</span>
         </p>
       )}
+    </div>
+  );
+}
+
+function ConversationSummary({
+  conversationId,
+  tenantId,
+}: {
+  conversationId: number;
+  tenantId?: string;
+}) {
+  const [summary, setSummary] = useState("");
+  const assist = useConversationAssist<{ text: string }>(
+    tenantId,
+    conversationId,
+    "summary",
+    (data) => setSummary(data.text),
+  );
+
+  return (
+    <div className="space-y-2">
+      {summary && <p className="bg-muted rounded-md p-2 text-sm">{summary}</p>}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="w-full"
+        disabled={assist.isPending}
+        onClick={() => assist.mutate()}
+      >
+        <Sparkles className="size-4" />
+        {assist.isPending
+          ? "Đang tóm tắt..."
+          : summary
+            ? "Tóm tắt lại"
+            : "Tóm tắt hội thoại"}
+      </Button>
+    </div>
+  );
+}
+
+const ACTIVITY_LIMIT = 5;
+
+function activityLine(item: TimelineItem) {
+  switch (item.kind) {
+    case "ticket":
+      return { icon: Ticket, text: `Ticket: ${item.data.title}`, href: `/tickets/${item.data.id}` };
+    case "call":
+      return { icon: Phone, text: `Cuộc gọi ${item.data.phone_number}` };
+    case "conversation":
+      return { icon: MessageSquare, text: `Hội thoại ${(item.data.channel ?? "").replace("Channel::", "")}`.trim() };
+    default:
+      return { icon: StickyNote, text: item.data.content };
+  }
+}
+
+function RecentActivity({ customerId }: { customerId: string }) {
+  const { data } = useCustomerProfile(customerId, {
+    page: 1,
+    page_size: ACTIVITY_LIMIT,
+  });
+  const items = data?.data?.timeline?.items ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-muted-foreground text-xs">Hoạt động gần đây</p>
+      {items.map((item) => {
+        const { icon: Icon, text, href } = activityLine(item);
+        const label = (
+          <>
+            <Icon className="text-muted-foreground size-3.5 shrink-0" />
+            <span className="truncate">{text}</span>
+          </>
+        );
+        const className = "flex items-center gap-2 text-sm";
+        return href ? (
+          <Link key={item.id} href={href} className={`${className} hover:underline`}>
+            {label}
+          </Link>
+        ) : (
+          <p key={item.id} className={className} title={text}>
+            {label}
+          </p>
+        );
+      })}
     </div>
   );
 }
@@ -128,6 +227,10 @@ function PanelContent({
           ))}
         </div>
       )}
+
+      {customer && <RecentActivity customerId={customer.id} />}
+
+      <ConversationSummary conversationId={conversationId} tenantId={tenantId} />
 
       <CustomerCandidatesDialog
         candidates={candidates}

@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -52,7 +54,8 @@ export function WebDataToolbar({
         </Button>
 
         {href ? (
-          <Button
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             size="sm"
             className="h-8 cursor-pointer rounded-lg"
@@ -63,6 +66,7 @@ export function WebDataToolbar({
               {resolvedLinkLabel}
             </Link>
           </Button>
+</PermissionGuard>
         ) : null}
       </div>
     </div>

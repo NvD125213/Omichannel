@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +58,8 @@ export function AgentDataTableToolbar({
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <Button
+        <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
           type="button"
           size="sm"
           className={cn(
@@ -70,6 +73,7 @@ export function AgentDataTableToolbar({
             Thêm agent
           </Link>
         </Button>
+</PermissionGuard>
       </div>
     </div>
   );

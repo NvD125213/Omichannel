@@ -263,7 +263,7 @@ export function CustomerDataTable({
     ),
     {
       accessorKey: "tags",
-      header: "Tags",
+      header: "Tag",
       enableSorting: false,
       cell: ({ row }) => {
         const tags = (row.original as Customer & { tags?: any[] }).tags ?? [];

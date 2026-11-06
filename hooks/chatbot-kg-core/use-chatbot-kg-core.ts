@@ -94,6 +94,14 @@ export const useGetGraph = (graphId: string) => {
   });
 };
 
+// KG Core ghi cả lượt AI hỗ trợ nhân viên vào lỗ hổng kiến thức, đây không phải câu hỏi của khách
+const ASSIST_PROMPT_PREFIXES = [
+  "Soạn đúng một tin nhắn tiếp theo",
+  "Tóm tắt nội bộ cho nhân viên",
+  "Trả về đúng một JSON với các khóa",
+];
+const GAP_DISPLAY_LIMIT = 8;
+
 function toDateParam(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -134,7 +142,16 @@ export const useGetAiUsage = (graphId: string, days: number) => {
     overview: overview.data,
     timeseries: timeseries.data,
     topics: topics.data,
-    gaps: gaps.data,
+    gaps: gaps.data && {
+      items: gaps.data.items
+        .filter(
+          (gap) =>
+            !ASSIST_PROMPT_PREFIXES.some((prefix) =>
+              gap.sample_question.startsWith(prefix),
+            ),
+        )
+        .slice(0, GAP_DISPLAY_LIMIT),
+    },
     isLoading: overview.isLoading,
     isError: overview.isError,
   };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ContentSection } from "@/components/content-section";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useMe } from "@/hooks/user/use-me";
+import { authService } from "@/services/auth/profile";
 import { PERMISSIONS_META } from "@/constants/permission-with-icon";
 
 const profileFormSchema = z.object({
@@ -50,6 +52,7 @@ const defaultValues: Partial<ProfileFormValues> = {
 
 export default function SettingsProfilePage() {
   const { data: userProfile } = useMe();
+  const queryClient = useQueryClient();
 
   const userPermissionMetas =
     userProfile && Array.isArray(userProfile.permissions)
@@ -69,7 +72,7 @@ export default function SettingsProfilePage() {
     if (!userProfile) return;
 
     form.reset({
-      username: userProfile.fullname || userProfile.username || "",
+      username: userProfile.username || "",
       email: userProfile.email || "",
       fullname: userProfile.fullname || "",
       is_active: String(userProfile.is_active ?? ""),
@@ -80,16 +83,21 @@ export default function SettingsProfilePage() {
     });
   }, [userProfile, form]);
 
+  const saveProfile = useMutation({
+    mutationFn: (fullname: string) => authService.updateProfile(fullname),
+    onSuccess: (response) => {
+      if (response.status_code >= 400) {
+        toast.error(response.message);
+        return;
+      }
+      toast.success("Đã cập nhật hồ sơ");
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+    onError: () => toast.error("Chưa lưu được hồ sơ. Bạn thử lại nhé."),
+  });
+
   function onSubmit(data: ProfileFormValues) {
-    toast.message("Đã cập nhật hồ sơ", {
-      description: (
-        <pre className="mt-2 overflow-x-auto rounded-md bg-slate-950 p-4">
-          <code className="text-white text-xs">
-            {JSON.stringify(data, null, 2)}
-          </code>
-        </pre>
-      ),
-    });
+    saveProfile.mutate(data.fullname.trim());
   }
 
   return (
@@ -105,9 +113,9 @@ export default function SettingsProfilePage() {
             name="username"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Họ và tên</FormLabel>
+                <FormLabel>Tên đăng nhập</FormLabel>
                 <FormControl>
-                  <Input placeholder="shadcn" {...field} disabled={true} />
+                  <Input {...field} disabled={true} />
                 </FormControl>
                 <FormDescription>
                   Tên đăng nhập của bạn trên hệ thống.
@@ -147,7 +155,6 @@ export default function SettingsProfilePage() {
                   <Input
                     placeholder="Nguyễn Văn A"
                     {...field}
-                    disabled={true}
                   />
                 </FormControl>
                 <FormDescription>
@@ -235,7 +242,9 @@ export default function SettingsProfilePage() {
               </FormItem>
             )}
           />
-          {/* <Button type="submit">Update profile</Button> */}
+          <Button type="submit" disabled={saveProfile.isPending}>
+            {saveProfile.isPending ? "Đang lưu..." : "Lưu hồ sơ"}
+          </Button>
         </form>
       </Form>
     </ContentSection>

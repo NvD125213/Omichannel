@@ -25,6 +25,9 @@ interface TicketKanbanBoardProps {
   onEditTicket?: (ticket: Ticket) => void;
   onDeleteTicket?: (id: string) => void;
   visibleStatuses?: Record<string, boolean>;
+  statusCounts?: Record<string, number>;
+  onAssignToMe?: (ticket: Ticket) => void;
+  onChangePriority?: (ticket: Ticket, priority: string) => void;
 }
 
 // Các cột theo status (chuẩn theo TicketStatus ở tickets/page.tsx)
@@ -59,6 +62,9 @@ function TicketKanbanBoardComponent({
   onEditTicket,
   onDeleteTicket,
   visibleStatuses,
+  statusCounts,
+  onAssignToMe,
+  onChangePriority,
 }: TicketKanbanBoardProps) {
   // We maintain local state for optimistic UI updates
   const [tickets, setTasks] = useState<Ticket[]>(initialTickets);
@@ -289,7 +295,10 @@ function TicketKanbanBoardComponent({
               color={status.color}
               tickets={isLoading ? [] : getTicketsByStatus(status.id)}
               loading={isLoading}
+              total={statusCounts ? (statusCounts[status.id] ?? 0) : undefined}
               collapsed={collapsedColumns.includes(status.id)}
+              onAssignToMe={onAssignToMe}
+              onChangePriority={onChangePriority}
               onToggleCollapsed={toggleCollapsed}
               onEditTicket={onEditTicket}
               onDeleteTicket={onDeleteTicket}

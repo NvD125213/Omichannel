@@ -93,7 +93,7 @@ const FIELD_LABELS: Record<string, string> = {
   assignee: "Người xử lý",
   assignee_id: "Người xử lý",
   priority: "Ưu tiên",
-  tags: "Tags",
+  tags: "Tag",
   tag: "Tag",
   flow_id: "Luồng",
   flow: "Luồng",

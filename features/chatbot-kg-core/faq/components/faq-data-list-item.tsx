@@ -1,5 +1,7 @@
 "use client";
 
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { DotIcon, Pencil, Power, Sparkles, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,7 +94,8 @@ export function FaqDataListItem({
           {faq.answer}
         </p>
         <div className="flex shrink-0 items-center gap-1">
-          <Button
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             variant="ghost"
             size="sm"
@@ -102,7 +105,9 @@ export function FaqDataListItem({
             <Pencil className="size-3.5" />
             Sửa
           </Button>
-          <Button
+</PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             variant="ghost"
             size="sm"
@@ -112,6 +117,7 @@ export function FaqDataListItem({
             <Trash2 className="size-3.5" />
             Xóa
           </Button>
+</PermissionGuard>
         </div>
       </div>
     </article>

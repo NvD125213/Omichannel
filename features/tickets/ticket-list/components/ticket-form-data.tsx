@@ -534,7 +534,7 @@ export default function TicketForm({
           name="tag_ids"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tags</FormLabel>
+              <FormLabel>Tag</FormLabel>
               <Popover open={openTags} onOpenChange={setOpenTags}>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -571,7 +571,7 @@ export default function TicketForm({
                         </div>
                       ) : (
                         <span className="text-muted-foreground">
-                          Chọn tags...
+                          Chọn tag...
                         </span>
                       )}
                     </Button>

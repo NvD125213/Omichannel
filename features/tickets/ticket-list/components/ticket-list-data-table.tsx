@@ -1,5 +1,6 @@
 "use client";
 
+import { TicketBulkBar } from "./ticket-bulk-bar";
 import {
   flexRender,
   getCoreRowModel,
@@ -721,6 +722,7 @@ export function DataTable({
   return (
     <div className="space-y-4">
       <DataTableToolbar table={table} />
+      <TicketBulkBar table={table} />
       <div className="rounded-md border">
         <Table>
           <TableHeader>

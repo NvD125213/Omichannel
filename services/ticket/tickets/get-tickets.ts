@@ -48,6 +48,8 @@ export interface GetTicketsResponse {
     page: number;
     page_size: number;
     total_pages: number;
+    /** Có khi gọi với `with_status_counts`, không tính lọc trạng thái */
+    status_counts?: Record<string, number>;
   };
 }
 

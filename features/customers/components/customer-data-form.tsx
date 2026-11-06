@@ -332,7 +332,7 @@ export function CustomerFormDialog({
                                 className="w-full justify-between border-neutral-300 bg-background font-normal text-foreground shadow-none"
                               >
                                 {selectedIds.length === 0
-                                  ? "Chọn tags"
+                                  ? "Chọn tag"
                                   : `${selectedIds.length} tag đã chọn`}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
                               </Button>

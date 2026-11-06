@@ -201,7 +201,7 @@ function CustomersPageContent() {
         <div className="@container/main px-4 py-4 lg:px-6 space-y-6">
           <AppBreadcrumb
             items={[
-              { label: "Home", href: "/", icon: <Home className="size-4" /> },
+              { label: "Trang chủ", href: "/", icon: <Home className="size-4" /> },
               {
                 label: "Quản lý khách hàng",
                 href: "/customers",

@@ -15,9 +15,11 @@ import {
   Smile,
   StickyNote,
   X,
+  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -168,6 +170,17 @@ export function MessageInput({
   onSendResult,
 }: MessageInputProps) {
   const [message, setMessage] = useState("");
+  const numericConversationId = Number(conversationId);
+  const canSuggest = Number.isInteger(numericConversationId);
+  const suggestReply = useConversationAssist<{ text: string }>(
+    tenantId,
+    numericConversationId,
+    "suggest_reply",
+    (data) => {
+      setMessage(data.text);
+      textareaRef.current?.focus();
+    },
+  );
   const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   // Giữ chế độ ghi chú khi đổi hội thoại: gửi nhầm thành ghi chú ít hại hơn lộ ghi chú cho khách
@@ -638,7 +651,7 @@ export function MessageInput({
       )}
       <div
         className={cn(
-          "flex items-end gap-2 rounded-xl border bg-muted/30 px-3 py-2 transition-colors",
+          "flex flex-wrap items-end gap-2 rounded-xl border bg-muted/30 px-3 py-2 transition-colors",
           "focus-within:border-primary/40 focus-within:bg-background",
           isPrivate &&
             "border-amber-500/40 bg-amber-500/5 focus-within:border-amber-500/60 focus-within:bg-amber-500/5",
@@ -694,11 +707,36 @@ export function MessageInput({
           }
           value={message}
           onChange={handleChange}
-          onKeyDown={handleKeyDown}
+          onKeyDown={(event) => {
+            if (event.altKey && event.key.toLowerCase() === "g") {
+              event.preventDefault();
+              if (canSuggest && !isPrivate) suggestReply.mutate();
+              return;
+            }
+            handleKeyDown(event);
+          }}
           disabled={isComposerDisabled}
           rows={1}
-          className="min-h-0 flex-1 resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed"
+          className="order-first min-h-0 w-full basis-full resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed"
         />
+
+        <span className="ml-auto" />
+        {canSuggest && !isPrivate && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={isComposerDisabled || suggestReply.isPending}
+            onClick={() => suggestReply.mutate()}
+            className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label="Gợi ý trả lời bằng AI"
+            title="Gợi ý trả lời bằng AI (Alt+G). Bạn xem lại trước khi gửi."
+          >
+            <Sparkles
+              className={suggestReply.isPending ? "size-4 animate-pulse" : "size-4"}
+            />
+          </Button>
+        )}
 
         {/* Emoji picker */}
         <div ref={emojiContainerRef} className="relative shrink-0">

@@ -67,7 +67,7 @@ export function FacetedFilter({
                     variant="secondary"
                     className="rounded-sm px-1 font-normal"
                   >
-                    {selectedValues.size} selected
+                    {selectedValues.size} đã chọn
                   </Badge>
                 ) : (
                   options

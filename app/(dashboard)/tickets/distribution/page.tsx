@@ -13,7 +13,7 @@ export default function TicketDistributionPage() {
       <div className="space-y-4 px-4 py-4 lg:px-6">
         <AppBreadcrumb
           items={[
-            { label: "Home", href: "/", icon: <Home className="size-4" /> },
+            { label: "Trang chủ", href: "/", icon: <Home className="size-4" /> },
             {
               label: "Tickets",
               href: "/tickets",

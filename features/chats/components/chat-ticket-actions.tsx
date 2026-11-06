@@ -1,12 +1,15 @@
 "use client";
 
-import { Plus, TicketCheck } from "lucide-react";
+import { Plus, Sparkles, TicketCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
+import { track } from "@/lib/track";
+import type { TicketDraft } from "@/services/chatwoot/assist";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +72,16 @@ function CreateTicketDialog({
   const [priority, setPriority] = useState("medium");
   const [flowId, setFlowId] = useState(NO_FLOW);
   const createTicket = useCreateTicketFromConversation(conversationId);
+  const fillDraft = useConversationAssist<TicketDraft>(
+    user?.tenant_id,
+    conversationId,
+    "ticket_draft",
+    (draft) => {
+      setTitle(draft.title);
+      setDescription(draft.description);
+      setPriority(draft.priority);
+    },
+  );
   const { data: customerResponse } = useConversationCustomer(
     conversationId,
     undefined,
@@ -99,6 +112,7 @@ function CreateTicketDialog({
         onSuccess: (response) => {
           if (response.status_code >= 400) return;
           const { id, code } = response.data;
+          track("ticket_from_chat");
           toast.success(`Đã tạo ticket ${code}`, {
             action: {
               label: "Mở ticket",
@@ -122,6 +136,16 @@ function CreateTicketDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={fillDraft.isPending}
+            onClick={() => fillDraft.mutate()}
+          >
+            <Sparkles className="size-4" />
+            {fillDraft.isPending ? "AI đang đọc hội thoại..." : "Điền bằng AI"}
+          </Button>
           <div className="space-y-2">
             <Label htmlFor="chat-ticket-title">Tiêu đề</Label>
             <Input
@@ -277,10 +301,11 @@ export function ChatTicketActions({
           variant="outline"
           size="sm"
           className="h-8"
+          title="Tạo ticket"
           onClick={() => setIsCreateOpen(true)}
         >
           <Plus className="size-4" />
-          Tạo ticket
+          <span className="sr-only 2xl:not-sr-only">Tạo ticket</span>
         </Button>
       )}
 
