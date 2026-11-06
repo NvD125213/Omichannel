@@ -1277,7 +1277,7 @@ export function Chat() {
               <div className="flex h-full w-full items-center justify-between gap-2 overflow-hidden px-4">
                 <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold leading-none">
                   <MessagesSquare className="size-4 shrink-0" />
-                  <span className="min-w-0 truncate py-1 whitespace-nowrap transition-opacity duration-300">
+                  <span className="hidden min-w-0 truncate py-1 2xl:inline whitespace-nowrap transition-opacity duration-300">
                     Trò chuyện
                   </span>
                   {conversationListStatus.length > 0 && (
