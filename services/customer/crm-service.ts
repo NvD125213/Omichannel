@@ -68,7 +68,7 @@ export interface UpdateConversationMemoryRequest {
   summary?: string | null;
 }
 
-export type TimelineKind = "conversation" | "call" | "ticket" | "note";
+export type TimelineKind = "conversation" | "call" | "ticket" | "note" | "care";
 
 interface TimelineBase {
   id: string;
@@ -88,6 +88,8 @@ export interface TimelineTicket extends TimelineBase {
     assigned_to_name?: string | null;
     sla_status?: SlaStatus | null;
     resolution_due_at?: string | null;
+    /** Hồ sơ công ty: ticket này thuộc đầu mối nào */
+    customer_id?: string | null;
   };
 }
 
@@ -109,6 +111,7 @@ export interface TimelineCall extends TimelineBase {
     hotline?: string | null;
     username: string | null;
     agent_name?: string | null;
+    customer_id?: string | null;
   };
 }
 
@@ -136,6 +139,7 @@ export interface CustomerNote {
   updated_at?: string | null;
   is_pinned?: boolean;
   can_edit?: boolean;
+  customer_id?: string | null;
   call?: {
     sip_call_id: string;
     direction: string;
@@ -150,11 +154,26 @@ export interface TimelineNote extends TimelineBase {
   data: CustomerNote;
 }
 
+/** Sự kiện chăm sóc: đổi nhóm phụ trách, đổi tình trạng, vào hoặc rời công ty, hẹn ngày chăm sóc */
+export interface TimelineCare extends TimelineBase {
+  kind: "care";
+  data: {
+    id: string;
+    event: string;
+    /** Câu mô tả dựng sẵn ở máy chủ */
+    text: string;
+    /** Rỗng khi hệ thống tự ghi */
+    by_name: string | null;
+    customer_id?: string | null;
+  };
+}
+
 export type TimelineItem =
   | TimelineTicket
   | TimelineCall
   | TimelineConversation
-  | TimelineNote;
+  | TimelineNote
+  | TimelineCare;
 
 export interface CustomerSummary {
   notes: number;
@@ -177,8 +196,18 @@ export interface CustomerTag {
   color: string | null;
 }
 
+/** Đầu mối của một công ty (hồ sơ công ty gộp dòng thời gian của họ) */
+export interface CompanyMember {
+  id: string;
+  name: string;
+  contact_role: string | null;
+  is_primary_contact: boolean;
+}
+
 export interface CustomerProfile {
   customer: CustomerBrief & {
+    kind?: "contact" | "company";
+    company_id?: string | null;
     tenant_id: string | null;
     is_active: number;
     created_at: string;
@@ -197,6 +226,9 @@ export interface CustomerProfile {
   duplicates: CustomerBrief[];
   channels: { channel: string; conversations: number }[];
   timeline: CustomerTimeline;
+  /** Chỉ có ở hồ sơ công ty */
+  members: CompanyMember[];
+  filtered_contact_id: string | null;
 }
 
 export interface CustomerTimeline {
@@ -232,6 +264,8 @@ export interface GetCustomerProfileParams {
   page?: number;
   page_size?: number;
   kind?: TimelineKind;
+  /** Hồ sơ công ty: chỉ dòng thời gian của một đầu mối */
+  contact_id?: string;
 }
 
 export interface DuplicateGroup {

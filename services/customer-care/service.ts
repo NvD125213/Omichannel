@@ -65,6 +65,10 @@ export interface CareSettings {
   /** Hạn của việc chăm sóc vừa tạo, tính bằng phút làm việc */
   task_due_minutes: number;
   contact_roles: ContactRole[];
+  /** Bật thì nhân viên chỉ thấy khách và việc của nhóm mình */
+  restrict_to_group: boolean;
+  /** Chat tự giao ưu tiên thành viên nhóm phụ trách khách */
+  chat_prefer_owner_group: boolean;
   channels: Record<string, string>;
 }
 

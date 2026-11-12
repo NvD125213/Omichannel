@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  HeartHandshake,
   MessageSquare,
   Phone,
   PhoneIncoming,
@@ -39,7 +40,13 @@ const CONVERSATION_STATUS: Record<string, string> = {
   snoozed: "Tạm ẩn",
 };
 
-type Tone = "ticket" | "call" | "callFailed" | "conversation" | "note";
+type Tone =
+  | "ticket"
+  | "call"
+  | "callFailed"
+  | "conversation"
+  | "note"
+  | "care";
 
 const TONES: Record<Tone, string> = {
   ticket: "bg-violet-500/15 text-violet-600 dark:text-violet-300",
@@ -47,6 +54,7 @@ const TONES: Record<Tone, string> = {
   callFailed: "bg-rose-500/15 text-rose-600 dark:text-rose-300",
   conversation: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
   note: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
+  care: "bg-teal-500/15 text-teal-600 dark:text-teal-300",
 };
 
 function iconFor(item: TimelineItem): { Icon: typeof Phone; tone: Tone } {
@@ -57,6 +65,8 @@ function iconFor(item: TimelineItem): { Icon: typeof Phone; tone: Tone } {
       return { Icon: MessageSquare, tone: "conversation" };
     case "note":
       return { Icon: StickyNote, tone: "note" };
+    case "care":
+      return { Icon: HeartHandshake, tone: "care" };
     case "call": {
       const failed = FAILED_CALL_STATUSES.has(item.data.status ?? "");
       const inbound = item.data.direction === "inbound";
@@ -167,6 +177,16 @@ function CallBody({
   );
 }
 
+function CareBody({ item }: { item: Extract<TimelineItem, { kind: "care" }> }) {
+  const { data } = item;
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <p className="text-sm break-words">{data.text}</p>
+      <Meta>{data.by_name ? `Bởi ${data.by_name}` : "Hệ thống tự ghi"}</Meta>
+    </div>
+  );
+}
+
 function ConversationBody({
   item,
 }: {
@@ -203,11 +223,16 @@ export function ActivityItem({
   item,
   customerId,
   compact,
+  memberNames,
 }: {
   item: TimelineItem;
   customerId: string;
   compact?: boolean;
+  /** Hồ sơ công ty: tên đầu mối theo id, để mỗi dòng cho biết của ai */
+  memberNames?: Record<string, string>;
 }) {
+  const ownerId = "customer_id" in item.data ? item.data.customer_id : null;
+  const owner = memberNames && ownerId ? memberNames[ownerId] : null;
   const { Icon, tone } = iconFor(item);
   const when = compact ? timeAgo(item.occurred_at) : formatClock(item.occurred_at);
 
@@ -223,6 +248,11 @@ export function ActivityItem({
         <Icon className={compact ? "size-3.5" : "size-4"} />
       </span>
       <div className="min-w-0 flex-1">
+        {owner && (
+          <p className="text-muted-foreground mb-0.5 text-[11px]">
+            Đầu mối: <span className="font-medium">{owner}</span>
+          </p>
+        )}
         {item.kind === "note" ? (
           <NoteCard note={item.data} customerId={customerId} compact={compact} />
         ) : (
@@ -230,6 +260,7 @@ export function ActivityItem({
             {item.kind === "ticket" && <TicketBody item={item} />}
             {item.kind === "call" && <CallBody item={item} compact={compact} />}
             {item.kind === "conversation" && <ConversationBody item={item} />}
+            {item.kind === "care" && <CareBody item={item} />}
             {when && (
               <time
                 dateTime={item.occurred_at ?? undefined}
@@ -285,11 +316,13 @@ export function ActivityTimeline({
   customerId,
   partial,
   emptyText = "Chưa có hoạt động nào.",
+  memberNames,
 }: {
   items: TimelineItem[];
   customerId: string;
   partial?: boolean;
   emptyText?: string;
+  memberNames?: Record<string, string>;
 }) {
   return (
     <div className="space-y-5">
@@ -315,6 +348,7 @@ export function ActivityTimeline({
                   key={`${item.kind}-${item.id}`}
                   item={item}
                   customerId={customerId}
+                  memberNames={memberNames}
                 />
               ))}
             </ol>

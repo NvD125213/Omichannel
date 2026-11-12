@@ -12,7 +12,7 @@ import {
 import { IconUsers } from "@tabler/icons-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AppBreadcrumb } from "@/components/breadcrumb";
 import { useCGVCallSDK } from "@/components/cgv-call-sdk-provider";
 import { EmptyData } from "@/components/empty-data";
@@ -29,7 +29,10 @@ import {
   useCustomerTimeline,
 } from "@/hooks/customer/use-customer-crm";
 import { cn } from "@/lib/utils";
-import type { TimelineKind } from "@/services/customer/crm-service";
+import type {
+  CompanyMember,
+  TimelineKind,
+} from "@/services/customer/crm-service";
 import { CustomerFormDialog } from "./customer-data-form";
 import {
   CopyValue,
@@ -82,15 +85,26 @@ function CountBadge({ count }: { count?: number }) {
 function TimelinePane({
   customerId,
   tab,
+  members = [],
+  kindOverride,
 }: {
   customerId: string;
   tab: ProfileTab;
+  /** Hồ sơ công ty: các đầu mối được gộp vào, lọc được theo từng người */
+  members?: CompanyMember[];
+  kindOverride?: TimelineKind;
 }) {
   const [page, setPage] = useState(1);
+  const [contactId, setContactId] = useState<string | undefined>();
+  const memberNames = useMemo(
+    () => Object.fromEntries(members.map((member) => [member.id, member.name])),
+    [members],
+  );
   const { data, isLoading } = useCustomerTimeline(customerId, {
     page,
     page_size: PAGE_SIZE,
-    kind: TIMELINE_KIND[tab],
+    kind: kindOverride ?? TIMELINE_KIND[tab],
+    contact_id: contactId,
   });
   const timeline = data && data.status_code < 400 ? data.data : null;
 
@@ -120,11 +134,38 @@ function TimelinePane({
 
   return (
     <div className="space-y-4">
+      {members.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Lọc theo đầu mối"
+        >
+          {[{ id: undefined, name: "Tất cả đầu mối" }, ...members].map(
+            (member) => (
+              <Button
+                key={member.id ?? "all"}
+                type="button"
+                size="sm"
+                variant={contactId === member.id ? "secondary" : "outline"}
+                className="h-7 text-xs"
+                aria-pressed={contactId === member.id}
+                onClick={() => {
+                  setContactId(member.id);
+                  setPage(1);
+                }}
+              >
+                {member.name}
+              </Button>
+            ),
+          )}
+        </div>
+      )}
       <ActivityTimeline
         items={timeline.items}
         customerId={customerId}
         partial={timeline.conversations_partial}
         emptyText={emptyText}
+        memberNames={members.length > 0 ? memberNames : undefined}
       />
       <Pager
         page={page}
@@ -351,21 +392,39 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
                   placeholder="Ghi nhanh một ghi chú vào nhật ký khách hàng..."
                 />
               )}
-              <TimelinePane customerId={customer.id} tab="activity" />
+              <TimelinePane
+                customerId={customer.id}
+                tab="activity"
+                members={profile.members}
+              />
             </TabsContent>
 
             {summary.tickets !== undefined && (
               <TabsContent value="tickets" className="pt-3">
-                <CustomerTicketList
-                  customerId={customer.id}
-                  title="Ticket của khách hàng"
-                />
+                {profile.members.length > 0 ? (
+                  // Công ty: ticket của mọi đầu mối, khớp với số đếm ở thẻ Ticket
+                  <TimelinePane
+                    customerId={customer.id}
+                    tab="tickets"
+                    members={profile.members}
+                    kindOverride="ticket"
+                  />
+                ) : (
+                  <CustomerTicketList
+                    customerId={customer.id}
+                    title="Ticket của khách hàng"
+                  />
+                )}
               </TabsContent>
             )}
 
             {summary.calls !== undefined && (
               <TabsContent value="calls" className="pt-3">
-                <TimelinePane customerId={customer.id} tab="calls" />
+                <TimelinePane
+                  customerId={customer.id}
+                  tab="calls"
+                  members={profile.members}
+                />
               </TabsContent>
             )}
 

@@ -177,6 +177,8 @@ function activityLine(item: TimelineItem) {
         detail: CONVERSATION_STATUS[item.data.status ?? ""] ?? item.data.status,
         href: `/chats?conversation_id=${item.data.conversation_id}`,
       };
+    case "care":
+      return { icon: StickyNote, text: item.data.text, detail: item.data.by_name };
     default:
       return { icon: StickyNote, text: item.data.content, detail: item.data.username };
   }

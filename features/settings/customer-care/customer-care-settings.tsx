@@ -688,6 +688,61 @@ function HealthRulesSection() {
   );
 }
 
+function ToggleRow({
+  title,
+  desc,
+  checked,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  desc: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 px-3 py-3">
+      <div className="min-w-0">
+        <div className="text-sm font-medium">{title}</div>
+        <p className="text-muted-foreground mt-0.5 text-xs">{desc}</p>
+      </div>
+      <Switch
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+        aria-label={title}
+      />
+    </div>
+  );
+}
+
+function AccessSection() {
+  const { data: settings, isLoading } = useCareSettings();
+  const update = useUpdateCareSettings();
+  if (isLoading || !settings) return <Skeleton className="h-24 w-full" />;
+  return (
+    <div className="divide-y rounded-lg border">
+      <ToggleRow
+        title="Nhân viên chỉ thấy khách và việc của nhóm mình"
+        desc="Khách của nhóm khác coi như không tồn tại (danh sách, tìm kiếm, hồ sơ). Khách chưa có nhóm ai cũng thấy để còn nhận về chăm sóc. Việc thì thấy việc của nhóm mình, của đồng đội, được giao cho mình hoặc do mình tạo. Quản trị viên luôn thấy tất cả. Chưa áp dụng cho ticket, cuộc gọi và hội thoại."
+        checked={settings.restrict_to_group}
+        disabled={update.isPending}
+        onChange={(checked) => update.mutate({ restrict_to_group: checked })}
+      />
+      <ToggleRow
+        title="Chat tự giao ưu tiên nhóm phụ trách"
+        desc="Khi chia chat theo hàng đợi hoặc ca trực, chat của khách đã có nhóm phụ trách được giao cho thành viên sẵn sàng của nhóm đó trước. Nhóm không ai sẵn sàng thì giao như thường, chat không bị kẹt."
+        checked={settings.chat_prefer_owner_group}
+        disabled={update.isPending}
+        onChange={(checked) =>
+          update.mutate({ chat_prefer_owner_group: checked })
+        }
+      />
+    </div>
+  );
+}
+
 function ThresholdSection() {
   const { data: settings, isLoading } = useCareSettings();
   const update = useUpdateCareSettings();
@@ -781,6 +836,12 @@ export function CustomerCareSettings() {
         desc="Trưởng nhóm được báo khi việc của nhóm chưa ai nhận và khi khách của nhóm đánh giá thấp. Phó nhóm nhận cùng thông báo."
       >
         <GroupsSection />
+      </Section>
+      <Section
+        title="Quyền xem và chia chat"
+        desc="Giới hạn theo nhóm và cách chat tự giao nhắm tới nhóm phụ trách."
+      >
+        <AccessSection />
       </Section>
       <Section
         title="Ngưỡng"
