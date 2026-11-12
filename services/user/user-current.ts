@@ -37,6 +37,7 @@ export interface UserCurrentData {
   meta_data?: unknown;
   permissions: string[];
   is_platform_admin?: boolean;
+  modules?: Record<string, boolean>;
   webcall?: UserWebcallConfig | null;
 }
 

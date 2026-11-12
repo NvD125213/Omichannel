@@ -57,7 +57,7 @@ export function AgentDataTableToolbar({
           </p>
         ) : null}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
 <Button
           type="button"

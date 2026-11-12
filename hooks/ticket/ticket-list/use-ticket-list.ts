@@ -85,6 +85,7 @@ export const useUpdateTicket = () => {
       );
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-events"] });
     },
     onError: (error: any) => {
       console.log(error);
@@ -159,6 +160,7 @@ export const useAssignTicket = () => {
       );
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-events"] });
     },
     onError: (error: any) => {
       toast.error(

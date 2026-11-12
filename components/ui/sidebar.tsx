@@ -31,6 +31,12 @@ const SIDEBAR_WIDTH = "17.5rem";
 const SIDEBAR_WIDTH_MOBILE = "19.5rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+/**
+ * Thời gian thanh menu thu/mở (khớp `duration-200` của khoảng đệm và khung thanh menu bên dưới), cộng thêm
+ * một chút. Trong khoảng này vùng nội dung đổi chiều rộng theo từng khung hình; những thành phần tốn công
+ * vẽ lại theo chiều rộng (biểu đồ) chờ hết khoảng này rồi mới vẽ lại một lần.
+ */
+export const SIDEBAR_RESIZE_SETTLE_MS = 260;
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -73,9 +79,21 @@ function SidebarProvider({
   // We use openProp and setOpenProp for control from outside the component.
   const [_open, _setOpen] = React.useState(defaultOpen);
   const open = openProp ?? _open;
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
+  const settleTimer = React.useRef<number | undefined>(undefined);
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
+      // Đánh dấu đang thu/mở (đặt thẳng lên DOM, không qua state để khỏi render lại): CSS dựa vào đó để cắt
+      // phần biểu đồ còn giữ chiều rộng cũ, trong lúc biểu đồ chờ hết animation mới vẽ lại.
+      const wrapper = wrapperRef.current;
+      if (wrapper && openState !== open) {
+        wrapper.dataset.sidebarResizing = "";
+        window.clearTimeout(settleTimer.current);
+        settleTimer.current = window.setTimeout(() => {
+          delete wrapper.dataset.sidebarResizing;
+        }, SIDEBAR_RESIZE_SETTLE_MS + 60);
+      }
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -131,6 +149,7 @@ function SidebarProvider({
     <SidebarContext.Provider value={contextValue}>
       <TooltipProvider delayDuration={0}>
         <div
+          ref={wrapperRef}
           data-slot="sidebar-wrapper"
           style={
             {
@@ -174,7 +193,8 @@ function Sidebar({
         data-slot="sidebar"
         data-sidebar="sidebar"
         className={cn(
-          "bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col",
+          // Không thu gọn: cột cố định cao đúng một màn hình, cuộn trang không kéo nó đi
+          "bg-sidebar text-sidebar-foreground sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col",
           className,
         )}
         style={
@@ -233,25 +253,29 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
-          variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+          // Thu gọn: cột vừa khít icon (48px, cộng 2px viền của kiểu nổi) để icon nằm giữa mà không cần căn bằng flex.
+          // Khung thanh menu không còn đệm p-2 quanh nó nên không cộng thêm khoảng đệm như bản gốc của shadcn.
+          variant === "floating"
+            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
         )}
       />
       <div
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           // Adjust the padding for floating and inset variants.
-          variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+          variant === "floating"
+            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+2px)]"
+            : variant === "inset"
+              ? "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+              : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
           className,
         )}
         {...props}
@@ -288,7 +312,8 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
-      className={cn("size-7", className)}
+      // Điện thoại: vùng bấm 36px (28px quá nhỏ cho ngón tay), từ md trở lên thu về 28px
+      className={cn("size-9 md:size-7", className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
@@ -296,7 +321,7 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">Bật/tắt thanh menu</span>
     </Button>
   );
 }
@@ -433,7 +458,7 @@ function SidebarGroupLabel({
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
       className={cn(
-        "text-white ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+        "text-white ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
         "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
         className,
       )}
@@ -495,6 +520,8 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
     <li
       data-slot="sidebar-menu-item"
       data-sidebar="menu-item"
+      // Không căn giữa bằng flex khi thu gọn: nút co về 32px ngay khung hình đầu trong lúc cột còn rộng, nên icon
+      // bị kéo ra giữa rồi trượt về. Cột thu gọn 48px = đệm 8px + nút 32px + đệm 8px nên icon vốn đã nằm giữa.
       className={cn("group/menu-item relative", className)}
       {...props}
     />

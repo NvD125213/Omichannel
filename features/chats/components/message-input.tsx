@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiThinking } from "@/components/ai-thinking";
 import { Button } from "@/components/ui/button";
 import { useTypewriter } from "@/hooks/use-typewriter";
+import { useMatchMedia } from "@/hooks/use-match-media";
 import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,12 @@ import { useCannedResponses } from "@/hooks/chatwoot/use-canned-responses";
 import type { CannedResponse } from "@/services/chatwoot/canned-responses";
 import EmojiPicker from "emoji-picker-react";
 import type { ReplyDraft } from "../utils/types";
+import {
+  getDraft,
+  getPrivateMode,
+  setDraft,
+  setPrivateMode,
+} from "../utils/chat-drafts";
 
 // Dấu / ở đầu từ đang gõ mở danh sách mẫu; "http://" không khớp vì / đứng sau ký tự khác
 const CANNED_TRIGGER = /(?:^|\s)\/([^\s/]*)$/;
@@ -142,6 +149,26 @@ interface StagedFile {
   previewUrl: string | null; // object URL for images
 }
 
+// ─── tệp đính kèm đang chờ gửi, giữ theo từng hội thoại ───────────────────────
+
+const MAX_STAGED_DRAFTS = 6;
+/** Khóa `tenantId:conversationId` → tệp đã chọn nhưng chưa gửi. Chỉ ở bộ nhớ, giữ vài hội thoại gần nhất. */
+const stagedFileDrafts = new Map<string, StagedFile[]>();
+
+function saveStagedFiles(key: string, files: StagedFile[]) {
+  stagedFileDrafts.delete(key); // xóa rồi thêm lại để đưa về cuối (mới nhất)
+  if (files.length === 0) return;
+  stagedFileDrafts.set(key, files);
+
+  while (stagedFileDrafts.size > MAX_STAGED_DRAFTS) {
+    const oldestKey = stagedFileDrafts.keys().next().value as string;
+    stagedFileDrafts.get(oldestKey)?.forEach((file) => {
+      if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+    });
+    stagedFileDrafts.delete(oldestKey);
+  }
+}
+
 // ─── component ────────────────────────────────────────────────────────────────
 
 interface MessageInputProps {
@@ -176,8 +203,13 @@ export function MessageInput({
   onBeforeSend,
   onSendResult,
 }: MessageInputProps) {
-  const [message, setMessage] = useState("");
+  // Màn hình trò chuyện gắn `key` theo hội thoại nên mỗi hội thoại có một ô soạn riêng; nháp và tệp
+  // đính kèm được khôi phục từ nơi lưu theo hội thoại, tránh gửi nhầm nội dung gõ dở cho khách khác.
+  const draftKey = `${tenantId}:${conversationId}`;
+  const [message, setMessage] = useState(() => getDraft(tenantId, conversationId));
   const { type: typeMessage, stop: stopTyping } = useTypewriter(setMessage);
+  // Điện thoại / máy cảm ứng: Enter xuống dòng (bàn phím ảo không có Shift), gửi bằng nút Gửi
+  const isTouchInput = useMatchMedia("(pointer: coarse)");
   const numericConversationId = Number(conversationId);
   const canSuggest = Number.isInteger(numericConversationId);
   const suggestReply = useConversationAssist<{ text: string }>(
@@ -189,10 +221,12 @@ export function MessageInput({
       textareaRef.current?.focus();
     },
   );
-  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
+  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>(
+    () => stagedFileDrafts.get(draftKey) ?? [],
+  );
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   // Giữ chế độ ghi chú khi đổi hội thoại: gửi nhầm thành ghi chú ít hại hơn lộ ghi chú cho khách
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(getPrivateMode);
   const [cannedQuery, setCannedQuery] = useState<string | null>(null);
   const [cannedIndex, setCannedIndex] = useState(0);
 
@@ -228,15 +262,14 @@ export function MessageInput({
     !isComposerDisabled &&
     (message.trim().length > 0 || stagedFiles.length > 0);
 
-  // Revoke object URLs on unmount
+  // Lưu nháp theo hội thoại mỗi khi nội dung / tệp đổi (rời hội thoại rồi quay lại vẫn còn)
   useEffect(() => {
-    return () => {
-      stagedFiles.forEach((f) => {
-        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setDraft(tenantId, conversationId, message);
+  }, [tenantId, conversationId, message]);
+
+  useEffect(() => {
+    saveStagedFiles(draftKey, stagedFiles);
+  }, [draftKey, stagedFiles]);
 
   const clearTypingTimeout = useCallback(() => {
     if (typingTimeoutRef.current) {
@@ -423,6 +456,11 @@ export function MessageInput({
     }
   };
 
+  // Có nháp khôi phục thì ô nhập phải cao đúng với nội dung ngay từ đầu
+  useEffect(() => {
+    if (textareaRef.current && textareaRef.current.value) resizeTextarea();
+  }, []);
+
   const applyCannedResponse = (item: CannedResponse) => {
     const textarea = textareaRef.current;
     const caret = textarea?.selectionStart ?? message.length;
@@ -469,13 +507,15 @@ export function MessageInput({
       emitTypingStatus("off");
       isTypingActiveRef.current = false;
     }
-    setIsPrivate((prev) => !prev);
+    const next = !isPrivate;
+    setIsPrivate(next);
+    setPrivateMode(next);
     textareaRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (cannedMatches.length > 0 && handleCannedKey(e)) return;
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !isTouchInput) {
       e.preventDefault();
       void handleSendMessage();
     }
@@ -737,7 +777,9 @@ export function MessageInput({
           placeholder={
             isPrivate
               ? "Viết ghi chú nội bộ..."
-              : `${placeholder} (gõ / để chọn mẫu)`
+              : isTouchInput
+                ? placeholder
+                : `${placeholder} (gõ / để chọn mẫu)`
           }
           value={message}
           onChange={(event) => {

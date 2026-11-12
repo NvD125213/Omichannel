@@ -15,11 +15,6 @@ type Channel = keyof NotificationPreferences;
 
 const IN_APP_OPTIONS = [
   {
-    key: "ticket_update",
-    label: "Ticket",
-    description: "Ticket được giao, đổi trạng thái, chuyển bước trong luồng.",
-  },
-  {
     key: "message",
     label: "Tin nhắn mới",
     description: "Khách hàng gửi tin nhắn trong hội thoại bạn phụ trách.",
@@ -30,10 +25,44 @@ const IN_APP_OPTIONS = [
     description: "Bạn được giao phụ trách một hội thoại.",
   },
   {
+    key: "conversation_waiting",
+    label: "Hội thoại chờ nhân viên",
+    description:
+      "Khách nhắn vào hội thoại chưa ai nhận ở kênh của bạn, hoặc AI chuyển hội thoại cho nhân viên.",
+  },
+  {
+    key: "ticket_update",
+    label: "Ticket",
+    description:
+      "Ticket được giao, đổi trạng thái, có bình luận, chuyển bước trong luồng, sắp hoặc đã trễ hạn SLA.",
+  },
+  {
+    key: "work_task",
+    label: "Công việc",
+    description:
+      "AI tạo việc mới (gọi lại, gửi báo giá, hẹn lịch), bạn được giao việc, việc sắp đến hạn hoặc quá hạn.",
+  },
+  {
+    key: "call",
+    label: "Cuộc gọi nhỡ",
+    description: "Có cuộc gọi đến máy nhánh của bạn mà không ai nghe.",
+  },
+  {
+    key: "rating",
+    label: "Đánh giá của khách",
+    description:
+      "Khách chấm điểm hội thoại bạn phụ trách. Quản trị viên nhận thêm khi điểm thấp (1–2 sao).",
+  },
+  {
+    key: "broadcast",
+    label: "Broadcast",
+    description: "Đợt nhắn hàng loạt bạn tạo đã gửi xong hoặc phải dừng vì lỗi.",
+  },
+  {
     key: "system",
     label: "Hệ thống",
     description:
-      "Thông báo chung từ quản trị viên. Cảnh báo về an toàn tài khoản luôn được gửi.",
+      "Thông báo chung từ quản trị viên và cảnh báo hạn mức gói (ví dụ hết lượt AI trong tháng). Cảnh báo về an toàn tài khoản luôn được gửi.",
   },
 ];
 

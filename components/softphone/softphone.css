@@ -1,0 +1,573 @@
+/*
+ * Webphone TeleSIP theo giao diện của app.
+ *
+ * Widget do SDK dựng (xem https://sdk.telesip.vn/public/styles.css), stylesheet của nó nạp
+ * sau CSS của app và chọn theo id nên các khai báo ở đây dùng !important. Màu lấy từ token
+ * của app (--popover, --border, --muted...) nên tự đổi theo sáng/tối.
+ *
+ * Khi nút điện thoại ở header đang hiện (html[data-softphone-header="on"], đặt bởi
+ * SoftphoneHeaderButton) nút tròn nổi của SDK bị ẩn và panel neo ngay dưới nút đó.
+ */
+
+/* ---------- Vị trí ---------- */
+
+html[data-softphone-header="on"] #pwBackground {
+  display: none !important;
+}
+
+html[data-softphone-header="on"] #ppContainer {
+  top: var(--softphone-panel-top, 4.5rem) !important;
+  left: var(--softphone-panel-left, 1rem) !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+/*
+ * Tạm ẩn (bấm ra ngoài webphone, mở hồ sơ khách từ popup): chỉ ẩn hiển thị, cuộc gọi vẫn chạy.
+ * Thuộc tính do softphone-visibility.ts đặt trên <html>; nút điện thoại ở header hiện lại.
+ */
+html[data-softphone-panel-hidden="true"] #ppContainer,
+html[data-softphone-popup-hidden="true"] .softphone-call-popup {
+  display: none !important;
+}
+
+/* Popup thông tin khách: cùng hàng với panel, đứng bên trái panel khi panel đang mở */
+.softphone-call-popup {
+  top: var(--softphone-panel-top, 4.5rem);
+  right: 1rem;
+}
+
+html[data-softphone-panel="open"] .softphone-call-popup {
+  right: calc(100vw - var(--softphone-panel-left, 100vw) + 0.75rem);
+}
+
+/* Màn hình hẹp không đủ chỗ đứng cạnh panel nên popup nằm ngay dưới panel */
+@media (max-width: 900px) {
+  html[data-softphone-panel="open"] .softphone-call-popup {
+    top: calc(var(--softphone-panel-top, 4.5rem) + 408px + 0.75rem);
+    right: 1rem;
+    max-height: calc(100vh - var(--softphone-panel-top, 4.5rem) - 408px - 1.75rem) !important;
+  }
+}
+
+/* ---------- Khung panel ---------- */
+
+#ppContainer {
+  --sp-green: oklch(0.64 0.17 152);
+  --sp-red: oklch(0.58 0.22 27);
+  width: 288px !important;
+  height: 408px !important;
+  animation: softphone-pop 0.16s ease-out;
+}
+
+#ppContainer.minimized {
+  height: 44px !important;
+}
+
+#ppContainer,
+#ppContainer * {
+  font-family: inherit !important;
+  letter-spacing: normal;
+}
+
+#ppContainer .pp-panel,
+#ppContainer #ppDialPad,
+#ppContainer #ppOnCall {
+  border: 1px solid var(--border) !important;
+  border-radius: calc(var(--radius) + 2px) !important;
+  background: var(--popover) !important;
+  background-image: none !important;
+  color: var(--popover-foreground) !important;
+  box-shadow:
+    0 18px 40px -14px rgb(0 0 0 / 0.5),
+    0 2px 10px rgb(0 0 0 / 0.14) !important;
+  overflow: hidden !important;
+}
+
+#ppContainer .pp-panel-body {
+  padding: 0 16px !important;
+  text-align: center;
+  color: var(--foreground) !important;
+}
+
+/* Icon của SDK vẽ bằng màu trắng cố định, tô lại theo màu chữ */
+#ppContainer svg {
+  fill: currentColor;
+}
+#ppContainer [fill="white"] {
+  fill: currentColor !important;
+}
+#ppContainer [stroke="white"] {
+  stroke: currentColor !important;
+}
+#ppContainer [fill="#e95823"] {
+  fill: var(--muted-foreground) !important;
+}
+
+/* ---------- Thanh tiêu đề ---------- */
+
+#ppContainer .pp-panel-heading,
+#ppContainer #ppDialPad .pp-panel-heading,
+#ppContainer #ppOnCall .pp-panel-heading {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 8px 0 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: var(--muted) !important;
+  background-image: none !important;
+  color: var(--muted-foreground) !important;
+}
+
+#ppContainer.minimized #ppOnCall .pp-panel-heading {
+  border-bottom: 0 !important;
+}
+
+#ppContainer .pp-panel-heading > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+#ppContainer .pp-panel-heading small {
+  min-width: 0;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  color: var(--foreground) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#ppContainer .pp-panel-heading .pp-callee-info {
+  max-width: 130px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+}
+
+#ppContainer .pp-panel-heading .pp-heading-btn {
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--muted-foreground) !important;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+#ppContainer .pp-panel-heading .pp-heading-btn:hover {
+  background: var(--accent);
+  color: var(--foreground) !important;
+}
+
+#ppContainer .pp-panel-heading .pp-heading-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Chưa đăng ký tổng đài: SDK hiện chữ "Logout", thay bằng nhãn tiếng Việt */
+#ppContainer #ppDialPad .pp-panel-heading.pp-bg-grey small {
+  font-size: 0 !important;
+}
+#ppContainer #ppDialPad .pp-panel-heading.pp-bg-grey small::after {
+  content: "Chưa kết nối tổng đài";
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/* ---------- Bàn phím ---------- */
+
+#ppContainer #ppDialPad .pp-number-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  margin-top: 14px !important;
+  padding: 0 !important;
+  border: 1px solid var(--input) !important;
+  border-radius: calc(var(--radius) - 2px);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+#ppContainer #ppDialPad .pp-number-input-wrapper:focus-within {
+  border-color: var(--ring) !important;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
+}
+
+#ppContainer #ppDialPad .pp-number-input-wrapper .pp-number-input {
+  width: 100%;
+  height: 100%;
+  padding: 0 38px 0 12px !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  font-size: 18px !important;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#ppContainer .pp-number-input::placeholder,
+#ppContainer .pp-transfer-input::placeholder {
+  color: var(--muted-foreground) !important;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 1 !important;
+}
+
+#ppContainer #ppDialPad .pp-number-input-wrapper > a {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  transform: translateY(-50%);
+}
+
+#ppContainer [stroke="#999"] {
+  stroke: var(--muted-foreground) !important;
+}
+#ppContainer #ppDialPad .pp-number-input-wrapper > a:hover svg > g {
+  stroke: var(--foreground) !important;
+}
+
+#ppContainer #ppDialPad .pp-digit-wrapper {
+  margin-top: 12px !important;
+}
+
+#ppContainer .pp-digit-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+#ppContainer a.pp-digit {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 46px !important;
+  height: 46px !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.08s ease;
+}
+
+#ppContainer a.pp-digit:hover {
+  border-color: var(--ring) !important;
+  background: var(--accent) !important;
+}
+
+#ppContainer a.pp-digit:active {
+  transform: scale(0.94);
+}
+
+#ppContainer a.pp-digit::before {
+  display: none !important;
+}
+
+/* ---------- Nút tròn: gọi, nghe, từ chối, cúp máy ---------- */
+
+#ppContainer .pp-main-action {
+  bottom: 16px !important;
+}
+
+#ppContainer .pp-circle-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 52px !important;
+  height: 52px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  transition:
+    transform 0.12s ease,
+    filter 0.15s ease,
+    box-shadow 0.15s ease !important;
+}
+
+#ppContainer .pp-circle-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+}
+
+#ppContainer .pp-circle-button:active {
+  transform: scale(0.95);
+}
+
+#ppContainer .pp-circle-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+#ppContainer .pp-circle-button svg path {
+  fill: #fff !important;
+}
+
+#ppContainer .pp-circle-button.pp-bg-green {
+  background: var(--sp-green) !important;
+  box-shadow: 0 8px 18px -6px color-mix(in oklab, var(--sp-green) 70%, transparent) !important;
+}
+
+/* Cúp máy / từ chối (SDK dùng nút trắng viền đỏ) */
+#ppContainer .pp-circle-button.pp-bg-white {
+  background: var(--sp-red) !important;
+  box-shadow: 0 8px 18px -6px color-mix(in oklab, var(--sp-red) 70%, transparent) !important;
+}
+
+/* Chưa đăng ký nên chưa gọi được */
+#ppContainer .pp-circle-button.pp-bg-grey {
+  background: var(--muted) !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+#ppContainer .pp-circle-button.pp-bg-grey svg path {
+  fill: var(--muted-foreground) !important;
+}
+
+/* ---------- Màn hình đang gọi ---------- */
+
+#ppContainer #ppOnCall {
+  color: var(--foreground) !important;
+}
+
+#ppContainer #ppOnCall .pp-avatar {
+  margin-top: 24px !important;
+}
+
+#ppContainer .pp-avatar-border {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+#ppContainer .pp-avatar-border svg {
+  width: 38px;
+  height: 38px;
+}
+
+#ppContainer #ppOnCall .pp-phone {
+  margin-top: 14px !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  color: var(--foreground) !important;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all !important;
+}
+
+#ppContainer #ppOnCall .pp-customer-info {
+  min-height: 20px;
+}
+
+#ppContainer #ppOnCall .pp-customer-info small {
+  font-size: 13px !important;
+  color: var(--muted-foreground) !important;
+  animation: softphone-blink 1.4s ease-in-out infinite;
+}
+
+#ppContainer #ppOnCall .pp-timer {
+  margin-top: 6px !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+  color: var(--foreground) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nghe / từ chối khi có cuộc gọi đến */
+#ppContainer .pp-actions:not(.pp-oncall-actions) {
+  bottom: 28px !important;
+  display: flex;
+  justify-content: center;
+  gap: 44px;
+}
+
+#ppContainer .pp-actions:not(.pp-oncall-actions) .pp-circle-button {
+  margin: 0 !important;
+}
+
+/* Tắt tiếng, giữ máy, chuyển máy, bàn phím trong cuộc gọi */
+#ppContainer #ppOnCall .pp-actions.pp-oncall-actions {
+  bottom: 88px !important;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+#ppContainer #ppOnCall .pp-actions.pp-oncall-actions a {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  background: transparent;
+  color: var(--foreground);
+  box-shadow: none !important;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+#ppContainer #ppOnCall .pp-actions.pp-oncall-actions a:hover {
+  background: var(--accent);
+}
+
+#ppContainer #ppOnCall .pp-actions.pp-oncall-actions a.active {
+  border-color: var(--ring) !important;
+  background: var(--accent);
+  box-shadow: none !important;
+}
+
+#ppContainer #ppOnCall .pp-actions.pp-oncall-actions a svg {
+  width: 20px;
+  height: 20px;
+}
+
+#ppContainer [fill="#ef6c6c"],
+#ppContainer [fill="#fe6c6c"] {
+  fill: var(--destructive) !important;
+}
+
+/* Bàn phím DTMF trong cuộc gọi */
+#ppContainer #ppOnCall .pp-dtmf-wrapper {
+  bottom: 136px !important;
+}
+
+#ppContainer #ppOnCall .pp-dtmf-wrapper .pp-digit-row {
+  gap: 12px;
+}
+
+#ppContainer #ppOnCall .pp-dtmf-wrapper a.pp-digit {
+  width: 42px !important;
+  height: 42px !important;
+  margin: 0 0 8px !important;
+}
+
+/* Chuyển máy */
+#ppContainer #ppOnCall .pp-transfer-wrapper {
+  top: 140px !important;
+  bottom: 136px !important;
+}
+
+#ppContainer #ppOnCall .pp-transfer-wrapper .pp-transfer-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--input) !important;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent !important;
+  color: var(--foreground) !important;
+  font-size: 16px !important;
+  outline: 0;
+}
+
+#ppContainer #ppOnCall .pp-transfer-wrapper .pp-transfer-input:focus {
+  border-color: var(--ring) !important;
+}
+
+#ppContainer #ppOnCall .pp-transfer-wrapper > div > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  color: var(--foreground) !important;
+  font-size: 14px;
+  transition: background-color 0.15s ease;
+}
+
+#ppContainer #ppOnCall .pp-transfer-wrapper > div > a:hover {
+  background: var(--accent);
+}
+
+#ppContainer #ppOnCall .pp-transfer-wrapper > div > a svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Hiệu ứng ---------- */
+
+.softphone-ring {
+  animation: softphone-ring 1.6s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes softphone-ring {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-14deg);
+  }
+  20%,
+  40%,
+  60% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes softphone-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes softphone-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ppContainer,
+  #ppContainer #ppOnCall .pp-customer-info small,
+  .softphone-ring {
+    animation: none !important;
+  }
+}

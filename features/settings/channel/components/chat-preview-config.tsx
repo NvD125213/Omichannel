@@ -74,7 +74,7 @@ export const CHAT_PREVIEW_TEMPLATES: Record<
   },
   "omni-default": {
     id: "omni-default",
-    label: "Omni mặc định",
+    label: "Widget Omni",
     description: "Widget tự cấu hình với các tính năng bổ sung.",
     assistantName: "Hỗ trợ",
     greetingMessage: "Xin chào! Chúng tôi có thể giúp gì cho bạn?",
@@ -116,9 +116,10 @@ const FSEL_THEME = {
   shadowStrong: "rgba(110, 133, 250, 0.32)",
 } as const;
 
+/** Widget Chatwoot gốc có dòng "Powered by Chatwoot" nên không còn là lựa chọn. */
 export const CHAT_PREVIEW_VARIANT_OPTIONS = Object.values(
   CHAT_PREVIEW_TEMPLATES,
-);
+).filter((item) => item.id !== "chatwoot-default");
 
 export const CHAT_PREVIEW_REPLY_TIME_LABELS: Record<string, string> = {
   in_a_few_minutes: "Trong vài phút",
@@ -234,11 +235,8 @@ function resolveVariantId(
 
   for (const candidate of candidates) {
     const value = String(candidate ?? "").trim();
-    if (
-      value === "fsel-techie" ||
-      value === "omni-default" ||
-      value === "chatwoot-default"
-    ) {
+    // "chatwoot-default" (widget gốc) được đổi sang widget Omni
+    if (value === "fsel-techie" || value === "omni-default") {
       return value;
     }
   }
@@ -433,7 +431,7 @@ export type ChatwootEmbedCredentials = {
   websiteToken: string;
 };
 
-/** Lấy baseUrl + websiteToken từ script Chatwoot gốc. */
+/** Lấy baseUrl + websiteToken từ mã nhúng gốc. */
 export function parseChatwootEmbedScript(
   script: string,
 ): ChatwootEmbedCredentials | null {
@@ -451,50 +449,22 @@ export function getEmbedScriptFileName(
 ): string {
   if (variantId === "fsel-techie") return "fsel-techie-embed.html";
   if (variantId === "omni-default") return "omni-default-embed.html";
-  return "chatwoot-embed.html";
+  return "default-embed.html";
 }
 
-/** Sinh script nhúng theo variant — FSEL gộp config + loader thành 1 thẻ <script>. */
-export function buildChatEmbedScript(
+/** Phần cấu hình widget đổi theo form kênh (tên, ảnh, lời chào, màu). Dùng cho cả mã nhúng và cập nhật trực tiếp khung xem trước. */
+export function buildWidgetRuntimeConfig(
   variantId: ChatPreviewVariantId,
   options: {
-    baseScript: string;
     template: ChatPreviewTemplate;
     data: ChatPreviewRuntimeData;
     widgetAssetsOrigin: string;
   },
-): string {
-  const trimmedBase = options.baseScript.trim();
-
-  if (variantId === "chatwoot-default") {
-    return trimmedBase;
-  }
-
-  const credentials = parseChatwootEmbedScript(trimmedBase);
-  if (!credentials) {
-    return [
-      "<!-- Không đọc được websiteToken/baseUrl từ script Chatwoot gốc. -->",
-      "<!-- Hãy tải lại inbox hoặc dùng khung Chatwoot mặc định. -->",
-      trimmedBase,
-    ].join("\n");
-  }
-
-  const widgetScriptPath =
-    options.template.widgetScriptPath || "/inbox-widgets/fsel-techie.js";
-  const widgetScriptUrl = `${options.widgetAssetsOrigin.replace(/\/$/, "")}${widgetScriptPath}`;
+) {
   const logoUrl =
     resolveAssetUrl(options.widgetAssetsOrigin, options.data.avatarUrl) ??
     resolveAssetUrl(options.widgetAssetsOrigin, options.template.logoPath);
-
-  const config = {
-    variant: variantId,
-    baseUrl: credentials.baseUrl,
-    websiteToken: credentials.websiteToken,
-    /** Base OmniHub API (`NEXT_PUBLIC_API_BASE_URL`) — GET/POST live-chat personas */
-    omniApiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(
-      /\/$/,
-      "",
-    ),
+  return {
     assistantName: options.data.assistantName || options.template.assistantName,
     // Không fallback template khi greeting tắt / rỗng ("" là hợp lệ)
     greetingMessage:
@@ -507,6 +477,53 @@ export function buildChatEmbedScript(
         ? options.data.welcomeTagline
         : "",
     logoUrl,
+    primaryColor:
+      variantId === "fsel-techie"
+        ? FSEL_THEME.primary
+        : options.data.widgetColor || "#1f93ff",
+  };
+}
+
+/** Sinh script nhúng theo variant — FSEL gộp config + loader thành 1 thẻ <script>. */
+export function buildChatEmbedScript(
+  variantId: ChatPreviewVariantId,
+  options: {
+    baseScript: string;
+    template: ChatPreviewTemplate;
+    data: ChatPreviewRuntimeData;
+    widgetAssetsOrigin: string;
+    /** Trình chỉnh sửa giao diện: widget nhận theme qua postMessage thay vì tải từ server */
+    previewMode?: boolean;
+  },
+): string {
+  const trimmedBase = options.baseScript.trim();
+
+  if (variantId === "chatwoot-default") {
+    return trimmedBase;
+  }
+
+  const credentials = parseChatwootEmbedScript(trimmedBase);
+  if (!credentials) {
+    return [
+      "<!-- Không đọc được websiteToken/baseUrl từ mã nhúng gốc. -->",
+      "<!-- Hãy tải lại inbox hoặc dùng widget mặc định. -->",
+      trimmedBase,
+    ].join("\n");
+  }
+
+  const widgetScriptPath =
+    options.template.widgetScriptPath || "/inbox-widgets/fsel-techie.js";
+  const widgetScriptUrl = `${options.widgetAssetsOrigin.replace(/\/$/, "")}${widgetScriptPath}`;
+  const config = {
+    variant: variantId,
+    baseUrl: credentials.baseUrl,
+    websiteToken: credentials.websiteToken,
+    /** Base OmniHub API (`NEXT_PUBLIC_API_BASE_URL`) — GET/POST live-chat personas */
+    omniApiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(
+      /\/$/,
+      "",
+    ),
+    ...buildWidgetRuntimeConfig(variantId, options),
     /** Fallback khi API personas lỗi / trống */
     quickReplies: options.template.quickReplies ?? [],
     inputPlaceholder: options.template.inputPlaceholder,
@@ -516,10 +533,7 @@ export function buildChatEmbedScript(
     showUsageQuota: options.template.showUsageQuota ?? false,
     usageQuotaLabel: options.template.usageQuotaLabel ?? "",
     launcherPromptLabel: options.template.launcherPromptLabel ?? "",
-    primaryColor:
-      variantId === "fsel-techie"
-        ? FSEL_THEME.primary
-        : options.data.widgetColor || "#1f93ff",
+    ...(options.previewMode ? { previewMode: true } : {}),
   };
 
   const configJson = JSON.stringify(config, null, 2);

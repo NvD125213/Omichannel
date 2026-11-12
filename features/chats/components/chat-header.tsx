@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
-  Bell,
   BellOff,
   MoreVertical,
-  Search,
+  PanelRight,
   Star,
   Trash2,
   UserRound,
@@ -38,18 +37,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/contexts/auth-context";
-import { useToggleTenantConversationStatus } from "@/hooks/chatwoot/use-chatwoot";
+import {
+  useListTenantInboxes,
+  useToggleTenantConversationStatus,
+} from "@/hooks/chatwoot/use-chatwoot";
 import { useSendConversationRating } from "@/hooks/ratings/use-conversation-rating";
 import { cn } from "@/lib/utils";
 import type { ChatConversation, ChatUser } from "../utils/types";
 import { ChatContactUpsertDialog } from "./chat-contact-upsert-dialog";
-import { ChatTicketActions } from "./chat-ticket-actions";
+import {
+  ChatTicketActions,
+  TicketMenuItems,
+  useChatTicketActions,
+} from "./chat-ticket-actions";
+import { useBelowWidth } from "../hooks/use-below-width";
 import {
   CHAT_CONVERSATION_STATUS_OPTIONS,
   conversationStatusBadgeStyle,
 } from "../utils/conversation-filter";
 
 type ConversationStatusValue = "open" | "pending" | "resolved";
+
+/** Header hẹp hơn mức này (px) thì chuyển sang bố cục gọn. */
+const COMPACT_HEADER_WIDTH = 460;
 
 const CONVERSATION_STATUS_OPTIONS = CHAT_CONVERSATION_STATUS_OPTIONS.filter(
   (option) => option.value !== "all" && option.value !== "snoozed",
@@ -78,22 +88,58 @@ interface ChatHeaderProps {
   conversation: ChatConversation | null;
   users: ChatUser[];
   onToggleMute?: () => void;
-  onToggleInfo?: () => void;
+  /** Có truyền vào thì hiện nút mở/đóng thông tin khách hàng. */
+  onToggleCustomerPanel?: () => void;
+  isCustomerPanelOpen?: boolean;
+}
+
+/** Tên kênh (inbox) của hội thoại từ danh sách inbox của tenant. */
+function resolveInboxName(
+  inboxResponse: unknown,
+  inboxId: number | undefined,
+  fallbackChannel: string | undefined,
+): string {
+  const payload = (
+    inboxResponse as { data?: { messaging?: { payload?: unknown } } } | undefined
+  )?.data?.messaging?.payload;
+  if (Array.isArray(payload) && inboxId !== undefined) {
+    const match = (payload as Array<{ id?: number | string; name?: string }>).find(
+      (inbox) => Number(inbox.id) === inboxId,
+    );
+    if (match?.name?.trim()) return match.name.trim();
+  }
+  return fallbackChannel?.replace("Channel::", "").trim() ?? "";
 }
 
 export function ChatHeader({
   conversation,
   users,
   onToggleMute,
+  onToggleCustomerPanel,
+  isCustomerPanelOpen = false,
 }: ChatHeaderProps) {
   const [isAvatarPreviewOpen, setIsAvatarPreviewOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
+  // Khung hẹp (điện thoại, cột giữa bị bó): cất bớt nút vào menu "⋯" để còn chỗ cho tên khách
+  const rootRef = useRef<HTMLDivElement>(null);
+  const isCompact = useBelowWidth(rootRef, COMPACT_HEADER_WIDTH);
+  const ticketActions = useChatTicketActions(conversation);
   const { user } = useAuth();
   const tenantId = user?.tenant_id ?? "";
   const { mutate: toggleConversationStatus, isPending: isTogglingStatus } =
     useToggleTenantConversationStatus();
   const { mutate: sendConversationRating, isPending: isSendingRating } =
     useSendConversationRating();
+  const { data: inboxResponse } = useListTenantInboxes(tenantId);
+  const inboxName = useMemo(
+    () =>
+      resolveInboxName(
+        inboxResponse,
+        conversation?.inboxId,
+        conversation?.meta?.channel,
+      ),
+    [conversation?.inboxId, conversation?.meta?.channel, inboxResponse],
+  );
 
   const conversationStatus: ConversationStatusValue =
     getConversationStatusValue(conversation?.status);
@@ -123,7 +169,7 @@ export function ChatHeader({
 
   if (!conversation) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div ref={rootRef} className="flex h-full items-center justify-center">
         <p className="flex items-center gap-2 text-muted-foreground">
           <AlertCircle className="size-4" />
           Lựa chọn một cuộc hội thoại để bắt đầu trò chuyện
@@ -177,20 +223,44 @@ export function ChatHeader({
     }
   };
 
+  const assigneeName =
+    conversation.meta?.assignee?.availableName?.trim() ||
+    conversation.meta?.assignee?.name?.trim() ||
+    "";
+  const presenceText = getStatusText();
+  const subtitle =
+    presenceText ||
+    [inboxName, assigneeName ? `Phụ trách: ${assigneeName}` : "Chưa phân công"]
+      .filter(Boolean)
+      .join(" · ");
+
   const avatarInitials =
     conversation.type === "group" ? null : getAvatarInitials(conversation.name);
   const hasAvatarImage = Boolean(conversation.avatar?.trim());
 
   return (
-    <div className="flex h-full items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div
+      ref={rootRef}
+      className={cn(
+        "flex h-full min-w-0 items-center justify-between",
+        isCompact ? "gap-1.5" : "gap-3",
+      )}
+    >
+      <div
+        className={cn(
+          "flex min-w-0 items-center",
+          isCompact ? "gap-2" : "gap-3",
+        )}
+      >
         <button
           type="button"
           aria-label={`Xem ảnh đại diện của ${conversation.name}`}
           onClick={() => setIsAvatarPreviewOpen(true)}
           className="rounded-full outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <Avatar className="size-10 cursor-pointer">
+          <Avatar
+            className={cn("cursor-pointer", isCompact ? "size-8" : "size-10")}
+          >
             <AvatarImage src={conversation.avatar} alt={conversation.name} />
             <AvatarFallback>
               {conversation.type === "group" ? (
@@ -241,7 +311,7 @@ export function ChatHeader({
         </Dialog>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <h2 className="truncate font-semibold">{conversation.name}</h2>
             {conversation.isMuted && (
               <BellOff className="size-4 text-muted-foreground" />
@@ -252,12 +322,26 @@ export function ChatHeader({
               </Badge>
             )}
           </div>
-          <p className={cn("text-sm", getStatusColor())}>{getStatusText()}</p>
+          <p
+            className={cn(
+              "truncate",
+              isCompact ? "text-xs" : "text-sm",
+              getStatusColor(),
+            )}
+            title={subtitle}
+          >
+            {subtitle}
+          </p>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        <ChatTicketActions conversation={conversation} />
+      <div
+        className={cn(
+          "flex shrink-0 items-center",
+          isCompact ? "gap-1" : "gap-2",
+        )}
+      >
+        {!isCompact && <ChatTicketActions actions={ticketActions} />}
         <Select
           value={conversationStatus}
           onValueChange={(value) =>
@@ -265,13 +349,42 @@ export function ChatHeader({
           }
           disabled={!tenantId || isTogglingStatus}
         >
+          {/* Khung hẹp: chỉ còn chấm màu trạng thái (tên trạng thái vẫn đọc được qua title / aria-label) */}
           <SelectTrigger
+            aria-label="Trạng thái hội thoại"
+            title={
+              CONVERSATION_STATUS_OPTIONS.find(
+                (option) => option.value === conversationStatus,
+              )?.label
+            }
             className={cn(
-              "h-8 w-32 border-neutral-500/25 text-xs dark:bg-transparent",
+              "h-8 border-neutral-500/25 text-xs dark:bg-transparent",
+              isCompact
+                ? "w-8 justify-center px-0 [&>svg]:hidden"
+                : "w-32",
               conversationStatusBadgeStyle(conversationStatus).text,
             )}
           >
-            <SelectValue placeholder="Trạng thái" />
+            <SelectValue placeholder="Trạng thái">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    conversationStatusBadgeStyle(conversationStatus).dot,
+                  )}
+                  aria-hidden
+                />
+                {!isCompact && (
+                  <span>
+                    {
+                      CONVERSATION_STATUS_OPTIONS.find(
+                        (option) => option.value === conversationStatus,
+                      )?.label
+                    }
+                  </span>
+                )}
+              </span>
+            </SelectValue>
           </SelectTrigger>
           <SelectContent align="end">
             {CONVERSATION_STATUS_OPTIONS.map((option) => {
@@ -291,13 +404,34 @@ export function ChatHeader({
           </SelectContent>
         </Select>
 
+        {onToggleCustomerPanel && (
+          <Button
+            type="button"
+            variant={isCustomerPanelOpen ? "secondary" : "ghost"}
+            size="icon"
+            className="size-8 shrink-0 cursor-pointer"
+            aria-label="Thông tin khách hàng"
+            aria-pressed={isCustomerPanelOpen}
+            title="Thông tin khách hàng"
+            onClick={onToggleCustomerPanel}
+          >
+            <PanelRight className="size-4" />
+          </Button>
+        )}
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="cursor-pointer">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0 cursor-pointer"
+              aria-label="Thao tác hội thoại"
+            >
               <MoreVertical className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="max-w-[min(18rem,92vw)]">
+            {isCompact && <TicketMenuItems actions={ticketActions} />}
             {/* <DropdownMenuItem onClick={onToggleMute} className="cursor-pointer">
               {conversation.isMuted ? (
                 <>
@@ -345,6 +479,8 @@ export function ChatHeader({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {ticketActions.createDialog}
 
       <ChatContactUpsertDialog
         open={isContactOpen}

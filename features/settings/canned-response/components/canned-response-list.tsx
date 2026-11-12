@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { SettingsGuide } from "@/components/settings-guide";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -133,6 +134,21 @@ export function CannedResponseList() {
 
   return (
     <div className="space-y-4">
+      <SettingsGuide
+        id="canned-response"
+        title="Hướng dẫn: soạn sẵn câu trả lời"
+        steps={[
+          { title: "Bấm Thêm mẫu", body: "Đặt mã rút gọn ngắn, dễ nhớ (vd: chao-hoi) và soạn nội dung." },
+          { title: "Dùng trong ô chat", body: "Nhân viên gõ dấu / rồi mã rút gọn để chèn nguyên nội dung vào tin nhắn." },
+        ]}
+        example={
+          <div className="space-y-1 text-xs">
+            <p className="text-sm font-medium">/chao-hoi</p>
+            <p className="text-muted-foreground">Xin chào anh/chị, em có thể hỗ trợ gì ạ?</p>
+          </div>
+        }
+        exampleCaption="Một mẫu"
+      />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Input
           className="sm:max-w-xs"

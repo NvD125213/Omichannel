@@ -141,7 +141,16 @@ export async function getTenantByIdApi(id: string) {
   return response.data;
 }
 
+export interface TenantFirstAdminInput {
+  username: string;
+  email: string;
+  password: string;
+  fullname?: string;
+}
+
 export interface CreateTenantRequest {
+  /** Tạo luôn tài khoản admin-partner đầu tiên của tenant */
+  first_admin?: TenantFirstAdminInput;
   name: string;
   description?: string;
   is_active?: number;

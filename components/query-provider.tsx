@@ -20,6 +20,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
             // 401, 403 đã có màn đăng nhập và màn không có quyền xử lý
             const status = isAxiosError(error) ? error.response?.status : 0;
             if (status === 401 || status === 403) return;
+            // Truy vấn tự hiển thị lỗi và nút thử lại ngay trên trang (meta.silent)
+            if (query.meta?.silent) return;
             toast.error("Không tải được dữ liệu", {
               id: "query-load-error",
               description: "Kiểm tra kết nối mạng rồi thử lại.",

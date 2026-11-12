@@ -2,6 +2,8 @@ import apiClient from "@/lib/api-client";
 import type {
   CustomerLinkResult,
   CustomerMatchContext,
+  CustomerSnapshot,
+  TimelineItem,
 } from "@/services/customer/crm-service";
 
 export type CallDirection = "inbound" | "outbound" | string;
@@ -96,6 +98,9 @@ export interface Pagination {
 export interface CallContext extends CustomerMatchContext {
   phone_number: string;
   call: CallLog | null;
+  recent_interactions: TimelineItem[];
+  /** Có khi số đã là khách hàng và người xem có quyền xem khách hàng */
+  snapshot: CustomerSnapshot | null;
 }
 
 export interface CreateTicketFromCallRequest {

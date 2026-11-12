@@ -12,7 +12,7 @@ interface LeadsDataToolbarProps<TData> {
 export function LeadsDataToolbar<TData>({
   table,
   title = "Khách hàng tiềm năng",
-  description = "Danh sách thông tin khách hàng cung cấp qua form và kênh tiếp nhận.",
+  description = "Lead từ mọi nguồn: AI agent thu trong chat, khách điền form, nhân viên nhập, nhập file.",
 }: LeadsDataToolbarProps<TData>) {
   void table;
 

@@ -532,7 +532,7 @@ function TicketListPageContent() {
                   size="sm"
                   variant={active ? "secondary" : "ghost"}
                   aria-pressed={active}
-                  className="h-7 px-2.5 text-xs"
+                  className="h-8 px-3 text-xs sm:h-7 sm:px-2.5"
                   onClick={() => {
                     if (view.id !== "all") track("ticket_view_used");
                     setQuery({

@@ -2,19 +2,21 @@
 
 import { CommandSearch, SearchTrigger } from "@/components/command-search";
 import { ProfileDropdown } from "@/components/profile-dropdown";
-import { ThemeCustomizer } from "@/components/theme-customizer";
 import { ToggleTheme } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Settings } from "lucide-react";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { useSidebarConfig } from "@/contexts/sidebar-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
-import { ChatUnreadNotificationsMenu } from "@/components/chat-unread-notifications-menu";
-import { TicketNotificationsMenu } from "@/components/ticket-notifications-menu";
+import { ChatPresenceToggle } from "@/components/chat-presence-toggle";
+import { NotificationCenter } from "@/components/notification-center";
+import { SoftphoneHeaderButton } from "@/components/softphone/softphone-header-button";
 
 export function DashboardHeader() {
-  const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false);
+  const { config: sidebarConfig } = useSidebarConfig();
+  const { isMobile } = useSidebar();
+  // Thanh menu "luôn hiện" không thu gọn được nên không cần nút thu gọn (trên điện thoại vẫn dùng ngăn kéo)
+  const showSidebarTrigger = isMobile || sidebarConfig.collapsible !== "none";
   const [commandSearchOpen, setCommandSearchOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const searchParams = useSearchParams();
@@ -52,7 +54,9 @@ export function DashboardHeader() {
   if (!mounted) {
     return (
       <header className="sticky bg-transparent top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b border-border/50 px-4 backdrop-blur-xl ml-2">
-        <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground transition-colors" />
+        {showSidebarTrigger ? (
+          <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground transition-colors" />
+        ) : null}
       </header>
     );
   }
@@ -60,7 +64,9 @@ export function DashboardHeader() {
   return (
     <header className="sticky top-0 z-50 ml-2 grid h-16 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-2 border-b border-border/50 bg-transparent px-4 backdrop-blur-xl">
       <div className="flex items-center">
-        <SidebarTrigger className="-ml-1 text-muted-foreground transition-colors hover:text-foreground" />
+        {showSidebarTrigger ? (
+          <SidebarTrigger className="-ml-1 text-muted-foreground transition-colors hover:text-foreground" />
+        ) : null}
       </div>
 
       <div className="w-full px-2">
@@ -71,26 +77,13 @@ export function DashboardHeader() {
       </div>
 
       <div className="flex items-center justify-end gap-1">
-        <TicketNotificationsMenu />
-        <ChatUnreadNotificationsMenu />
+        <SoftphoneHeaderButton />
+        <ChatPresenceToggle />
+        <NotificationCenter />
         <span className="hidden sm:inline-flex">
           <ToggleTheme />
         </span>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => setThemeCustomizerOpen(true)}
-          className="text-muted-foreground hover:text-foreground hidden sm:inline-flex"
-        >
-          <Settings className="h-[1.2rem] w-[1.2rem]" />
-          <span className="sr-only">Mở tùy chỉnh giao diện</span>
-        </Button>
-        <ThemeCustomizer
-          open={themeCustomizerOpen}
-          onOpenChange={setThemeCustomizerOpen}
-        />
         <div className="mx-2 h-6 w-px bg-border" />
         <ProfileDropdown />
       </div>

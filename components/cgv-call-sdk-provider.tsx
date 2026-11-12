@@ -62,6 +62,8 @@ interface CGVCallSDKContextType {
   makeCall: (phone: string, context?: MakeCallContext) => void;
   hangup: () => void;
   showWidget: () => void;
+  /** Widget được phép hiện ở trang hiện tại (đã đăng nhập, không phải trang auth/chatbot) */
+  widgetAllowed: boolean;
 }
 
 const IDLE_SESSION: CallSession = {
@@ -855,8 +857,9 @@ function CGVCallSDKProviderInner({ children }: { children: React.ReactNode }) {
       makeCall,
       hangup,
       showWidget,
+      widgetAllowed,
     }),
-    [sdk, ready, callSession, makeCall, hangup, showWidget],
+    [sdk, ready, callSession, makeCall, hangup, showWidget, widgetAllowed],
   );
 
   return (

@@ -802,7 +802,7 @@ export function NavigationRailFilter({
             >
               <motion.div
                 className="flex h-full flex-col"
-                style={{ width: overlayPanelWidth }}
+                style={{ width: overlayPanelWidth, maxWidth: "100%" }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

@@ -1,21 +1,20 @@
 "use client";
 
 import {
+  ArrowLeft,
   ArrowLeftCircleIcon,
   ArrowRightCircleIcon,
   EllipsisVertical,
-  Menu,
   PenBox,
   RotateCcw,
   Save,
   Search,
   Trash2,
-  X,
   MessagesSquare,
   List,
   PanelLeft,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   chatwootOmniKeys,
@@ -45,6 +44,7 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   ChatConversation,
+  ChatMessage,
   ChatUser,
   PendingMessage,
   ReplyDraft,
@@ -57,10 +57,17 @@ import {
   type ConversationSidebarAssigneeFilter,
   type ConversationSidebarLabelFilter,
 } from "./chat-notification-sidebar";
-import { ChatCustomerPanel } from "@/features/customers/components/chat-customer-panel";
+import {
+  ChatCustomerPanel,
+  useCanShowCustomerPanel,
+} from "@/features/customers/components/chat-customer-panel";
+import { useSidebar } from "@/components/ui/sidebar";
+import { useChatLayout, type ChatLayout } from "../hooks/use-chat-layout";
 import { ChatHeader } from "./chat-header";
 import { MessageInput } from "./message-input";
 import { MessageList } from "./message-list";
+import { ClaimGate } from "../queue/claim-gate";
+import { useChatQueueEntry, useChatQueueRealtime } from "@/hooks/chat-queue/use-chat-queue";
 import { EmptyData } from "@/components/empty-data";
 import { StringParam, NumberParam, useQueryParams } from "use-query-params";
 import { coerceToDate } from "@/helpers/format-message-time";
@@ -97,6 +104,47 @@ import {
   parseSidebarAssigneeFilter,
 } from "../utils/chat-filter-query-params";
 import type { AccountCustomFilter } from "@/services/chatwoot/interface";
+
+/** Cột thư mục bọc memo: chỉ vẽ lại khi props thật sự đổi. */
+const MemoChatNotificationSidebar = memo(ChatNotificationSidebar);
+
+/** Cửa sổ nhỏ hơn mức này thì tự thu gọn thanh menu trái của ứng dụng khi vào màn trò chuyện, nhường chỗ cho hội thoại. */
+const APP_SIDEBAR_AUTO_COLLAPSE_BELOW = 1680;
+const CUSTOMER_PANEL_STORAGE_KEY = "omni-chat-customer-panel";
+
+/**
+ * Thanh menu trái của ứng dụng chiếm 280px: cửa sổ không thật rộng thì thu gọn nó khi vào màn trò chuyện
+ * và trả lại như cũ khi rời đi. Chỉ thu gọn một lần lúc vào; người dùng mở lại thì giữ nguyên ý họ.
+ *
+ * Tách thành component riêng vì useSidebar() làm component dùng nó vẽ lại mỗi lần thanh menu thu/mở;
+ * để trong Chats thì cả màn trò chuyện vẽ lại đúng lúc animation bắt đầu, làm thanh menu khựng.
+ */
+function AppSidebarAutoCollapse() {
+  const {
+    open: appSidebarOpen,
+    setOpen: setAppSidebarOpen,
+    isMobile: isAppSidebarMobile,
+  } = useSidebar();
+  const appSidebarOpenRef = useRef(appSidebarOpen);
+  const setAppSidebarOpenRef = useRef(setAppSidebarOpen);
+  useEffect(() => {
+    appSidebarOpenRef.current = appSidebarOpen;
+    setAppSidebarOpenRef.current = setAppSidebarOpen;
+  });
+  useEffect(() => {
+    if (isAppSidebarMobile) return;
+    if (window.innerWidth >= APP_SIDEBAR_AUTO_COLLAPSE_BELOW) return;
+    if (!appSidebarOpenRef.current) return;
+
+    setAppSidebarOpenRef.current(false);
+    return () => setAppSidebarOpenRef.current(true);
+  }, [isAppSidebarMobile]);
+  return null;
+}
+
+/** Hằng số ổn định: mảng tạo mới mỗi lần render sẽ làm mọi component con bị vẽ lại. */
+const NO_USERS: ChatUser[] = [];
+const NO_MESSAGES: ChatMessage[] = [];
 
 /** Tuỳ chỉnh nền rail lọc chat — đổi class Tailwind tại đây (chỉ dark hoặc cả light) */
 const CHAT_FILTER_RAIL_OVERLAY_SURFACE = "dark:bg-slate-950/50";
@@ -641,10 +689,26 @@ const normalizeConversation = (
   };
 };
 
+// Giữ nguyên đối tượng ChatConversation cho bản ghi thô không đổi: danh sách (mỗi dòng đã memo) chỉ vẽ lại
+// đúng dòng nào thật sự đổi, thay vì cả trăm dòng mỗi lần cache hội thoại được cập nhật.
+const normalizedConversationCache = new WeakMap<object, ChatConversation>();
+
+const normalizeConversationCached = (
+  conversation: Record<string, unknown>,
+): ChatConversation => {
+  const cached = normalizedConversationCache.get(conversation);
+  if (cached) return cached;
+
+  const next = normalizeConversation(conversation);
+  normalizedConversationCache.set(conversation, next);
+  return next;
+};
+
 export function Chat() {
-  const users: ChatUser[] = [];
+  const users = NO_USERS;
   const [query, setQuery] = useQueryParams({
     conversation_id: StringParam,
+    message_id: StringParam,
     assignee: StringParam,
     inbox_id: NumberParam,
     team_id: StringParam,
@@ -892,7 +956,7 @@ export function Chat() {
   );
 
   const displayConversations = useMemo(
-    () => (filteredChatwootPayload ?? []).map(normalizeConversation),
+    () => (filteredChatwootPayload ?? []).map(normalizeConversationCached),
     [filteredChatwootPayload],
   );
 
@@ -934,22 +998,56 @@ export function Chat() {
     sidebarTeamId !== null ||
     sidebarConversationAssignee !== "me";
 
-  // Lấy store chat từ context
-  const chatStore = useChat();
-  const {
-    selectedConversation: selectedConversationInStore,
-    setSelectedConversation,
-    setConversations,
-    toggleMute,
-  } = chatStore;
+  // Chỉ đăng ký đúng phần dữ liệu cần dùng: đăng ký cả store khiến mọi thay đổi (tin nhắn của hội thoại
+  // khác, đánh dấu đã đọc...) đều vẽ lại cả màn hình và toàn bộ danh sách.
+  const selectedConversationInStore = useChat((state) => state.selectedConversation);
+  const setSelectedConversation = useChat((state) => state.setSelectedConversation);
+  const setConversations = useChat((state) => state.setConversations);
+  const toggleMute = useChat((state) => state.toggleMute);
   const selectedConversation = selectedConversationFromQuery;
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // Cột thư mục ít dùng nên thu gọn sẵn, nhường chỗ cho nội dung hội thoại
   const [isNotificationSidebarCollapsed, setIsNotificationSidebarCollapsed] =
     useState(true);
   const [isConversationListCollapsed, setIsConversationListCollapsed] =
     useState(false);
+
+  // Callback ổn định để danh sách (đã memo) không phải vẽ lại mỗi khi màn hình này vẽ lại.
+  const setQueryRef = useRef(setQuery);
+  const selectedFromQueryRef = useRef(selectedConversationFromQuery);
+  useEffect(() => {
+    setQueryRef.current = setQuery;
+    selectedFromQueryRef.current = selectedConversationFromQuery;
+  });
+
+  // Điện thoại: mở hội thoại là một bước điều hướng mới, nên nút Back của máy (hay vuốt quay lại)
+  // đưa người dùng về danh sách chứ không rời khỏi màn trò chuyện.
+  const layoutRef = useRef<ChatLayout>("wide");
+  const pushedSelectionRef = useRef(false);
+
+  const handleSelectConversationFromList = useCallback((id: string) => {
+    if (layoutRef.current === "narrow") {
+      pushedSelectionRef.current = true;
+      setQueryRef.current({ conversation_id: id, message_id: undefined }, "pushIn");
+      return;
+    }
+    setQueryRef.current({ conversation_id: id, message_id: undefined }, "replaceIn");
+  }, []);
+
+  const handleBackToList = useCallback(() => {
+    if (pushedSelectionRef.current) {
+      pushedSelectionRef.current = false;
+      window.history.back();
+      return;
+    }
+    setQueryRef.current({ conversation_id: undefined }, "replaceIn");
+  }, []);
+
+  const handleConversationDeleted = useCallback((id: string) => {
+    if (selectedFromQueryRef.current === id) {
+      setQueryRef.current({ conversation_id: undefined }, "replaceIn");
+    }
+  }, []);
 
   const openChatFilterRail = useCallback(() => {
     setChatFilterDraft(appliedChatFilter);
@@ -1053,24 +1151,6 @@ export function Chat() {
     setPendingMessages([]);
   }, [selectedConversation]);
 
-  useEffect(() => {
-    const handleResize = () => {
-      if (typeof window !== "undefined" ? window.innerWidth : 0 >= 1024) {
-        setIsSidebarOpen(false);
-      }
-    };
-
-    if (typeof window !== "undefined") {
-      window.addEventListener("resize", handleResize);
-    }
-
-    return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener("resize", handleResize);
-      }
-    };
-  }, []);
-
   const conversationFromDisplayList = useMemo(
     () =>
       selectedConversation
@@ -1136,14 +1216,10 @@ export function Chat() {
     setSelectedConversation,
   ]);
 
-  const storeConversation = useMemo(
-    () =>
-      selectedConversation
-        ? chatStore.conversations.find(
-            (conv) => conv.id === selectedConversation,
-          )
-        : undefined,
-    [chatStore.conversations, selectedConversation],
+  const storeConversation = useChat((state) =>
+    selectedConversation
+      ? state.conversations.find((conv) => conv.id === selectedConversation)
+      : undefined,
   );
 
   const currentConversation = useMemo(() => {
@@ -1167,12 +1243,15 @@ export function Chat() {
     };
   }, [activeConversationSnapshot, storeConversation]);
 
-  const storeMessages = chatStore.messages;
-  const currentMessages = useMemo(
-    () =>
-      selectedConversation ? (storeMessages[selectedConversation] ?? []) : [],
-    [selectedConversation, storeMessages],
+  const storeMessages = useChat((state) =>
+    selectedConversation ? state.messages[selectedConversation] : undefined,
   );
+
+  // Chat còn chờ người nhận: chưa mở khung tin nhắn, chỉ hiện màn hình Nhận chat (máy chủ cũng chặn đọc/gửi)
+  useChatQueueRealtime();
+  const queueEntry = useChatQueueEntry(selectedConversation);
+  const queueGate = queueEntry && !queueEntry.can_open ? queueEntry : null;
+  const currentMessages = storeMessages ?? NO_MESSAGES;
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleSendMessage = (_content: string) => {
@@ -1220,17 +1299,89 @@ export function Chat() {
     }
   };
 
+  // ---- Bố cục theo chiều rộng khung chứa (xem use-chat-layout.ts)
+  const rootRef = useRef<HTMLDivElement>(null);
+  const layout = useChatLayout(rootRef);
+  const isNarrow = layout === "narrow";
+  const isWide = layout === "wide";
+
+  useEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
+
+
+  // ---- Thông tin khách hàng: cột ghim (màn rộng, nhớ lựa chọn) hoặc ngăn kéo (màn hẹp)
+  const canShowCustomerPanel = useCanShowCustomerPanel(selectedConversation);
+  const [isCustomerDockOpen, setIsCustomerDockOpen] = useState(true);
+  const [isCustomerSheetOpen, setIsCustomerSheetOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(CUSTOMER_PANEL_STORAGE_KEY) === "0") {
+        setIsCustomerDockOpen(false);
+      }
+    } catch {
+      // Trình duyệt chặn lưu trữ: dùng mặc định (mở)
+    }
+  }, []);
+
+  useEffect(() => {
+    setIsCustomerSheetOpen(false);
+  }, [selectedConversation]);
+
+  const handleToggleCustomerPanel = () => {
+    if (isWide) {
+      const next = !isCustomerDockOpen;
+      setIsCustomerDockOpen(next);
+      try {
+        window.localStorage.setItem(CUSTOMER_PANEL_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Không lưu được thì lần sau về mặc định
+      }
+      return;
+    }
+    setIsCustomerSheetOpen((open) => !open);
+  };
+  const isCustomerPanelOpen = isWide ? isCustomerDockOpen : isCustomerSheetOpen;
+
+  // Điện thoại: hiện lần lượt danh sách hoặc hội thoại (như app nhắn tin) thay vì dồn cả hai lên một màn hình
+  const narrowView: "list" | "chat" | null = isNarrow
+    ? selectedConversation
+      ? "chat"
+      : "list"
+    : null;
+  const isFolderPanelOnly = isNarrow && !isNotificationSidebarCollapsed;
+
   const isSidebarContentCollapsed =
-    isNotificationSidebarCollapsed && isConversationListCollapsed;
+    !isNarrow && isNotificationSidebarCollapsed && isConversationListCollapsed;
   const isSidebarFullyExpanded =
-    !isNotificationSidebarCollapsed && !isConversationListCollapsed;
-  const sidebarDesktopWidthClass = isSidebarFullyExpanded
-    ? "lg:w-[45%]"
-    : !isNotificationSidebarCollapsed && isConversationListCollapsed
-      ? "lg:w-[calc(18%+5rem)]"
-      : isNotificationSidebarCollapsed && !isConversationListCollapsed
-        ? "lg:w-[calc(27%+4rem)]"
-        : "lg:w-36";
+    !isNarrow && !isNotificationSidebarCollapsed && !isConversationListCollapsed;
+  // Độ rộng cột trái có chặn dưới/trên, không còn co giãn tùy ý theo phần trăm cửa sổ
+  const sidebarWidthClass = isNarrow
+    ? "w-full"
+    : isSidebarFullyExpanded
+      ? "w-[clamp(34rem,45%,46rem)]"
+      : !isNotificationSidebarCollapsed && isConversationListCollapsed
+        ? "w-[clamp(16rem,calc(18%+5rem),22rem)]"
+        : isNotificationSidebarCollapsed && !isConversationListCollapsed
+          ? "w-[clamp(22rem,calc(27%+4rem),31rem)]"
+          : "w-36";
+  const folderColumnClass = isNarrow
+    ? "w-16"
+    : isNotificationSidebarCollapsed
+      ? "w-16"
+      : isConversationListCollapsed
+        ? "w-[calc(100%-5rem)]"
+        : isSidebarFullyExpanded
+          ? "w-[38%]"
+          : "w-[35%]";
+  const listColumnClass = isNarrow
+    ? "flex-1"
+    : isConversationListCollapsed
+      ? "w-20"
+      : isNotificationSidebarCollapsed
+        ? "w-[calc(100%-4rem)]"
+        : "flex-1";
 
   const sidebarFilterToolbarProps: ChatSidebarFilterToolbarProps = {
     appliedFilterCount: appliedChatFilterCount,
@@ -1248,24 +1399,100 @@ export function Chat() {
     setIsConversationListCollapsed(false);
   }, []);
 
+  // Điện thoại: chọn xong một thư mục thì quay lại danh sách hội thoại ngay
+  const folderSidebarProps = useMemo(() => {
+    const closeFolderPanelOnNarrow = () => {
+      if (layoutRef.current === "narrow") setIsNotificationSidebarCollapsed(true);
+    };
+    return {
+      tenantId,
+      sidebarConversationAssignee,
+      sidebarInboxId,
+      sidebarTeamId,
+      sidebarLabel,
+      sidebarCustomFilterId,
+      isSwitchingMenu: isConversationListFetching && !isConversationListLoading,
+      onSidebarConversationAssigneeChange: (
+        value: ConversationSidebarAssigneeFilter,
+      ) => {
+        handleSidebarConversationAssigneeChange(value);
+        closeFolderPanelOnNarrow();
+      },
+      onSidebarInboxChange: (value: Parameters<typeof handleSidebarInboxChange>[0]) => {
+        handleSidebarInboxChange(value);
+        closeFolderPanelOnNarrow();
+      },
+      onSidebarTeamChange: (value: Parameters<typeof handleSidebarTeamChange>[0]) => {
+        handleSidebarTeamChange(value);
+        closeFolderPanelOnNarrow();
+      },
+      onSidebarLabelChange: (value: ConversationSidebarLabelFilter) => {
+        handleSidebarLabelChange(value);
+        closeFolderPanelOnNarrow();
+      },
+      onSidebarCustomFilterSelect: (filter: AccountCustomFilter) => {
+        handleSidebarCustomFilterSelect(filter);
+        closeFolderPanelOnNarrow();
+      },
+    };
+  }, [
+    handleSidebarConversationAssigneeChange,
+    handleSidebarCustomFilterSelect,
+    handleSidebarInboxChange,
+    handleSidebarLabelChange,
+    handleSidebarTeamChange,
+    isConversationListFetching,
+    isConversationListLoading,
+    sidebarConversationAssignee,
+    sidebarCustomFilterId,
+    sidebarInboxId,
+    sidebarLabel,
+    sidebarTeamId,
+    tenantId,
+  ]);
+
+  const conversationListElement = (isCollapsed: boolean) => (
+    <ChatConversationList
+      tenantId={tenantId}
+      conversations={displayConversations}
+      users={users}
+      selectedConversation={selectedConversation}
+      isCollapsed={isCollapsed}
+      isLoading={isConversationListLoading}
+      hideTabs={shouldHideConversationTabs}
+      teamId={sidebarTeamId}
+      listScrollResetKey={conversationListNavigationKey}
+      isLoadingMore={isFilterFetchingNextPage}
+      hasMore={Boolean(hasNextFilterPage)}
+      conversationsMeta={chatwootConversationsMeta}
+      assigneeType={conversationAssigneeType}
+      onAssigneeTypeChange={setConversationAssigneeType}
+      onLoadMore={handleLoadMoreConversations}
+      onSelectConversation={handleSelectConversationFromList}
+      onConversationDeleted={handleConversationDeleted}
+    />
+  );
+
   return (
     <TooltipProvider delayDuration={450} skipDelayDuration={200}>
-      <div className="relative isolate flex h-full min-h-0 flex-1 w-full overflow-hidden pl-1 shadow-sm">
-        {isSidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-            onClick={() => setIsSidebarOpen(false)}
-          />
+      <AppSidebarAutoCollapse />
+      <div
+        ref={rootRef}
+        data-layout={layout}
+        className={cn(
+          "relative isolate flex h-full min-h-0 flex-1 w-full overflow-hidden shadow-sm",
+          !isNarrow && "pl-1",
         )}
-
+      >
         <div
           className={cn(
-            "max-lg:w-full border-r shrink-0 fixed inset-y-0 left-0 max-lg:z-50 flex h-full flex-col min-h-0 transition-[width,transform] duration-500 ease-in-out lg:relative lg:min-h-0",
-            isSidebarOpen
-              ? "translate-x-0"
-              : "-translate-x-full lg:translate-x-0",
-            sidebarDesktopWidthClass,
+            "@container/left flex h-full min-h-0 shrink-0 flex-col border-r transition-[width] duration-300 ease-in-out",
+            sidebarWidthClass,
+            // Giữ nguyên (nhưng ẩn) để danh sách còn nguyên vị trí cuộn khi quay lại từ hội thoại
+            narrowView === "chat" &&
+              "pointer-events-none invisible absolute inset-0 z-0",
           )}
+          aria-hidden={narrowView === "chat" ? true : undefined}
         >
           <div className={CHAT_SPLIT_HEADER_CLASS}>
             {isSidebarContentCollapsed ? (
@@ -1274,10 +1501,10 @@ export function Chat() {
                 filterToolbar={sidebarFilterToolbarProps}
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-between gap-2 overflow-hidden px-4">
+              <div className="flex h-full w-full items-center justify-between gap-2 overflow-hidden px-3 @[26rem]/left:px-4">
                 <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold leading-none">
                   <MessagesSquare className="size-4 shrink-0" />
-                  <span className="hidden min-w-0 truncate py-1 2xl:inline whitespace-nowrap transition-opacity duration-300">
+                  <span className="hidden min-w-0 truncate py-1 whitespace-nowrap @[23rem]/left:inline">
                     Trò chuyện
                   </span>
                   {conversationListStatus.length > 0 && (
@@ -1295,7 +1522,27 @@ export function Chat() {
                 <div className="flex shrink-0 items-center gap-1">
                   <ChatSidebarFilterToolbar {...sidebarFilterToolbarProps} />
 
-                  {isSidebarFullyExpanded ? (
+                  {isNarrow ? (
+                    <Button
+                      variant={
+                        !isNotificationSidebarCollapsed ? "secondary" : "ghost"
+                      }
+                      size="icon"
+                      onClick={() =>
+                        setIsNotificationSidebarCollapsed((prev) => !prev)
+                      }
+                      className="size-9 shrink-0 cursor-pointer"
+                      title="Thư mục"
+                      aria-label={
+                        isNotificationSidebarCollapsed
+                          ? "Mở thư mục hội thoại"
+                          : "Đóng thư mục hội thoại"
+                      }
+                      aria-pressed={!isNotificationSidebarCollapsed}
+                    >
+                      <PanelLeft className="size-4" />
+                    </Button>
+                  ) : isSidebarFullyExpanded ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
@@ -1357,16 +1604,6 @@ export function Chat() {
                       </Button>
                     </div>
                   )}
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsSidebarOpen(false)}
-                    className="cursor-pointer shrink-0 lg:hidden"
-                    aria-label="Đóng danh sách trò chuyện"
-                  >
-                    <X className="size-4" />
-                  </Button>
                 </div>
               </div>
             )}
@@ -1375,168 +1612,112 @@ export function Chat() {
           {isSidebarContentCollapsed ? (
             <div className="flex min-h-0 flex-1 overflow-hidden">
               <div className="w-16 shrink-0 border-r">
-                <ChatNotificationSidebar
-                  tenantId={tenantId}
-                  isCollapsed
-                  sidebarConversationAssignee={sidebarConversationAssignee}
-                  sidebarInboxId={sidebarInboxId}
-                  sidebarTeamId={sidebarTeamId}
-                  sidebarLabel={sidebarLabel}
-                  sidebarCustomFilterId={sidebarCustomFilterId}
-                  isSwitchingMenu={
-                    isConversationListFetching && !isConversationListLoading
-                  }
-                  onSidebarConversationAssigneeChange={
-                    handleSidebarConversationAssigneeChange
-                  }
-                  onSidebarInboxChange={handleSidebarInboxChange}
-                  onSidebarTeamChange={handleSidebarTeamChange}
-                  onSidebarLabelChange={handleSidebarLabelChange}
-                  onSidebarCustomFilterSelect={handleSidebarCustomFilterSelect}
-                />
+                <MemoChatNotificationSidebar {...folderSidebarProps} isCollapsed />
               </div>
               <div className="min-h-0 min-w-0 w-20 flex-1">
-                <ChatConversationList
-                  tenantId={tenantId}
-                  conversations={displayConversations}
-                  users={users}
-                  selectedConversation={selectedConversation}
-                  isCollapsed
-                  isLoading={isConversationListLoading}
-                  hideTabs={shouldHideConversationTabs}
-                  teamId={sidebarTeamId}
-                  listScrollResetKey={conversationListNavigationKey}
-                  isLoadingMore={isFilterFetchingNextPage}
-                  hasMore={Boolean(hasNextFilterPage)}
-                  conversationsMeta={chatwootConversationsMeta}
-                  assigneeType={conversationAssigneeType}
-                  onAssigneeTypeChange={setConversationAssigneeType}
-                  onLoadMore={handleLoadMoreConversations}
-                  onSelectConversation={(id: string) => {
-                    setQuery({ conversation_id: id }, "replaceIn");
-                    setIsSidebarOpen(false);
-                  }}
-                  onConversationDeleted={(id: string) => {
-                    if (selectedConversationFromQuery === id) {
-                      setQuery({ conversation_id: undefined }, "replaceIn");
-                    }
-                  }}
-                />
+                {conversationListElement(true)}
               </div>
+            </div>
+          ) : isFolderPanelOnly ? (
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <MemoChatNotificationSidebar
+                {...folderSidebarProps}
+                isCollapsed={false}
+              />
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 overflow-hidden">
               <div
                 className={cn(
-                  "shrink-0 transition-[width] duration-500 ease-in-out",
-                  isNotificationSidebarCollapsed
-                    ? "w-16"
-                    : isConversationListCollapsed
-                      ? "w-[calc(100%-5rem)]"
-                      : isSidebarFullyExpanded
-                        ? "w-[38%]"
-                        : "w-[35%]",
+                  "shrink-0 transition-[width] duration-300 ease-in-out",
+                  folderColumnClass,
                 )}
               >
-                <ChatNotificationSidebar
-                  tenantId={tenantId}
+                <MemoChatNotificationSidebar
+                  {...folderSidebarProps}
                   isCollapsed={isNotificationSidebarCollapsed}
-                  sidebarConversationAssignee={sidebarConversationAssignee}
-                  sidebarInboxId={sidebarInboxId}
-                  sidebarTeamId={sidebarTeamId}
-                  sidebarLabel={sidebarLabel}
-                  sidebarCustomFilterId={sidebarCustomFilterId}
-                  isSwitchingMenu={
-                    isConversationListFetching && !isConversationListLoading
-                  }
-                  onSidebarConversationAssigneeChange={
-                    handleSidebarConversationAssigneeChange
-                  }
-                  onSidebarInboxChange={handleSidebarInboxChange}
-                  onSidebarTeamChange={handleSidebarTeamChange}
-                  onSidebarLabelChange={handleSidebarLabelChange}
-                  onSidebarCustomFilterSelect={handleSidebarCustomFilterSelect}
                 />
               </div>
               <div
                 className={cn(
-                  "min-w-0 transition-[width] duration-500 ease-in-out",
-                  isConversationListCollapsed
-                    ? "w-20"
-                    : isNotificationSidebarCollapsed
-                      ? "w-[calc(100%-4rem)]"
-                      : "min-w-0 flex-1",
+                  "min-w-0 transition-[width] duration-300 ease-in-out",
+                  listColumnClass,
                 )}
               >
-                <ChatConversationList
-                  tenantId={tenantId}
-                  conversations={displayConversations}
-                  users={users}
-                  selectedConversation={selectedConversation}
-                  isCollapsed={isConversationListCollapsed}
-                  isLoading={isConversationListLoading}
-                  hideTabs={shouldHideConversationTabs}
-                  teamId={sidebarTeamId}
-                  listScrollResetKey={conversationListNavigationKey}
-                  isLoadingMore={isFilterFetchingNextPage}
-                  hasMore={Boolean(hasNextFilterPage)}
-                  conversationsMeta={chatwootConversationsMeta}
-                  assigneeType={conversationAssigneeType}
-                  onAssigneeTypeChange={setConversationAssigneeType}
-                  onLoadMore={handleLoadMoreConversations}
-                  onSelectConversation={(id: string) => {
-                    setQuery({ conversation_id: id }, "replaceIn");
-                    setIsSidebarOpen(false);
-                  }}
-                  onConversationDeleted={(id: string) => {
-                    if (selectedConversationFromQuery === id) {
-                      setQuery({ conversation_id: undefined }, "replaceIn");
-                    }
-                  }}
-                />
+                {conversationListElement(isConversationListCollapsed && !isNarrow)}
               </div>
             </div>
           )}
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden">
-          <div className={cn(CHAT_SPLIT_HEADER_CLASS, "gap-2 px-4")}>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsSidebarOpen(true)}
-              className="cursor-pointer lg:hidden mr-2"
-            >
-              <Menu className="size-4" />
-            </Button>
+        <div
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden",
+            narrowView === "list" && "hidden",
+          )}
+        >
+          <div
+            className={cn(
+              CHAT_SPLIT_HEADER_CLASS,
+              isNarrow ? "gap-1 px-2" : "gap-2 px-4",
+            )}
+          >
+            {isNarrow && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={handleBackToList}
+                className="size-10 shrink-0 cursor-pointer"
+                aria-label="Quay lại danh sách trò chuyện"
+              >
+                <ArrowLeft className="size-5" />
+              </Button>
+            )}
 
-            <div className="flex-1">
+            <div className="@container/chat-header min-w-0 flex-1">
               <ChatHeader
                 conversation={currentConversation || null}
                 users={users}
                 onToggleMute={handleToggleMute}
+                onToggleCustomerPanel={
+                  canShowCustomerPanel ? handleToggleCustomerPanel : undefined
+                }
+                isCustomerPanelOpen={isCustomerPanelOpen}
               />
             </div>
           </div>
 
           <div className="flex-1 flex flex-col min-h-0">
-            {selectedConversation ? (
+            {selectedConversation && queueGate ? (
+              <ClaimGate
+                conversation={currentConversation}
+                item={queueGate}
+                onLost={handleBackToList}
+              />
+            ) : selectedConversation ? (
               <>
                 <MessageList
                   messages={currentMessages}
                   users={users}
                   tenantId={tenantId}
                   conversationId={selectedConversation}
+                  focusMessageId={query.message_id ?? null}
                   onReplyToMessage={setReplyDraft}
                   pendingMessages={pendingMessages}
                 />
 
                 <MessageInput
+                  key={`${tenantId}:${selectedConversation}`}
                   tenantId={tenantId}
                   conversationId={selectedConversation}
                   onSendMessage={handleSendMessage}
                   contactName={currentConversation?.name}
-                  placeholder={`Nhắn tin cho ${currentConversation?.name || ""}...`}
+                  placeholder={
+                    isNarrow
+                      ? "Nhập tin nhắn..."
+                      : `Nhắn tin cho ${currentConversation?.name || ""}...`
+                  }
                   replyDraft={replyDraft}
                   onClearReply={() => setReplyDraft(null)}
                   onBeforeSend={handleBeforeSend}
@@ -1560,6 +1741,9 @@ export function Chat() {
         <ChatCustomerPanel
           conversationId={selectedConversation}
           tenantId={tenantId || undefined}
+          variant={isWide ? "docked" : "sheet"}
+          open={isCustomerPanelOpen}
+          onOpenChange={setIsCustomerSheetOpen}
         />
 
         <NavigationRailFilter

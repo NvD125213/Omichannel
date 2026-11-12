@@ -57,6 +57,13 @@
     error: "",
     cableConnected: false,
     showEmojiPanel: false,
+    /** Tin chưa đọc khi khung chat đang đóng */
+    unread: 0,
+    unreadPreview: "",
+    /** Trạng thái trực của kênh: { working_hours_enabled, online, out_of_office_message, reply_time } */
+    availability: null,
+    /** Tệp đã chọn, chờ gửi */
+    pendingFiles: [],
     /** Chỉ hiện typing khi biết inbox/conversation có bot trả lời. */
     botReplyEnabled: false,
     /** [{ id, label }] — ưu tiên từ GET personas */
@@ -1316,21 +1323,48 @@
     return Boolean(left) && left === right;
   }
 
+  function normalizeAttachments(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .map(function (item) {
+        if (!item || typeof item !== "object") return null;
+        var url = String(item.data_url || item.file_url || item.url || "");
+        if (!/^https?:\/\//i.test(url)) return null;
+        var kind = String(item.file_type || "") === "image" ? "image" : "file";
+        var name = "";
+        try {
+          name = decodeURIComponent(url.split("?")[0].split("/").pop() || "");
+        } catch (error) {
+          name = "";
+        }
+        return {
+          kind: kind,
+          url: url,
+          thumb: /^https?:\/\//i.test(String(item.thumb_url || ""))
+            ? String(item.thumb_url)
+            : url,
+          name: name || "Tệp đính kèm",
+          size: item.file_size,
+        };
+      })
+      .filter(Boolean);
+  }
+
   function normalizeMessage(raw) {
     if (!raw || typeof raw !== "object") return null;
     var id = raw.id;
     var content = typeof raw.content === "string" ? raw.content.trim() : "";
-    if (!content && !(raw.attachments && raw.attachments.length)) return null;
+    var attachments = normalizeAttachments(raw.attachments);
+    if (!content && !attachments.length) return null;
 
     var messageType = Number(raw.message_type);
     // 0 = visitor/incoming, 1 = agent/outgoing, 2 = activity
     if (messageType === 2) return null;
-    // Bỏ greeting inbox gắn cứng — template persona đã chào + hỏi đầu
-    // if (messageType !== 0 && isHardcodedInboxGreeting(content)) return null;
 
     return {
       id: id,
-      content: content || "[Tệp đính kèm]",
+      content: content,
+      attachments: attachments,
       fromVisitor: messageType === 0,
       createdAt: raw.created_at
         ? new Date(
@@ -1492,12 +1526,15 @@
     state.messages.forEach(function (item) {
       map[String(item.id)] = item;
     });
+    var arrived = [];
     (list || []).forEach(function (item) {
       if (isBotSender(item)) applyBotReplyFromPayload(item);
       var normalized = normalizeMessage(item);
       if (!normalized) return;
+      if (!map[String(normalized.id)]) arrived.push(normalized);
       map[String(normalized.id)] = normalized;
     });
+    if (arrived.length) noteIncoming(arrived);
 
     // Khi đã có tin visitor thật từ server → bỏ bản optimistic local trùng nội dung
     var realVisitorContent = {};
@@ -2062,202 +2099,1328 @@
       });
   }
 
+  /* ===== Giao diện tùy chỉnh: lấy từ OmniHub theo kênh, lưu cache để lần sau hiện đúng ngay ===== */
+  var DEFAULT_WIDGET_THEME = {
+    launcher: {
+      shape: "circle",
+      size: 56,
+      icon: "logo",
+      icon_url: null,
+      label: "",
+      bg: null,
+      fg: null,
+      position: "right",
+      offset_x: 20,
+      offset_y: 20,
+      shadow: true,
+      pulse: false,
+      show_prompt: true,
+      prompt_text: null,
+      prompt_delay_s: 0,
+    },
+    window: {
+      width: 400,
+      height: 640,
+      radius: 22,
+      header_style: "light",
+      header_bg: null,
+      header_fg: null,
+      title: null,
+      subtitle: null,
+      show_avatar: true,
+      show_close: true,
+      mobile_fullscreen: true,
+      font: "inter",
+      font_scale: 1,
+      appearance: "light",
+    },
+    colors: {
+      primary: null,
+      body_bg: null,
+      agent_bg: null,
+      agent_fg: null,
+      user_bg: null,
+      user_fg: null,
+      input_bg: null,
+      link: null,
+    },
+    texts: { placeholder: null },
+    behavior: {
+      auto_open_delay_s: 0,
+      show_on_paths: [],
+      hide_on_paths: [],
+      show_emoji: true,
+      allow_attachments: true,
+      notify_sound: true,
+      show_unread_preview: true,
+      show_status: true,
+    },
+    custom_css: "",
+  };
+  var FONT_STACKS = {
+    inter: "Inter,'Segoe UI',Roboto,system-ui,sans-serif",
+    system: "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",
+    serif: "Georgia,'Times New Roman',serif",
+    mono: "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace",
+  };
+  var REPLY_TEXT = {
+    in_a_few_minutes: "Thường trả lời trong vài phút",
+    in_a_few_hours: "Thường trả lời trong vài giờ",
+    in_a_day: "Thường trả lời trong một ngày",
+  };
+  var BASE_PRIMARY = THEME.primary;
+  var THEME_CACHE_KEY = "omni_widget_theme_" + config.websiteToken;
+  var PREVIEW_MODE = config.previewMode === true;
+  var WIDGET_STARTED_AT = Date.now();
+  var theme = mergeTheme(PREVIEW_MODE ? null : readCachedTheme());
+  var promptReady = false;
+  var autoOpenTimer = null;
+  var audioCtx = null;
+  var darkQuery = window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+
+  var COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*[0-9.,%\s/]+\))$/;
+
+  function safeColor(value) {
+    return typeof value === "string" && COLOR_RE.test(value.trim())
+      ? value.trim()
+      : null;
+  }
+
+  function clampNumber(value, min, max, fallback) {
+    var n = Number(value);
+    if (!isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function mergeSection(base, extra) {
+    var out = {};
+    Object.keys(base).forEach(function (key) {
+      out[key] =
+        extra && extra[key] !== undefined && extra[key] !== null
+          ? extra[key]
+          : base[key];
+    });
+    return out;
+  }
+
+  function mergeTheme(source) {
+    var src = source && typeof source === "object" ? source : {};
+    var d = DEFAULT_WIDGET_THEME;
+    var merged = {
+      launcher: mergeSection(d.launcher, src.launcher),
+      window: mergeSection(d.window, src.window),
+      colors: mergeSection(d.colors, src.colors),
+      texts: mergeSection(d.texts, src.texts),
+      behavior: mergeSection(d.behavior, src.behavior),
+      custom_css: typeof src.custom_css === "string" ? src.custom_css : "",
+    };
+    merged.launcher.size = clampNumber(merged.launcher.size, 44, 80, 56);
+    merged.launcher.offset_x = clampNumber(
+      merged.launcher.offset_x,
+      0,
+      200,
+      20,
+    );
+    merged.launcher.offset_y = clampNumber(
+      merged.launcher.offset_y,
+      0,
+      200,
+      20,
+    );
+    merged.launcher.prompt_delay_s = clampNumber(
+      merged.launcher.prompt_delay_s,
+      0,
+      60,
+      0,
+    );
+    merged.window.width = clampNumber(merged.window.width, 320, 520, 400);
+    merged.window.height = clampNumber(merged.window.height, 420, 800, 640);
+    merged.window.radius = clampNumber(merged.window.radius, 0, 32, 22);
+    merged.window.font_scale = clampNumber(
+      merged.window.font_scale,
+      0.85,
+      1.3,
+      1,
+    );
+    merged.behavior.auto_open_delay_s = clampNumber(
+      merged.behavior.auto_open_delay_s,
+      0,
+      120,
+      0,
+    );
+    if (!Array.isArray(merged.behavior.show_on_paths))
+      merged.behavior.show_on_paths = [];
+    if (!Array.isArray(merged.behavior.hide_on_paths))
+      merged.behavior.hide_on_paths = [];
+    return merged;
+  }
+
+  function readCachedTheme() {
+    try {
+      var raw = window.localStorage.getItem(THEME_CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeCachedTheme(value) {
+    try {
+      if (value)
+        window.localStorage.setItem(THEME_CACHE_KEY, JSON.stringify(value));
+      else window.localStorage.removeItem(THEME_CACHE_KEY);
+    } catch (error) {
+      /* trình duyệt chặn lưu trữ thì bỏ qua */
+    }
+  }
+
+  function parseHex(color) {
+    var m = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(color || "");
+    if (!m) return null;
+    var h = m[1].length === 3 ? m[1].replace(/(.)/g, "$1$1") : m[1];
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+    ];
+  }
+
+  function toHex(rgb) {
+    return (
+      "#" +
+      rgb
+        .map(function (v) {
+          var n = Math.max(0, Math.min(255, Math.round(v)));
+          return (n < 16 ? "0" : "") + n.toString(16);
+        })
+        .join("")
+    );
+  }
+
+  /** Pha màu với trắng (ratio>0) hoặc đen (ratio<0). Màu không phải hex thì giữ nguyên. */
+  function shade(color, ratio) {
+    var rgb = parseHex(color);
+    if (!rgb) return color;
+    var target = ratio >= 0 ? 255 : 0;
+    var r = Math.abs(ratio);
+    return toHex(
+      rgb.map(function (v) {
+        return v + (target - v) * r;
+      }),
+    );
+  }
+
+  /** Chữ trên nền màu: trắng nếu nền đậm, gần đen nếu nền sáng. */
+  function onColor(color) {
+    var rgb = parseHex(color);
+    if (!rgb) return "#ffffff";
+    return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.62
+      ? "#0f172a"
+      : "#ffffff";
+  }
+
+  function isDarkMode() {
+    var mode = theme.window.appearance;
+    return (
+      mode === "dark" || (mode === "auto" && !!darkQuery && darkQuery.matches)
+    );
+  }
+
+  function palette() {
+    var dark = isDarkMode();
+    var C = theme.colors;
+    var primary = safeColor(C.primary) || BASE_PRIMARY;
+    var base = dark
+      ? {
+          panel: "#111827",
+          body: "#0b1220",
+          surface: "#1b2434",
+          text: "#f1f5f9",
+          muted: "#94a3b8",
+          border: "rgba(148,163,184,.2)",
+          agentBg: "#1b2434",
+          agentFg: "#f1f5f9",
+          agentBorder: "rgba(148,163,184,.16)",
+          input: "#1b2434",
+          link: "#93c5fd",
+          shadow:
+            "0 24px 60px -12px rgba(0,0,0,.65),0 8px 20px -8px rgba(0,0,0,.5)",
+        }
+      : {
+          panel: "#ffffff",
+          body: "#f6f7fb",
+          surface: "#ffffff",
+          text: "#0f172a",
+          muted: "#64748b",
+          border: "rgba(15,23,42,.09)",
+          agentBg: "#ffffff",
+          agentFg: "#0f172a",
+          agentBorder: "rgba(15,23,42,.08)",
+          input: "#ffffff",
+          link: "#2563eb",
+          shadow:
+            "0 24px 60px -12px rgba(15,23,42,.28),0 8px 20px -8px rgba(15,23,42,.16)",
+        };
+    var userBg = safeColor(C.user_bg) || primary;
+    return {
+      dark: dark,
+      primary: primary,
+      onPrimary: onColor(primary),
+      soft: parseHex(primary)
+        ? dark
+          ? shade(primary, -0.62)
+          : shade(primary, 0.9)
+        : dark
+          ? "#1b2434"
+          : "#eef2ff",
+      panel: base.panel,
+      body: safeColor(C.body_bg) || base.body,
+      surface: base.surface,
+      text: base.text,
+      muted: base.muted,
+      border: base.border,
+      agentBg: safeColor(C.agent_bg) || base.agentBg,
+      agentFg: safeColor(C.agent_fg) || base.agentFg,
+      agentBorder: base.agentBorder,
+      userBg: userBg,
+      userFg: safeColor(C.user_fg) || onColor(userBg),
+      input: safeColor(C.input_bg) || base.input,
+      link: safeColor(C.link) || base.link,
+      shadow: base.shadow,
+    };
+  }
+
+  /** Các chỗ trong JS còn dùng THEME.* (chữ nhỏ viết thẳng) trỏ về biến CSS để đổi theo giao diện. */
+  function applyThemeColors() {
+    THEME.primary = "var(--ow-primary)";
+    THEME.primarySoft = "var(--ow-soft)";
+    THEME.primarySurface = "var(--ow-body)";
+    THEME.ink = "var(--ow-text)";
+    THEME.inkBody = "var(--ow-text)";
+    THEME.muted = "var(--ow-muted)";
+    THEME.border = "var(--ow-border)";
+    THEME.borderStrong = "var(--ow-border)";
+  }
+
+  function pathMatches(pattern) {
+    var escaped = String(pattern)
+      .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/\*/g, ".*");
+    try {
+      return new RegExp("^" + escaped + "$").test(window.location.pathname);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function widgetAllowedOnThisPage() {
+    if (PREVIEW_MODE) return true;
+    var b = theme.behavior;
+    if (b.hide_on_paths.some(pathMatches)) return false;
+    return !b.show_on_paths.length || b.show_on_paths.some(pathMatches);
+  }
+
+  function launcherPromptText() {
+    return (
+      theme.launcher.prompt_text ||
+      config.launcherPromptLabel ||
+      "Bạn có cần hỗ trợ gì không?"
+    );
+  }
+
+  /** Biến màu/kích thước + các tùy chọn cấu trúc. Quy tắc thành phần nằm ở baseCss(). */
+  function buildThemeCss() {
+    var L = theme.launcher,
+      W = theme.window,
+      P = palette(),
+      R = "#" + ROOT_ID + " ";
+    var css = [];
+    function scoped(selectors, body) {
+      return (
+        selectors
+          .split(",")
+          .map(function (sel) {
+            return R + sel.trim();
+          })
+          .join(",") +
+        "{" +
+        body +
+        "}"
+      );
+    }
+    var left = L.position === "left";
+    var size = L.size;
+    var hbg = safeColor(W.header_bg),
+      hfg = safeColor(W.header_fg);
+    var headerBg = "var(--ow-panel)",
+      headerFg = "var(--ow-text)",
+      headerSub = "var(--ow-muted)",
+      headerBorder = "var(--ow-border)";
+    if (W.header_style !== "light" || hbg || hfg) {
+      var base = hbg || P.primary;
+      headerFg = hfg || (W.header_style === "light" ? P.text : onColor(base));
+      headerBg =
+        W.header_style === "gradient"
+          ? "linear-gradient(135deg," + base + "," + shade(base, -0.3) + ")"
+          : W.header_style === "solid"
+            ? base
+            : hbg || "var(--ow-panel)";
+      if (W.header_style !== "light") {
+        headerSub = headerFg;
+        headerBorder = "transparent";
+      }
+    }
+    var radius =
+      L.shape === "rounded" ? Math.round(size * 0.3) + "px" : "999px";
+    var launcherBg = safeColor(L.bg) || P.primary;
+    var vars = [
+      "--ow-primary:" + P.primary,
+      "--ow-on-primary:" + P.onPrimary,
+      "--ow-soft:" + P.soft,
+      "--ow-ring:color-mix(in srgb," + P.primary + " 24%,transparent)",
+      "--ow-panel:" + P.panel,
+      "--ow-body:" + P.body,
+      "--ow-surface:" + P.surface,
+      "--ow-text:" + P.text,
+      "--ow-muted:" + P.muted,
+      "--ow-border:" + P.border,
+      "--ow-agent-bg:" + P.agentBg,
+      "--ow-agent-fg:" + P.agentFg,
+      "--ow-agent-border:" + P.agentBorder,
+      "--ow-user-bg:" + P.userBg,
+      "--ow-user-fg:" + P.userFg,
+      "--ow-input:" + P.input,
+      "--ow-link:" + P.link,
+      "--ow-shadow:" + P.shadow,
+      "--ow-font:" + (FONT_STACKS[W.font] || FONT_STACKS.inter),
+      "--ow-radius:" + W.radius + "px",
+      "--ow-header-bg:" + headerBg,
+      "--ow-header-fg:" + headerFg,
+      "--ow-header-sub:" + headerSub,
+      "--ow-header-border:" + headerBorder,
+      "--ow-launcher-size:" + size + "px",
+      "--ow-launcher-radius:" + radius,
+      "--ow-launcher-bg:" + launcherBg,
+      "--ow-launcher-fg:" + (safeColor(L.fg) || onColor(launcherBg)),
+      "--ow-launcher-shadow:" +
+        (L.shadow
+          ? "0 12px 32px -6px color-mix(in srgb," +
+            launcherBg +
+            " 60%,transparent),0 4px 12px rgba(15,23,42,.18)"
+          : "none"),
+      "color-scheme:" + (P.dark ? "dark" : "light"),
+    ];
+    css.push(
+      "#" +
+        ROOT_ID +
+        "{" +
+        vars.join(";") +
+        ";" +
+        (left
+          ? "left:" + L.offset_x + "px;right:auto"
+          : "right:" + L.offset_x + "px;left:auto") +
+        ";bottom:" +
+        L.offset_y +
+        "px}",
+    );
+    if (left) {
+      css.push(scoped(".omni-fsel-stack", "align-items:flex-start"));
+      css.push(
+        scoped(
+          ".omni-fsel-dock",
+          "flex-direction:row-reverse;justify-content:flex-end",
+        ),
+      );
+      css.push(scoped(".omni-fsel-panel", "transform-origin:bottom left"));
+    }
+    var scale = W.font_scale;
+    css.push(
+      scoped(
+        ".omni-fsel-panel",
+        "width:" +
+          W.width / scale +
+          "px;height:min(" +
+          W.height / scale +
+          "px,calc((100dvh - " +
+          (L.offset_y + size + 28) +
+          "px)/" +
+          scale +
+          "))" +
+          (scale !== 1 ? ";zoom:" + scale : ""),
+      ),
+    );
+    if (!W.show_avatar) css.push(scoped(".omni-fsel-avatar", "display:none"));
+    if (!W.show_close) css.push(scoped(".omni-fsel-close", "display:none"));
+    if (!theme.behavior.show_emoji) {
+      css.push(
+        scoped(
+          ".omni-fsel-emoji-btn,.omni-fsel-emoji-panel",
+          "display:none!important",
+        ),
+      );
+      css.push(scoped(".omni-fsel-input", "padding-right:44px"));
+      css.push(scoped(".omni-fsel-attach-btn", "right:8px"));
+    }
+    if (L.shape === "pill") {
+      css.push(
+        scoped(
+          ".omni-fsel-launcher",
+          "width:auto;padding:0 " + Math.round(size * 0.4) + "px;gap:10px",
+        ),
+      );
+    }
+    if (L.pulse) {
+      css.push(
+        "@keyframes omniDefaultPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb," +
+          launcherBg +
+          " 50%,transparent)}70%{box-shadow:0 0 0 16px color-mix(in srgb," +
+          launcherBg +
+          " 0%,transparent)}100%{box-shadow:0 0 0 0 color-mix(in srgb," +
+          launcherBg +
+          " 0%,transparent)}}",
+      );
+      css.push(
+        scoped(
+          ".omni-fsel-launcher:not(.is-open)",
+          "animation:omniDefaultPulse 2.2s ease-out infinite",
+        ),
+      );
+    }
+    if (W.mobile_fullscreen) {
+      css.push(
+        "@media (max-width:480px){" +
+          scoped(
+            ".omni-fsel-panel.is-open",
+            "position:fixed;left:0;top:0;right:0;bottom:0;width:100vw;max-width:none;height:100dvh;border-radius:0;zoom:1",
+          ) +
+          scoped(".omni-fsel-launcher.is-open", "display:none") +
+          scoped(".omni-fsel-close", "display:flex!important") +
+          "}",
+      );
+    }
+    if (theme.custom_css) css.push(theme.custom_css);
+    return css.join("\n");
+  }
+
+  function injectThemeStyles() {
+    var old = document.getElementById("omni-default-theme");
+    if (old) old.remove();
+    var style = document.createElement("style");
+    style.id = "omni-default-theme";
+    style.textContent = buildThemeCss();
+    document.head.appendChild(style);
+  }
+
+  /** Trạng thái trực của kênh (từ OmniHub): dòng chữ dưới tên và chấm màu ở avatar. */
+  function statusInfo() {
+    var a = state.availability;
+    if (!theme.behavior.show_status || !a) return null;
+    if (a.working_hours_enabled && a.online === false)
+      return { cls: "is-away", text: "Ngoài giờ làm việc" };
+    return {
+      cls: "is-online",
+      text: REPLY_TEXT[a.reply_time] || "Đang hoạt động",
+    };
+  }
+
+  function awayMessage() {
+    var a = state.availability;
+    if (
+      !theme.behavior.show_status ||
+      !a ||
+      !a.working_hours_enabled ||
+      a.online !== false
+    )
+      return "";
+    return (
+      a.out_of_office_message ||
+      "Hiện đang ngoài giờ làm việc. Hãy để lại tin nhắn, chúng tôi sẽ phản hồi sớm nhất."
+    );
+  }
+
+  function updateStaticTexts() {
+    var root = document.getElementById(ROOT_ID);
+    if (!root) return;
+    var name = theme.window.title || config.assistantName || "Hỗ trợ";
+    var wrap = root.querySelector(".omni-fsel-logo-wrap");
+    if (wrap) {
+      var logoImg = wrap.querySelector("img");
+      if (config.logoUrl) {
+        if (!logoImg) {
+          wrap.innerHTML = '<img class="omni-fsel-logo" alt="" />';
+          logoImg = wrap.querySelector("img");
+        }
+        if (logoImg.getAttribute("src") !== config.logoUrl)
+          logoImg.setAttribute("src", config.logoUrl);
+      } else if (logoImg || !wrap.querySelector(".omni-fsel-initial")) {
+        wrap.innerHTML = '<span class="omni-fsel-initial"></span>';
+      }
+    }
+    var title = root.querySelector(".omni-fsel-title");
+    var subtitle = root.querySelector(".omni-fsel-subtitle");
+    var dot = root.querySelector(".omni-fsel-status-dot");
+    var initial = root.querySelector(".omni-fsel-initial");
+    var status = statusInfo();
+    if (title) title.textContent = name;
+    if (subtitle)
+      subtitle.textContent =
+        theme.window.subtitle || (status ? status.text : "");
+    if (dot)
+      dot.className = "omni-fsel-status-dot" + (status ? " " + status.cls : "");
+    if (initial)
+      initial.textContent = String(name).trim().charAt(0).toUpperCase();
+    var away = root.querySelector(".omni-fsel-away");
+    if (away) {
+      var message = awayMessage();
+      away.textContent = message;
+      away.classList.toggle("is-visible", !!message);
+    }
+  }
+
+  function evaluateVisibility() {
+    var root = document.getElementById(ROOT_ID);
+    if (root) root.style.display = widgetAllowedOnThisPage() ? "" : "none";
+  }
+
+  function schedulePromptAndAutoOpen() {
+    promptReady = theme.launcher.prompt_delay_s === 0;
+    if (!promptReady) {
+      window.setTimeout(function () {
+        promptReady = true;
+        render();
+      }, theme.launcher.prompt_delay_s * 1000);
+    }
+    var delay = theme.behavior.auto_open_delay_s;
+    if (PREVIEW_MODE || !delay || window.innerWidth <= 480) return;
+    var flag = "omni_default_autoopen_" + config.websiteToken;
+    try {
+      if (window.sessionStorage.getItem(flag)) return;
+    } catch (error) {
+      /* bỏ qua */
+    }
+    if (autoOpenTimer) window.clearTimeout(autoOpenTimer);
+    autoOpenTimer = window.setTimeout(function () {
+      if (state.open || !widgetAllowedOnThisPage()) return;
+      try {
+        window.sessionStorage.setItem(flag, "1");
+      } catch (error) {
+        /* bỏ qua */
+      }
+      setOpen(true);
+    }, delay * 1000);
+  }
+
+  function applyTheme(next) {
+    theme = mergeTheme(next);
+    applyThemeColors();
+    // Khi kéo thanh trượt, chỉ dựng lại lớp giao diện (nhẹ), không dựng lại toàn bộ CSS gốc
+    if (document.getElementById("omni-default-style")) injectThemeStyles();
+    else injectStyles();
+    updateStaticTexts();
+    evaluateVisibility();
+    render();
+  }
+
+  function fetchTheme() {
+    var url = personaApiUrl(
+      "/public/live-chat/" + encodeURIComponent(config.websiteToken) + "/theme",
+    );
+    if (!url || PREVIEW_MODE) return Promise.resolve();
+    return fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    })
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (body) {
+        if (!body || !body.data) return;
+        if (body.data.availability !== undefined)
+          state.availability = body.data.availability;
+        var fresh = body.data.theme;
+        if (fresh === undefined) return;
+        writeCachedTheme(fresh);
+        applyTheme(fresh);
+        schedulePromptAndAutoOpen();
+      })
+      .catch(function () {
+        /* lỗi mạng: giữ giao diện đang có */
+      });
+  }
+
+  /** Trong iframe srcdoc, location.origin là "null" còn window.origin mới là origin kế thừa từ trang cha. */
+  function ownOrigin() {
+    var o = window.origin;
+    return o && o !== "null" ? o : window.location.origin;
+  }
+
+  /** Cấu hình runtime của kênh (tên, ảnh, lời chào, màu) đổi khi người dùng sửa form: cập nhật tại chỗ, không tải lại khung. */
+  function applyRuntimeConfig(next) {
+    var c = next && typeof next === "object" ? next : {};
+    if (typeof c.assistantName === "string")
+      config.assistantName = c.assistantName;
+    if (c.logoUrl !== undefined) config.logoUrl = c.logoUrl || "";
+    if (typeof c.welcomeTagline === "string") {
+      prePersonaIntro = c.welcomeTagline.trim();
+      state.showGreeting =
+        Boolean(prePersonaIntro) && state.messages.length === 0;
+    }
+    if (typeof c.greetingMessage === "string")
+      inboxGreeting = c.greetingMessage.trim();
+    var color = safeColor(c.primaryColor);
+    if (color) {
+      BASE_PRIMARY = color;
+      config.primaryColor = color;
+    }
+    applyTheme(theme);
+  }
+
+  if (PREVIEW_MODE) {
+    window.addEventListener("message", function (event) {
+      var data = event.data;
+      if (
+        !data ||
+        (data.type !== "omni-widget-theme" &&
+          data.type !== "omni-widget-config")
+      )
+        return;
+      // Chỉ nhận từ trang cha (trình chỉnh sửa) cùng origin
+      var embedded = window.parent && window.parent !== window;
+      if (embedded && event.source !== window.parent) return;
+      var own = ownOrigin();
+      if (own !== "null" && event.origin !== own) return;
+      if (data.type === "omni-widget-config") {
+        applyRuntimeConfig(data.config);
+        return;
+      }
+      if (data.availability !== undefined)
+        state.availability = data.availability;
+      applyTheme(data.theme);
+      if (typeof data.open === "boolean") setOpen(data.open);
+    });
+  }
+
+  if (darkQuery && darkQuery.addEventListener) {
+    darkQuery.addEventListener("change", function () {
+      if (
+        theme.window.appearance === "auto" &&
+        document.getElementById(ROOT_ID)
+      )
+        applyTheme(theme);
+    });
+  }
+
+  /* ===== Thông báo tin mới khi khung chat đang đóng ===== */
+  function plainPreview(text) {
+    return String(text || "")
+      .replace(/[*_`#>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 90);
+  }
+
+  function playNotifySound() {
+    if (PREVIEW_MODE || !theme.behavior.notify_sound) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, t);
+      osc.frequency.exponentialRampToValueAtTime(1320, t + 0.12);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    } catch (error) {
+      /* trình duyệt chặn âm thanh khi chưa tương tác thì bỏ qua */
+    }
+  }
+
+  function noteIncoming(newMessages) {
+    var fresh = newMessages.filter(function (m) {
+      return (
+        !m.fromVisitor &&
+        m.createdAt &&
+        m.createdAt.getTime() >= WIDGET_STARTED_AT - 10000
+      );
+    });
+    if (!fresh.length || state.open) return;
+    state.unread += fresh.length;
+    state.unreadPreview =
+      plainPreview(fresh[fresh.length - 1].content) || "Bạn có tin nhắn mới";
+    playNotifySound();
+  }
+
+  /* ===== Đính kèm tệp ===== */
+  var MAX_FILE_BYTES = 10 * 1024 * 1024;
+  var MAX_PENDING_FILES = 5;
+  var ALLOWED_FILE =
+    /\.(jpe?g|png|gif|webp|heic|pdf|docx?|xlsx?|pptx?|txt|csv|zip|rar|7z|mp3|m4a|wav|mp4|mov)$/i;
+
+  function humanSize(bytes) {
+    var n = Number(bytes) || 0;
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n >= 1024) return Math.round(n / 1024) + " KB";
+    return n + " B";
+  }
+
+  function addPendingFiles(fileList) {
+    var rejected = "";
+    Array.prototype.slice.call(fileList || []).forEach(function (file) {
+      if (state.pendingFiles.length >= MAX_PENDING_FILES) {
+        rejected = "Tối đa " + MAX_PENDING_FILES + " tệp mỗi lần gửi.";
+      } else if (!ALLOWED_FILE.test(file.name || "")) {
+        rejected = 'Định dạng tệp "' + file.name + '" chưa được hỗ trợ.';
+      } else if (file.size > MAX_FILE_BYTES) {
+        rejected = 'Tệp "' + file.name + '" vượt quá 10 MB.';
+      } else {
+        state.pendingFiles.push(file);
+      }
+    });
+    state.error = rejected;
+    render();
+  }
+
+  function renderPendingFiles() {
+    var root = document.getElementById(ROOT_ID);
+    var box = root && root.querySelector(".omni-fsel-pending");
+    if (!box) return;
+    box.innerHTML = "";
+    box.classList.toggle("has-items", state.pendingFiles.length > 0);
+    state.pendingFiles.forEach(function (file, index) {
+      var chip = document.createElement("span");
+      chip.className = "omni-fsel-chip";
+      var label = document.createElement("span");
+      label.className = "omni-fsel-chip-name";
+      label.textContent = file.name + " · " + humanSize(file.size);
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "omni-fsel-chip-x";
+      remove.setAttribute("aria-label", "Bỏ tệp " + file.name);
+      remove.innerHTML = ICONS.close;
+      remove.addEventListener("click", function () {
+        state.pendingFiles.splice(index, 1);
+        render();
+      });
+      chip.appendChild(label);
+      chip.appendChild(remove);
+      box.appendChild(chip);
+    });
+  }
+
+  function requestForm(path, form) {
+    var headers = { Accept: "application/json" };
+    if (state.authToken) headers["X-Auth-Token"] = state.authToken;
+    return fetch(apiUrl(path), {
+      method: "POST",
+      headers: headers,
+      credentials: "omit",
+      body: form,
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (error) {
+          data = null;
+        }
+        if (!response.ok) {
+          var err = new Error(
+            (data && (data.error || data.message)) ||
+              "Không gửi được tệp (" + response.status + ")",
+          );
+          err.status = response.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  function uploadAttachment(file, caption) {
+    var form = new FormData();
+    form.append("message[content]", caption || "");
+    form.append("message[attachments][]", file, file.name);
+    form.append("message[timestamp]", new Date().toString());
+    form.append("message[referer_url]", window.location.href);
+    return requestForm("/api/v1/widget/messages", form).then(function (data) {
+      applySessionMeta(data);
+      if (data) mergeMessages([data]);
+    });
+  }
+
+  function sendMessageWithFiles(text, files) {
+    if (state.sending) return Promise.resolve();
+    if (!state.chatReady) {
+      state.error = "Vui lòng chọn đối tượng trước khi nhắn tin.";
+      render();
+      return Promise.resolve();
+    }
+    var caption = String(text || "").trim();
+    var captionUsed = false;
+    state.sending = true;
+    state.showQuickReplies = false;
+    state.showGreeting = false;
+    state.error = "";
+    render();
+
+    return ensureSession()
+      .then(function () {
+        if (state.hasConversation) return null;
+        captionUsed = true;
+        return createConversation(caption || "Tệp đính kèm: " + files[0].name);
+      })
+      .then(function () {
+        var chain = Promise.resolve();
+        files.forEach(function (file, index) {
+          chain = chain.then(function () {
+            return uploadAttachment(
+              file,
+              index === 0 && !captionUsed ? caption : "",
+            );
+          });
+        });
+        return chain;
+      })
+      .then(function () {
+        state.pendingFiles = [];
+        startAwaitingReply();
+        connectCable();
+        return fetchMessages();
+      })
+      .catch(function (error) {
+        stopAwaitingReply();
+        state.error =
+          (error && error.message) || "Không gửi được tệp. Hãy thử lại.";
+      })
+      .then(function () {
+        state.sending = false;
+        render();
+        focusInput();
+      });
+  }
+
+  /** Quy tắc thành phần. Mọi màu/kích thước lấy từ biến --ow-* do buildThemeCss() đặt. */
+  function baseCss() {
+    var R = "#" + ROOT_ID + " ";
+    var rules = [
+      [
+        "",
+        "position:fixed;right:20px;bottom:20px;z-index:2147483000;font-family:var(--ow-font);font-size:14px;line-height:1.5;color:var(--ow-text);pointer-events:none;-webkit-font-smoothing:antialiased;text-size-adjust:100%",
+      ],
+      ["*,*::before,*::after", "box-sizing:border-box"],
+      ["button,textarea,input", "font-family:inherit"],
+      ["button", "-webkit-tap-highlight-color:transparent"],
+      [
+        ":focus-visible",
+        "outline:2px solid var(--ow-primary);outline-offset:2px",
+      ],
+      [
+        ".omni-fsel-dock",
+        "pointer-events:auto;display:flex;align-items:flex-end;justify-content:flex-end;gap:12px",
+      ],
+      [
+        ".omni-fsel-stack",
+        "display:flex;flex-direction:column;align-items:flex-end;gap:14px",
+      ],
+
+      /* Khung chat */
+      [
+        ".omni-fsel-panel",
+        "width:400px;max-width:calc(100vw - 24px);height:min(40rem,calc(100dvh - 100px));display:flex;flex-direction:column;border:1px solid var(--ow-border);border-radius:var(--ow-radius);background:var(--ow-panel);box-shadow:var(--ow-shadow);overflow:hidden;opacity:0;pointer-events:none;transform:translateY(14px) scale(.96);transform-origin:bottom right;transition:opacity .2s ease,transform .3s cubic-bezier(.2,.8,.2,1)",
+      ],
+      [
+        ".omni-fsel-panel.is-open",
+        "opacity:1;pointer-events:auto;transform:none",
+      ],
+
+      /* Đầu khung */
+      [
+        ".omni-fsel-header",
+        "display:flex;align-items:center;gap:8px;padding:14px 12px 14px 16px;background:var(--ow-header-bg);color:var(--ow-header-fg);border-bottom:1px solid var(--ow-header-border);flex-shrink:0",
+      ],
+      [
+        ".omni-fsel-title-wrap",
+        "display:flex;align-items:center;gap:12px;min-width:0;flex:1",
+      ],
+      [".omni-fsel-avatar", "position:relative;flex-shrink:0"],
+      [
+        ".omni-fsel-logo-wrap",
+        "width:42px;height:42px;border-radius:50%;background:var(--ow-soft);color:var(--ow-primary);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 2px var(--ow-panel),0 0 0 3px var(--ow-border)",
+      ],
+      [
+        ".omni-fsel-logo",
+        "width:100%;height:100%;object-fit:cover;display:block",
+      ],
+      [
+        ".omni-fsel-status-dot",
+        "position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--ow-panel);display:none",
+      ],
+      [".omni-fsel-status-dot.is-online", "display:block;background:#22c55e"],
+      [".omni-fsel-status-dot.is-away", "display:block;background:#94a3b8"],
+      [".omni-fsel-title-text", "min-width:0"],
+      [
+        ".omni-fsel-title",
+        "font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ow-header-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis",
+      ],
+      [
+        ".omni-fsel-subtitle",
+        "font-size:12px;font-weight:500;color:var(--ow-header-sub);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px",
+      ],
+      [".omni-fsel-subtitle:empty", "display:none"],
+      [
+        ".omni-fsel-close",
+        "border:0;background:transparent;color:var(--ow-header-fg);opacity:.75;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;transition:background .15s,opacity .15s",
+      ],
+      [".omni-fsel-close:hover", "background:rgba(127,127,127,.16);opacity:1"],
+
+      /* Thân */
+      [
+        ".omni-fsel-body",
+        "flex:1;display:flex;flex-direction:column;background:var(--ow-body);padding:14px 14px 6px;min-height:0;overflow:hidden",
+      ],
+      [
+        ".omni-fsel-away",
+        "display:none;flex-shrink:0;align-items:flex-start;background:var(--ow-soft);color:var(--ow-text);border-radius:14px;padding:10px 13px;font-size:12.5px;line-height:1.45;margin-bottom:12px",
+      ],
+      [".omni-fsel-away.is-visible", "display:flex"],
+      [
+        ".omni-fsel-message-block",
+        "max-width:88%;width:fit-content;flex-shrink:0;margin-bottom:6px",
+      ],
+      [".omni-fsel-message-block.is-hidden", "display:none"],
+      [
+        ".omni-fsel-meta",
+        "display:flex;align-items:baseline;gap:8px;font-size:11.5px;line-height:1.2;padding:0 6px;margin-bottom:5px;width:fit-content;max-width:100%;color:var(--ow-muted)",
+      ],
+      [
+        ".omni-fsel-meta strong,.omni-fsel-meta span",
+        "color:var(--ow-muted);font-weight:500;white-space:nowrap",
+      ],
+      [
+        ".omni-fsel-bubble",
+        "border:1px solid var(--ow-agent-border);background:var(--ow-agent-bg);color:var(--ow-agent-fg);border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;line-height:1.5;width:fit-content;max-width:100%;box-shadow:0 1px 2px rgba(15,23,42,.04)",
+      ],
+      [
+        ".omni-fsel-message-area",
+        "flex:1;min-height:0;margin-top:6px;display:flex;flex-direction:column;overflow:hidden",
+      ],
+
+      /* Lựa chọn nhanh */
+      [
+        ".omni-fsel-actions",
+        "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;flex-shrink:0",
+      ],
+      [
+        ".omni-fsel-action",
+        "border:1px solid var(--ow-border);background:var(--ow-surface);border-radius:14px;padding:12px 14px;text-align:center;font-size:14px;font-weight:600;color:var(--ow-text);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.05);transition:border-color .15s,background .15s,transform .15s,box-shadow .15s",
+      ],
+      [
+        ".omni-fsel-action:hover",
+        "border-color:var(--ow-primary);background:var(--ow-soft);transform:translateY(-1px);box-shadow:0 6px 16px -6px color-mix(in srgb,var(--ow-primary) 40%,transparent)",
+      ],
+      [
+        ".omni-fsel-action:disabled",
+        "opacity:.55;cursor:not-allowed;transform:none",
+      ],
+
+      /* Biểu mẫu liên hệ */
+      [".omni-fsel-contact", "flex-shrink:0;margin-bottom:8px"],
+      [
+        ".omni-fsel-contact-form",
+        "display:flex;flex-direction:column;gap:12px;border:1px solid var(--ow-border);background:var(--ow-surface);border-radius:16px;padding:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)",
+      ],
+      [
+        ".omni-fsel-contact-message",
+        "font-size:13.5px;line-height:1.5;color:var(--ow-text)",
+      ],
+      [
+        ".omni-fsel-contact-field",
+        "display:flex;flex-direction:column;gap:5px",
+      ],
+      [
+        ".omni-fsel-contact-label",
+        "font-size:12px;font-weight:600;color:var(--ow-text)",
+      ],
+      [
+        ".omni-fsel-contact-label em",
+        "font-style:normal;color:#dc2626;margin-left:2px",
+      ],
+      [
+        ".omni-fsel-contact-input",
+        "border:1px solid var(--ow-border);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ow-text);outline:none;background:var(--ow-input);transition:border-color .15s,box-shadow .15s",
+      ],
+      [
+        ".omni-fsel-contact-input:focus",
+        "border-color:var(--ow-primary);box-shadow:0 0 0 4px var(--ow-ring)",
+      ],
+      [
+        ".omni-fsel-contact-submit",
+        "border:0;border-radius:12px;padding:11px 14px;font-size:14px;font-weight:650;color:var(--ow-on-primary);background:var(--ow-primary);cursor:pointer;transition:filter .15s,transform .15s",
+      ],
+      [".omni-fsel-contact-submit:hover", "filter:brightness(1.06)"],
+      [".omni-fsel-contact-submit:disabled", "opacity:.55;cursor:not-allowed"],
+
+      /* Tin nhắn */
+      [
+        ".omni-fsel-messages",
+        "flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:2px 2px 10px;scrollbar-width:thin;scrollbar-color:var(--ow-border) transparent;overscroll-behavior:contain",
+      ],
+      [".omni-fsel-messages::-webkit-scrollbar", "width:6px"],
+      [
+        ".omni-fsel-messages::-webkit-scrollbar-thumb",
+        "background:var(--ow-border);border-radius:6px",
+      ],
+      [
+        ".omni-fsel-day",
+        "align-self:center;font-size:11px;font-weight:500;color:var(--ow-muted);background:var(--ow-surface);border:1px solid var(--ow-border);border-radius:999px;padding:3px 11px;margin:12px 0 6px",
+      ],
+      [
+        ".omni-fsel-msg-row",
+        "display:flex;flex-direction:column;gap:3px;max-width:86%;width:fit-content",
+      ],
+      [".omni-fsel-msg-row.is-first", "margin-top:10px"],
+      [
+        ".omni-fsel-msg-row.is-agent",
+        "align-self:flex-start;align-items:flex-start",
+      ],
+      [
+        ".omni-fsel-msg-row.is-user",
+        "align-self:flex-end;align-items:flex-end",
+      ],
+      [
+        ".omni-fsel-msg-meta",
+        "display:flex;align-items:baseline;gap:8px;font-size:11.5px;line-height:1.2;padding:0 6px;color:var(--ow-muted);font-weight:500;max-width:100%;width:fit-content",
+      ],
+      [
+        ".omni-fsel-msg-name,.omni-fsel-msg-time",
+        "color:var(--ow-muted);font-weight:500;white-space:nowrap",
+      ],
+      [
+        ".omni-fsel-msg",
+        "padding:10px 14px;font-size:14.5px;line-height:1.5;word-break:break-word;width:fit-content;max-width:100%;box-sizing:border-box;animation:omniFselIn .22s ease both",
+      ],
+      [
+        ".omni-fsel-msg.is-agent",
+        "border:1px solid var(--ow-agent-border);background:var(--ow-agent-bg);color:var(--ow-agent-fg);border-radius:18px 18px 18px 6px;box-shadow:0 1px 2px rgba(15,23,42,.04)",
+      ],
+      [
+        ".omni-fsel-msg.is-user",
+        "border:0;background:var(--ow-user-bg);color:var(--ow-user-fg);border-radius:18px 18px 6px 18px",
+      ],
+      [".omni-fsel-msg strong,.omni-fsel-bubble strong", "font-weight:700"],
+      [".omni-fsel-msg em,.omni-fsel-bubble em", "font-style:italic"],
+      [
+        ".omni-fsel-msg-link",
+        "color:var(--ow-link);text-decoration:underline;text-underline-offset:2px;word-break:break-all;cursor:pointer",
+      ],
+      [".omni-fsel-msg.is-user .omni-fsel-msg-link", "color:inherit"],
+      [
+        ".omni-fsel-att",
+        "display:flex;flex-direction:column;gap:6px;margin-top:2px",
+      ],
+      [".omni-fsel-msg-text + .omni-fsel-att", "margin-top:8px"],
+      [
+        ".omni-fsel-att-img",
+        "display:block;max-width:100%;max-height:220px;border-radius:12px;object-fit:cover;cursor:zoom-in",
+      ],
+      [
+        ".omni-fsel-att-file",
+        "display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;font-size:13px;min-width:0",
+      ],
+      [
+        ".omni-fsel-att-file span",
+        "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
+      ],
+      [
+        ".omni-fsel-att-file .omni-fsel-icon",
+        "width:18px;height:18px;flex-shrink:0",
+      ],
+      [
+        ".omni-fsel-typing",
+        "display:flex;align-items:center;gap:5px;min-height:20px;padding:14px 16px",
+      ],
+      [
+        ".omni-fsel-typing-dot",
+        "width:7px;height:7px;border-radius:50%;background:var(--ow-muted);animation:omniFselTyping 1.2s ease-in-out infinite",
+      ],
+      [".omni-fsel-typing-dot:nth-child(2)", "animation-delay:.2s"],
+      [".omni-fsel-typing-dot:nth-child(3)", "animation-delay:.4s"],
+      [
+        ".omni-fsel-error",
+        "margin:6px 2px 2px;font-size:12px;font-weight:500;color:#dc2626;flex-shrink:0",
+      ],
+
+      /* Chân khung: ô nhập */
+      [
+        ".omni-fsel-footer",
+        "flex-shrink:0;background:var(--ow-panel);border-top:1px solid var(--ow-border);padding:10px 12px 12px;position:relative",
+      ],
+      [".omni-fsel-quota-wrap", "min-height:16px;margin-bottom:8px"],
+      [
+        ".omni-fsel-quota",
+        "margin:0;text-align:left;font-size:12px;font-weight:500;color:var(--ow-muted)",
+      ],
+      [".omni-fsel-quota.is-placeholder", "visibility:hidden"],
+      [".omni-fsel-composer", "position:relative"],
+      [
+        ".omni-fsel-pending",
+        "display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px",
+      ],
+      [".omni-fsel-pending.has-items", "display:flex"],
+      [
+        ".omni-fsel-chip",
+        "display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 5px 4px 11px;border-radius:999px;background:var(--ow-soft);font-size:12px;color:var(--ow-text)",
+      ],
+      [
+        ".omni-fsel-chip-name",
+        "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
+      ],
+      [
+        ".omni-fsel-chip-x",
+        "border:0;background:rgba(127,127,127,.2);color:inherit;width:20px;height:20px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0",
+      ],
+      [".omni-fsel-chip-x .omni-fsel-icon", "width:12px;height:12px"],
+      [
+        ".omni-fsel-input-row",
+        "display:flex;gap:8px;align-items:flex-end;margin:0",
+      ],
+      [
+        ".omni-fsel-input-wrap",
+        "flex:1;min-width:0;position:relative;display:flex;align-items:flex-end;background:var(--ow-input);border:1px solid var(--ow-border);border-radius:22px;transition:border-color .15s,box-shadow .15s",
+      ],
+      [
+        ".omni-fsel-input-wrap:focus-within",
+        "border-color:var(--ow-primary);box-shadow:0 0 0 4px var(--ow-ring)",
+      ],
+      [
+        ".omni-fsel-input",
+        "flex:1;min-width:0;width:100%;min-height:44px;height:44px;max-height:132px;border:0;background:transparent;padding:11px 78px 11px 16px;font-size:15px;line-height:1.45;color:var(--ow-text);outline:none!important;resize:none;overflow-y:hidden;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;display:block;pointer-events:auto;caret-color:var(--ow-primary)",
+      ],
+      [".omni-fsel-input::placeholder", "color:var(--ow-muted)"],
+      [".omni-fsel-input:disabled", "opacity:.6;cursor:not-allowed"],
+      [
+        ".omni-fsel-emoji-btn,.omni-fsel-attach-btn",
+        "position:absolute;bottom:7px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--ow-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,color .15s",
+      ],
+      [".omni-fsel-emoji-btn", "right:8px"],
+      [".omni-fsel-attach-btn", "right:40px"],
+      [
+        ".omni-fsel-emoji-btn:hover,.omni-fsel-attach-btn:hover",
+        "background:var(--ow-soft);color:var(--ow-text)",
+      ],
+      [
+        ".omni-fsel-emoji-btn.is-active",
+        "background:var(--ow-soft);color:var(--ow-primary)",
+      ],
+      [
+        ".omni-fsel-emoji-btn:disabled,.omni-fsel-attach-btn:disabled",
+        "opacity:.45;cursor:not-allowed",
+      ],
+      [".omni-fsel-attach-btn.is-hidden", "display:none"],
+      [".omni-fsel-file-input", "display:none"],
+      [
+        ".omni-fsel-emoji-panel",
+        "display:none;position:absolute;right:0;bottom:calc(100% + 8px);width:min(288px,calc(100vw - 64px));max-height:188px;overflow-y:auto;padding:8px;border:1px solid var(--ow-border);border-radius:16px;background:var(--ow-surface);box-shadow:0 16px 36px -8px rgba(15,23,42,.28);z-index:5;scrollbar-width:none",
+      ],
+      [".omni-fsel-emoji-panel::-webkit-scrollbar", "display:none"],
+      [
+        ".omni-fsel-emoji-panel.is-open",
+        "display:grid;grid-template-columns:repeat(8,1fr);gap:2px",
+      ],
+      [
+        ".omni-fsel-emoji-item",
+        "border:0;background:transparent;border-radius:8px;width:100%;aspect-ratio:1;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .12s,transform .12s",
+      ],
+      [
+        ".omni-fsel-emoji-item:hover",
+        "background:var(--ow-soft);transform:scale(1.12)",
+      ],
+      [
+        ".omni-fsel-send",
+        "width:44px;height:44px;border:0;border-radius:50%;background:var(--ow-primary);color:var(--ow-on-primary);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px -6px color-mix(in srgb,var(--ow-primary) 55%,transparent);transition:filter .15s,transform .15s,opacity .15s;flex-shrink:0",
+      ],
+      [".omni-fsel-send:hover", "filter:brightness(1.07)"],
+      [".omni-fsel-send:active", "transform:scale(.94)"],
+      [
+        ".omni-fsel-send:disabled",
+        "opacity:.4;cursor:not-allowed;transform:none;box-shadow:none",
+      ],
+
+      /* Nút mở chat, lời nhắc, huy hiệu chưa đọc */
+      [
+        ".omni-fsel-prompt",
+        "display:none;max-width:min(260px,calc(100vw - 120px));border:1px solid var(--ow-border);background:var(--ow-surface);border-radius:18px 18px 6px 18px;padding:11px 15px;text-align:left;font-size:13px;font-weight:500;line-height:1.45;color:var(--ow-text);cursor:pointer;box-shadow:0 12px 28px -8px rgba(15,23,42,.25);transition:transform .2s,box-shadow .2s;animation:omniFselIn .3s ease both",
+      ],
+      [".omni-fsel-prompt.is-visible", "display:block"],
+      [".omni-fsel-prompt:hover", "transform:translateY(-2px)"],
+      [".omni-fsel-launcher-wrap", "position:relative;flex-shrink:0"],
+      [
+        ".omni-fsel-launcher",
+        "min-width:var(--ow-launcher-size);width:var(--ow-launcher-size);height:var(--ow-launcher-size);border:0;border-radius:var(--ow-launcher-radius);background:var(--ow-launcher-bg);background-image:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%);color:var(--ow-launcher-fg);box-shadow:var(--ow-launcher-shadow);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .2s;padding:0;overflow:hidden",
+      ],
+      [".omni-fsel-launcher:hover", "transform:scale(1.07)"],
+      [".omni-fsel-launcher:active", "transform:scale(.94)"],
+      [".omni-fsel-launcher.is-open", "transform:rotate(0)"],
+      [
+        ".omni-fsel-launcher-logo",
+        "width:60%;height:60%;border-radius:50%;object-fit:cover;display:block",
+      ],
+      [
+        ".omni-fsel-launcher-label",
+        "font-size:14px;font-weight:650;white-space:nowrap",
+      ],
+      [
+        ".omni-fsel-badge",
+        "position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;border:2px solid var(--ow-panel);pointer-events:none",
+      ],
+      [".omni-fsel-badge.is-visible", "display:flex"],
+      [".omni-fsel-icon", "width:20px;height:20px;display:block"],
+    ];
+    var css = rules.map(function (rule) {
+      var selectors =
+        rule[0] === ""
+          ? "#" + ROOT_ID
+          : rule[0]
+              .split(",")
+              .map(function (sel) {
+                return R + sel.trim();
+              })
+              .join(",");
+      return selectors + "{" + rule[1] + "}";
+    });
+    css.push(
+      "@keyframes omniFselTyping{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}",
+    );
+    css.push(
+      "@keyframes omniFselIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}",
+    );
+    css.push(
+      "@media (prefers-reduced-motion:reduce){" +
+        R +
+        "*{animation:none!important;transition:none!important}}",
+    );
+    return css.join("\n");
+  }
+
   function injectStyles() {
-    if (document.getElementById("omni-default-style")) return;
+    var existingBase = document.getElementById("omni-default-style");
+    if (existingBase) existingBase.remove();
     var style = document.createElement("style");
     style.id = "omni-default-style";
-    style.textContent =
-      "#" +
-      ROOT_ID +
-      "{position:fixed;right:20px;bottom:20px;z-index:2147483000;font-family:Inter,Segoe UI,Roboto,sans-serif;pointer-events:none}" +
-      "#" +
-      ROOT_ID +
-      " .omni-fsel-dock{pointer-events:auto}" +
-      "#" +
-      ROOT_ID +
-      " *{box-sizing:border-box}" +
-      ".omni-fsel-stack{display:flex;flex-direction:column;align-items:flex-end;gap:16px}" +
-      ".omni-fsel-panel{width:420px;max-width:calc(100vw - 24px);height:min(40rem,calc(100dvh - 88px));display:flex;flex-direction:column;border:1px solid " +
-      THEME.border +
-      ";border-radius:20px;background:#fff;box-shadow:0 16px 40px rgba(110,133,250,.18),0 4px 12px rgba(26,36,86,.05);overflow:hidden;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease}" +
-      ".omni-fsel-panel.is-open{opacity:1;pointer-events:auto;transform:translateY(0)}" +
-      ".omni-fsel-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid " +
-      THEME.border +
-      ";padding:12px 16px;background:linear-gradient(180deg,#fff 0%," +
-      THEME.primarySurface +
-      " 100%);flex-shrink:0}" +
-      ".omni-fsel-title-wrap{display:flex;align-items:center;gap:10px;min-width:0}" +
-      ".omni-fsel-logo-wrap{width:32px;height:32px;border-radius:999px;background:" +
-      THEME.primarySoft +
-      ";border:2px solid " +
-      THEME.border +
-      ";box-shadow:0 2px 8px rgba(110,133,250,.18);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}" +
-      ".omni-fsel-logo{width:32px;height:32px;object-fit:cover;display:block}" +
-      ".omni-fsel-title{font-size:14px; padding-right: 10px;font-weight:700;color:" +
-      THEME.ink +
-      ";letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-      ".omni-fsel-close{border:0;background:transparent;color:" +
-      THEME.muted +
-      ";width:28px;height:28px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}" +
-      ".omni-fsel-close:hover{background:" +
-      THEME.primarySoft +
-      "}" +
-      ".omni-fsel-body{flex:1;display:flex;flex-direction:column;background:#F7F8FA;padding:16px;min-height:0;overflow:hidden}" +
-      ".omni-fsel-message-block{max-width:88%;width:fit-content;flex-shrink:0;margin-bottom:4px}" +
-      ".omni-fsel-message-block.is-hidden{display:none}" +
-      ".omni-fsel-meta{display:flex;justify-content:flex-start;align-items:baseline;gap:10px;font-size:12px;line-height:1.2;padding:0 4px;margin-bottom:6px;width:fit-content;max-width:100%}" +
-      ".omni-fsel-meta strong{color:" +
-      THEME.muted +
-      ";font-weight:500}" +
-      ".omni-fsel-meta span{color:" +
-      THEME.muted +
-      ";font-weight:500;white-space:nowrap}" +
-      ".omni-fsel-bubble{border:1px solid #E5E7EB;background:#fff;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:400;line-height:1.5;color:#111827;box-shadow:none;width:fit-content;max-width:100%;box-sizing:border-box}" +
-      ".omni-fsel-message-area{flex:1;min-height:0;margin-top:8px;display:flex;flex-direction:column;overflow:hidden}" +
-      ".omni-fsel-actions{display:grid;gap:8px;flex-shrink:0}" +
-      ".omni-fsel-action{border:1px solid " +
-      THEME.border +
-      ";background:#fff;border-radius:12px;padding:10px 12px;text-align:center;font-size:14px;font-weight:600;color:" +
-      THEME.ink +
-      ";cursor:pointer;box-shadow:0 2px 8px rgba(110,133,250,.08);transition:border-color .2s,background .2s,box-shadow .2s}" +
-      ".omni-fsel-action:hover{border-color:" +
-      THEME.borderStrong +
-      ";background:" +
-      THEME.primarySoft +
-      ";box-shadow:0 4px 14px rgba(110,133,250,.18)}" +
-      ".omni-fsel-action:disabled{opacity:.6;cursor:not-allowed}" +
-      ".omni-fsel-contact{flex-shrink:0;margin-bottom:8px}" +
-      ".omni-fsel-contact-form{display:flex;flex-direction:column;gap:10px;border:1px solid " +
-      THEME.border +
-      ";background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(110,133,250,.08)}" +
-      ".omni-fsel-contact-message{font-size:13px;line-height:1.45;color:" +
-      THEME.inkBody +
-      "}" +
-      ".omni-fsel-contact-field{display:flex;flex-direction:column;gap:4px}" +
-      ".omni-fsel-contact-label{font-size:12px;font-weight:600;color:" +
-      THEME.ink +
-      "}" +
-      ".omni-fsel-contact-label em{font-style:normal;color:#c2410c;margin-left:2px}" +
-      ".omni-fsel-contact-input{border:1px solid " +
-      THEME.border +
-      ";border-radius:10px;padding:9px 11px;font-size:14px;color:" +
-      THEME.ink +
-      ";outline:none;background:#fff}" +
-      ".omni-fsel-contact-input:focus{border-color:" +
-      THEME.borderStrong +
-      ";box-shadow:0 0 0 3px rgba(110,133,250,.16)}" +
-      ".omni-fsel-contact-submit{border:0;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;color:#fff;background:" +
-      THEME.primary +
-      ";cursor:pointer}" +
-      ".omni-fsel-contact-submit:disabled{opacity:.6;cursor:not-allowed}" +
-      ".omni-fsel-messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-right:2px;-ms-overflow-style:none;scrollbar-width:none}" +
-      ".omni-fsel-messages::-webkit-scrollbar{width:0;height:0;display:none}" +
-      ".omni-fsel-msg-row{display:flex;flex-direction:column;gap:6px;max-width:88%;width:fit-content}" +
-      ".omni-fsel-msg-row.is-agent{align-self:flex-start;align-items:flex-start}" +
-      ".omni-fsel-msg-row.is-user{align-self:flex-end;align-items:flex-end}" +
-      ".omni-fsel-msg-meta{display:flex;align-items:baseline;gap:10px;font-size:12px;line-height:1.2;padding:0 4px;color:" +
-      THEME.muted +
-      ";font-weight:500;max-width:100%;width:fit-content}" +
-      ".omni-fsel-msg-row.is-agent .omni-fsel-msg-meta{justify-content:flex-start}" +
-      ".omni-fsel-msg-row.is-user .omni-fsel-msg-meta{justify-content:flex-end}" +
-      ".omni-fsel-msg-name{color:" +
-      THEME.muted +
-      ";font-weight:500}" +
-      ".omni-fsel-msg-time{color:" +
-      THEME.muted +
-      ";font-weight:500;white-space:nowrap}" +
-      ".omni-fsel-msg{border-radius:12px;padding:12px 14px;font-size:14px;font-weight:400;line-height:1.5;word-break:break-word;width:fit-content;max-width:100%;box-sizing:border-box}" +
-      ".omni-fsel-msg.is-agent{border:1px solid #E5E7EB;background:#fff;color:#111827;box-shadow:none}" +
-      ".omni-fsel-msg.is-user{border:0;background:#EEF2F7;color:#111827;box-shadow:none}" +
-      ".omni-fsel-msg strong,.omni-fsel-bubble strong{font-weight:700}" +
-      ".omni-fsel-msg em,.omni-fsel-bubble em{font-style:italic}" +
-      ".omni-fsel-msg-link{color:#2563eb;text-decoration:underline;underline-offset:2px;word-break:break-all;cursor:pointer}" +
-      ".omni-fsel-msg-link:hover{color:#1d4ed8}" +
-      ".omni-fsel-msg.is-user .omni-fsel-msg-link{color:#1d4ed8}" +
-      ".omni-fsel-msg.is-user .omni-fsel-msg-link:hover{color:#1e40af}" +
-      ".omni-fsel-typing{display:flex;align-items:center;gap:5px;min-height:20px}" +
-      ".omni-fsel-typing-dot{width:7px;height:7px;border-radius:999px;background:" +
-      THEME.muted +
-      ";animation:omniFselTyping 1.2s ease-in-out infinite}" +
-      ".omni-fsel-typing-dot:nth-child(2){animation-delay:.2s}" +
-      ".omni-fsel-typing-dot:nth-child(3){animation-delay:.4s}" +
-      "@keyframes omniFselTyping{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}" +
-      ".omni-fsel-error{margin-top:8px;font-size:12px;font-weight:500;color:#c2410c;flex-shrink:0}" +
-      ".omni-fsel-footer{flex-shrink:0;border-top:1px solid " +
-      THEME.border +
-      ";background:#fff;padding:12px 16px;position:relative}" +
-      ".omni-fsel-quota-wrap{min-height:16px;margin-bottom:8px}" +
-      ".omni-fsel-quota{margin:0;text-align:left;font-size:12px;font-weight:500;color:" +
-      THEME.muted +
-      "}" +
-      ".omni-fsel-quota.is-placeholder{visibility:hidden}" +
-      ".omni-fsel-composer{position:relative}" +
-      ".omni-fsel-input-row{display:flex;gap:8px;align-items:flex-end;margin:0}" +
-      ".omni-fsel-input-wrap{flex:1;min-width:0;position:relative;display:flex;align-items:flex-end}" +
-      ".omni-fsel-input{flex:1;min-width:0;width:100%;min-height:42px;height:42px;max-height:132px;border:1px solid " +
-      THEME.borderStrong +
-      ";border-radius:12px;padding:10px 40px 10px 12px;font-size:15px;font-weight:500;line-height:1.45;font-family:inherit;color:" +
-      THEME.inkBody +
-      ";background:#fff;box-shadow:inset 0 1px 2px rgba(110,133,250,.07);outline:none;pointer-events:auto;caret-color:" +
-      THEME.ink +
-      ";resize:none;overflow-y:hidden;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;display:block}" +
-      ".omni-fsel-input::placeholder{color:" +
-      THEME.muted +
-      ";font-size:15px}" +
-      ".omni-fsel-input:focus{border-color:" +
-      THEME.primary +
-      ";box-shadow:0 0 0 3px rgba(110,133,250,.16)}" +
-      ".omni-fsel-input:disabled{opacity:.7;cursor:not-allowed}" +
-      ".omni-fsel-emoji-btn{position:absolute;right:6px;bottom:7px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:" +
-      THEME.muted +
-      ";cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}" +
-      ".omni-fsel-emoji-btn:hover{background:" +
-      THEME.primarySoft +
-      ";color:" +
-      THEME.ink +
-      "}" +
-      ".omni-fsel-emoji-btn.is-active{background:" +
-      THEME.primarySoft +
-      ";color:" +
-      THEME.primary +
-      "}" +
-      ".omni-fsel-emoji-btn:disabled{opacity:.5;cursor:not-allowed}" +
-      ".omni-fsel-emoji-panel{display:none;position:absolute;right:0;bottom:calc(100% + 8px);width:min(280px,calc(100vw - 64px));max-height:180px;overflow-y:auto;padding:8px;border:1px solid " +
-      THEME.border +
-      ";border-radius:12px;background:#fff;box-shadow:0 12px 28px rgba(26,36,86,.14);z-index:5;-ms-overflow-style:none;scrollbar-width:none}" +
-      ".omni-fsel-emoji-panel::-webkit-scrollbar{width:0;height:0;display:none}" +
-      ".omni-fsel-emoji-panel.is-open{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}" +
-      ".omni-fsel-emoji-item{border:0;background:transparent;border-radius:8px;width:100%;aspect-ratio:1;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}" +
-      ".omni-fsel-emoji-item:hover{background:" +
-      THEME.primarySoft +
-      "}" +
-      ".omni-fsel-send{width:42px;height:42px;border:0;border-radius:12px;background:" +
-      THEME.primary +
-      ";color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(110,133,250,.32);transition:filter .2s,transform .2s;flex-shrink:0}" +
-      ".omni-fsel-send:hover{filter:brightness(.95)}" +
-      ".omni-fsel-send:active{transform:scale(.95)}" +
-      ".omni-fsel-send:disabled{opacity:.6;cursor:not-allowed;transform:none}" +
-      ".omni-fsel-dock{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px}" +
-      ".omni-fsel-prompt{display:none;max-width:calc(100vw - 120px);border:1px solid " +
-      THEME.border +
-      ";background:#fff;border-radius:16px;padding:10px 14px;text-align:left;font-size:12px;font-weight:500;line-height:1.45;color:" +
-      THEME.ink +
-      ";cursor:pointer;box-shadow:0 8px 22px rgba(110,133,250,.14);transition:border-color .2s,box-shadow .2s}" +
-      ".omni-fsel-prompt.is-visible{display:block}" +
-      ".omni-fsel-prompt:hover{border-color:" +
-      THEME.borderStrong +
-      ";box-shadow:0 10px 28px rgba(110,133,250,.2)}" +
-      ".omni-fsel-launcher{width:48px;height:48px;border:0;border-radius:999px;background:" +
-      THEME.primary +
-      ";color:#fff;box-shadow:0 12px 28px rgba(110,133,250,.38);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s,box-shadow .2s;padding:0;overflow:hidden}" +
-      ".omni-fsel-launcher:hover{transform:scale(1.05)}" +
-      ".omni-fsel-launcher:active{transform:scale(.95)}" +
-      ".omni-fsel-launcher.is-open{box-shadow:0 12px 28px rgba(110,133,250,.38),0 0 0 2px #fff,0 0 0 4px " +
-      THEME.primarySurface +
-      "}" +
-      ".omni-fsel-launcher-logo{width:28px;height:28px;border-radius:999px;object-fit:cover;display:block}" +
-      ".omni-fsel-icon{width:20px;height:20px;display:block}";
+    style.textContent = baseCss();
     document.head.appendChild(style);
+    injectThemeStyles();
   }
 
   var ICONS = {
@@ -2265,6 +3428,16 @@
       '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     send: '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
     chat: '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    paperclip:
+      '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
+    file: '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2v6h6"/></svg>',
+    message:
+      '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>',
+    headset:
+      '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2ZM3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2Z"/><path d="M18 17v1a3 3 0 0 1-3 3h-2"/></svg>',
+    help: '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+    sparkle:
+      '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 3v4M17 5h4M5 17v4M3 19h4"/></svg>',
     emoji:
       '<svg class="omni-fsel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
   };
@@ -2570,6 +3743,66 @@
     startChatAfterContact(persona);
   }
 
+  function dayStart(date) {
+    return new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+    ).getTime();
+  }
+
+  function dayLabel(date) {
+    var diff = Math.round((dayStart(new Date()) - dayStart(date)) / 86400000);
+    if (diff === 0) return "Hôm nay";
+    if (diff === 1) return "Hôm qua";
+    return (
+      pad(date.getDate()) +
+      "/" +
+      pad(date.getMonth() + 1) +
+      "/" +
+      date.getFullYear()
+    );
+  }
+
+  function timeOnly(date) {
+    var d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function attachmentsHtml(list) {
+    if (!list || !list.length) return "";
+    return (
+      '<div class="omni-fsel-att">' +
+      list
+        .map(function (att) {
+          var href = escapeHtml(att.url);
+          if (att.kind === "image") {
+            return (
+              '<a href="' +
+              href +
+              '" target="_blank" rel="noopener noreferrer">' +
+              '<img class="omni-fsel-att-img" loading="lazy" src="' +
+              escapeHtml(att.thumb) +
+              '" alt="' +
+              escapeHtml(att.name) +
+              '" /></a>'
+            );
+          }
+          return (
+            '<a class="omni-fsel-att-file" href="' +
+            href +
+            '" target="_blank" rel="noopener noreferrer">' +
+            ICONS.file +
+            "<span>" +
+            escapeHtml(att.name) +
+            "</span></a>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
   function renderMessages() {
     var root = document.getElementById(ROOT_ID);
     if (!root) return;
@@ -2587,48 +3820,63 @@
       return;
     }
 
-    var assistantName = config.assistantName || "Hỗ trợ";
-    var html = state.messages
-      .map(function (message) {
-        var side = message.fromVisitor ? "is-user" : "is-agent";
-        var timeLabel = formatTimestamp(message.createdAt);
-        var meta = message.fromVisitor
+    var assistantName = theme.window.title || config.assistantName || "Hỗ trợ";
+    var html = "";
+    var previous = null;
+    state.messages.forEach(function (message) {
+      var created =
+        message.createdAt instanceof Date && !isNaN(message.createdAt.getTime())
+          ? message.createdAt
+          : new Date();
+      if (!previous || dayStart(previous.created) !== dayStart(created)) {
+        html +=
+          '<div class="omni-fsel-day">' +
+          escapeHtml(dayLabel(created)) +
+          "</div>";
+      }
+      var side = message.fromVisitor ? "is-user" : "is-agent";
+      var grouped =
+        previous &&
+        previous.fromVisitor === message.fromVisitor &&
+        dayStart(previous.created) === dayStart(created) &&
+        created.getTime() - previous.created.getTime() < 5 * 60 * 1000;
+      var meta = grouped
+        ? ""
+        : message.fromVisitor
           ? '<div class="omni-fsel-msg-meta"><span class="omni-fsel-msg-time">' +
-            escapeHtml(timeLabel) +
+            escapeHtml(timeOnly(created)) +
             "</span></div>"
           : '<div class="omni-fsel-msg-meta"><span class="omni-fsel-msg-name">' +
             escapeHtml(assistantName) +
             '</span><span class="omni-fsel-msg-time">' +
-            escapeHtml(timeLabel) +
+            escapeHtml(timeOnly(created)) +
             "</span></div>";
-        return (
-          '<div class="omni-fsel-msg-row ' +
-          side +
-          '">' +
-          meta +
-          '<div class="omni-fsel-msg ' +
-          side +
-          '">' +
-          formatMessageHtml(message.content) +
-          "</div>" +
-          "</div>"
-        );
-      })
-      .join("");
+      html +=
+        '<div class="omni-fsel-msg-row ' +
+        side +
+        (grouped ? "" : " is-first") +
+        '">' +
+        meta +
+        '<div class="omni-fsel-msg ' +
+        side +
+        '">' +
+        (message.content
+          ? '<div class="omni-fsel-msg-text">' +
+            formatMessageHtml(message.content) +
+            "</div>"
+          : "") +
+        attachmentsHtml(message.attachments) +
+        "</div></div>";
+      previous = { fromVisitor: message.fromVisitor, created: created };
+    });
 
-    // Indicator "đang suy nghĩ" — bubble agent với 3 chấm nhấp nháy
+    // Indicator "đang soạn trả lời" — bubble agent với 3 chấm nhấp nháy
     if (state.awaitingReply) {
       html +=
-        '<div class="omni-fsel-msg-row is-agent omni-fsel-typing-row">' +
-        '<div class="omni-fsel-msg-meta"><span class="omni-fsel-msg-name">' +
-        escapeHtml(assistantName) +
-        "</span></div>" +
+        '<div class="omni-fsel-msg-row is-agent is-first omni-fsel-typing-row">' +
         '<div class="omni-fsel-msg is-agent omni-fsel-typing" aria-label="Đang soạn trả lời">' +
-        '<span class="omni-fsel-typing-dot"></span>' +
-        '<span class="omni-fsel-typing-dot"></span>' +
-        '<span class="omni-fsel-typing-dot"></span>' +
-        "</div>" +
-        "</div>";
+        '<span class="omni-fsel-typing-dot"></span><span class="omni-fsel-typing-dot"></span><span class="omni-fsel-typing-dot"></span>' +
+        "</div></div>";
     }
 
     var nearBottom =
@@ -2650,16 +3898,24 @@
       return;
     }
 
-    if (config.logoUrl) {
+    var L = theme.launcher;
+    var imageUrl = L.icon_url || (L.icon === "logo" ? config.logoUrl : "");
+    if (imageUrl) {
       var img = document.createElement("img");
       img.className = "omni-fsel-launcher-logo";
-      img.src = config.logoUrl;
+      img.src = imageUrl;
       img.alt = "";
       launcher.appendChild(img);
     } else {
-      launcher.innerHTML = ICONS.chat;
+      launcher.innerHTML = ICONS[L.icon] || ICONS.chat;
     }
-    launcher.setAttribute("aria-label", "Mở khung chat");
+    if (L.shape === "pill" && L.label) {
+      var label = document.createElement("span");
+      label.className = "omni-fsel-launcher-label";
+      label.textContent = L.label;
+      launcher.appendChild(label);
+    }
+    launcher.setAttribute("aria-label", L.label || "Mở khung chat");
   }
 
   function focusInput() {
@@ -2696,10 +3952,34 @@
     if (panel) panel.classList.toggle("is-open", state.open);
 
     if (prompt) {
-      var label = config.launcherPromptLabel || "Bạn có cần hỗ trợ gì không?";
+      var showUnread =
+        !state.open &&
+        state.unread > 0 &&
+        theme.behavior.show_unread_preview &&
+        !!state.unreadPreview;
+      var label = showUnread ? state.unreadPreview : launcherPromptText();
       prompt.textContent = label;
-      prompt.classList.toggle("is-visible", !state.open && !!label);
+      prompt.classList.toggle(
+        "is-visible",
+        showUnread ||
+          (!state.open && !!label && theme.launcher.show_prompt && promptReady),
+      );
     }
+    var badge = root.querySelector(".omni-fsel-badge");
+    if (badge) {
+      badge.textContent = state.unread > 9 ? "9+" : String(state.unread);
+      badge.classList.toggle("is-visible", !state.open && state.unread > 0);
+    }
+    var attachBtn = root.querySelector(".omni-fsel-attach-btn");
+    if (attachBtn) {
+      attachBtn.classList.toggle(
+        "is-hidden",
+        !theme.behavior.allow_attachments,
+      );
+      attachBtn.disabled =
+        !state.chatReady || state.sending || state.selectingPersona;
+    }
+    renderPendingFiles();
 
     if (greetingBlock) {
       var canShowGreeting =
@@ -2711,7 +3991,8 @@
         greetingBubble.innerHTML = formatMessageHtml(prePersonaIntro);
       if (greetingTime) greetingTime.textContent = formatTimestamp(new Date());
       if (greetingName) {
-        greetingName.textContent = config.assistantName || "Hỗ trợ";
+        greetingName.textContent =
+          theme.window.title || config.assistantName || "Hỗ trợ";
       }
     }
 
@@ -2746,7 +4027,8 @@
     if (input) {
       input.placeholder = !state.chatReady
         ? config.inputPlaceholder || "Vui lòng chọn đối tượng để bắt đầu..."
-        : config.inputPlaceholderWithActions ||
+        : theme.texts.placeholder ||
+          config.inputPlaceholderWithActions ||
           config.inputPlaceholder ||
           "Nhập tin nhắn...";
       input.disabled =
@@ -2765,6 +4047,10 @@
   function setOpen(next) {
     state.open = !!next;
     if (!state.open) state.showEmojiPanel = false;
+    if (state.open) {
+      state.unread = 0;
+      state.unreadPreview = "";
+    }
     render();
     if (state.open) {
       if (!state.chatReady && !state.selectingPersona) {
@@ -2795,6 +4081,13 @@
     var input = getComposer();
     if (!input) return;
     var value = input.value;
+    if (state.pendingFiles.length) {
+      var files = state.pendingFiles.slice();
+      input.value = "";
+      resizeComposer(input);
+      sendMessageWithFiles(value, files);
+      return;
+    }
     input.value = "";
     resizeComposer(input);
     sendText(value);
@@ -2868,6 +4161,7 @@
   }
 
   function mountWidget() {
+    applyThemeColors();
     injectStyles();
     var restored = restoreTabSession();
     if (!restored) {
@@ -2883,20 +4177,21 @@
       '<div class="omni-fsel-panel">' +
       '<div class="omni-fsel-header">' +
       '<div class="omni-fsel-title-wrap">' +
-      '<div class="omni-fsel-logo-wrap">' +
+      '<div class="omni-fsel-avatar"><div class="omni-fsel-logo-wrap">' +
       (config.logoUrl
         ? '<img class="omni-fsel-logo" src="' +
           escapeHtml(config.logoUrl) +
           '" alt="" />'
-        : "") +
-      "</div>" +
-      '<div class="omni-fsel-title"></div>' +
+        : '<span class="omni-fsel-initial"></span>') +
+      '</div><span class="omni-fsel-status-dot"></span></div>' +
+      '<div class="omni-fsel-title-text"><div class="omni-fsel-title"></div><div class="omni-fsel-subtitle"></div></div>' +
       "</div>" +
       '<button type="button" class="omni-fsel-close" aria-label="Đóng">' +
       ICONS.close +
       "</button>" +
       "</div>" +
       '<div class="omni-fsel-body">' +
+      '<div class="omni-fsel-away" role="status"></div>' +
       '<div class="omni-fsel-message-block' +
       (state.showGreeting ? "" : " is-hidden") +
       '">' +
@@ -2914,9 +4209,14 @@
       '<div class="omni-fsel-quota-wrap"><p class="omni-fsel-quota"></p></div>' +
       '<div class="omni-fsel-composer">' +
       '<div class="omni-fsel-emoji-panel" role="listbox" aria-label="Biểu cảm"></div>' +
+      '<div class="omni-fsel-pending"></div>' +
       '<form class="omni-fsel-input-row">' +
+      '<input type="file" class="omni-fsel-file-input" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.mp3,.m4a,.wav,.mp4,.mov" />' +
       '<div class="omni-fsel-input-wrap">' +
       '<textarea class="omni-fsel-input" rows="1" wrap="soft" autocomplete="off" enterkeyhint="send" aria-label="Soạn tin nhắn"></textarea>' +
+      '<button type="button" class="omni-fsel-attach-btn" aria-label="Đính kèm tệp">' +
+      ICONS.paperclip +
+      "</button>" +
       '<button type="button" class="omni-fsel-emoji-btn" aria-label="Thêm biểu cảm">' +
       ICONS.emoji +
       "</button>" +
@@ -2930,14 +4230,17 @@
       "</div>" +
       '<div class="omni-fsel-dock">' +
       '<button type="button" class="omni-fsel-prompt"></button>' +
+      '<div class="omni-fsel-launcher-wrap">' +
       '<button type="button" class="omni-fsel-launcher" aria-label="Mở chat"></button>' +
+      '<span class="omni-fsel-badge" aria-hidden="true"></span>' +
+      "</div>" +
       "</div>" +
       "</div>";
 
     document.body.appendChild(root);
 
-    var assistantName = config.assistantName || "Hỗ trợ";
-    root.querySelector(".omni-fsel-title").textContent = assistantName;
+    updateStaticTexts();
+    evaluateVisibility();
 
     root
       .querySelector(".omni-fsel-close")
@@ -2974,6 +4277,20 @@
       });
     }
 
+    var fileInput = root.querySelector(".omni-fsel-file-input");
+    root
+      .querySelector(".omni-fsel-attach-btn")
+      .addEventListener("click", function (event) {
+        event.preventDefault();
+        if (fileInput) fileInput.click();
+      });
+    if (fileInput) {
+      fileInput.addEventListener("change", function () {
+        addPendingFiles(fileInput.files);
+        fileInput.value = "";
+      });
+    }
+
     root
       .querySelector(".omni-fsel-emoji-btn")
       .addEventListener("click", function (event) {
@@ -2989,6 +4306,8 @@
       setEmojiPanelOpen(false);
     });
 
+    schedulePromptAndAutoOpen();
+    fetchTheme();
     render();
 
     if (restored && state.chatReady) {
@@ -3002,4 +4321,22 @@
   }
 
   mountWidget();
+
+  if (PREVIEW_MODE) {
+    // Chỉ ở chế độ xem trước/kiểm thử: cho phép kiểm tra hành vi mà không cần cuộc trò chuyện thật
+    window.__omniWidgetDebug = {
+      state: state,
+      mergeMessages: mergeMessages,
+      renderMessages: renderMessages,
+      render: render,
+      setOpen: setOpen,
+      addPendingFiles: addPendingFiles,
+    };
+  }
+
+  if (PREVIEW_MODE && window.parent && window.parent !== window) {
+    // Báo cho trình chỉnh sửa biết widget đã sẵn sàng nhận giao diện
+    // Không mang dữ liệu nhạy cảm nên dùng "*": targetOrigin của iframe srcdoc là "null" nên không khớp được origin cha
+    window.parent.postMessage({ type: "omni-widget-ready" }, "*");
+  }
 })();

@@ -1,6 +1,7 @@
 "use client";
 
 import { Mail, Phone, UserRoundPlus, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useCGVCallSDK } from "@/components/cgv-call-sdk-provider";
 import { Button } from "@/components/ui/button";
@@ -14,9 +15,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import { formatObjectFieldValue } from "@/features/customers/components/object-field-input";
+import {
+  CopyValue,
+  CustomerAvatar,
+  CustomerTagList,
+  timeAgo,
+} from "@/features/customers/components/profile/customer-kit";
+import { NoteCard, NoteComposer } from "@/features/customers/components/profile/customer-notes";
 import { useGetCustomers } from "@/hooks/customer/use-customer";
-import { useGetObjectSchema } from "@/hooks/object-schema/use-object-schema";
-import { useCreateCustomerFromConversation } from "@/hooks/customer/use-customer-crm";
+import {
+  useCreateCustomerFromConversation,
+  useCustomerSnapshot,
+} from "@/hooks/customer/use-customer-crm";
 import {
   useSetTicketCustomer,
   useTicketConversationLinks,
@@ -165,21 +175,20 @@ export function TicketCustomerCard({
   const { hasPermission } = useAuth();
   const canView = hasPermission(PERMISSIONS.VIEW_CUSTOMERS);
   const canEdit = hasPermission(PERMISSIONS.EDIT_TICKET);
+  const canNote = hasPermission(PERMISSIONS.EDIT_CUSTOMER);
   const { data: customer, isLoading } = useTicketCustomer(ticketId, canView);
-  const { data: schema } = useGetObjectSchema("customer", tenantId);
+  const { data: snapshot } = useCustomerSnapshot(customer?.id, canView);
   const setCustomer = useSetTicketCustomer(ticketId);
   const { makeCall, ready } = useCGVCallSDK();
   const { data: currentUser } = useMe();
 
   if (!canView) return null;
 
-  const fields = (schema?.fields ?? []).filter(
-    (field) =>
-      field.active && !field.system && customer?.custom_fields?.[field.key],
-  );
+  const summary = snapshot?.summary;
+  const notes = snapshot?.recent_notes ?? [];
 
   return (
-    <section className="space-y-3 rounded-lg border p-4">
+    <section className="space-y-4 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Khách hàng</h3>
         {canEdit && (
@@ -195,71 +204,146 @@ export function TicketCustomerCard({
       ) : !customer ? (
         <TicketContactFallback ticketId={ticketId} canEdit={canEdit} />
       ) : (
-        <div className="space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-medium">{customer.name}</p>
-            {canEdit && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-6"
-                aria-label="Gỡ khách hàng"
-                onClick={() => setCustomer.mutate(null)}
-              >
-                <X className="size-3.5" />
-              </Button>
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <CustomerAvatar name={customer.name} />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <Link
+                  href={`/customers/${customer.id}`}
+                  className="truncate text-sm font-semibold hover:underline"
+                  title="Mở hồ sơ khách hàng"
+                >
+                  {customer.name}
+                </Link>
+                {canEdit && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="-mt-1 -mr-1 size-7 shrink-0"
+                    aria-label="Gỡ khách hàng"
+                    onClick={() => setCustomer.mutate(null)}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+              <CustomerTagList tags={snapshot?.tags ?? []} limit={4} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5 text-sm">
+            {customer.phone && (
+              <div className="flex items-center justify-between gap-2">
+                <CopyValue
+                  value={customer.phone}
+                  label="số điện thoại"
+                  className="text-muted-foreground"
+                  icon={<Phone className="size-3.5 shrink-0" />}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7"
+                  disabled={!ready}
+                  title={ready ? "Gọi khách hàng" : "Web call chưa sẵn sàng"}
+                  onClick={() =>
+                    makeCall(customer.phone ?? "", {
+                      customer_id: customer.id,
+                      ticket_id: ticketId,
+                      tenant_id: tenantId,
+                      user_id: currentUser?.id ?? null,
+                      display_name: customer.name,
+                    })
+                  }
+                >
+                  Gọi
+                </Button>
+              </div>
+            )}
+            {customer.email && (
+              <CopyValue
+                value={customer.email}
+                label="email"
+                className="text-muted-foreground"
+                icon={<Mail className="size-3.5 shrink-0" />}
+              />
             )}
           </div>
-          {customer.phone && (
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-muted-foreground flex items-center gap-2">
-                <Phone className="size-3.5" />
-                {customer.phone}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7"
-                disabled={!ready}
-                title={ready ? "Gọi khách hàng" : "Web call chưa sẵn sàng"}
-                onClick={() =>
-                  makeCall(customer.phone ?? "", {
-                    customer_id: customer.id,
-                    ticket_id: ticketId,
-                    tenant_id: tenantId,
-                    user_id: currentUser?.id ?? null,
-                    display_name: customer.name,
-                  })
-                }
-              >
-                Gọi
-              </Button>
-            </div>
+
+          {summary && (
+            <dl className="bg-muted/40 grid grid-cols-3 gap-2 rounded-lg p-2.5 text-center">
+              <div>
+                <dt className="text-muted-foreground text-[11px]">Ticket</dt>
+                <dd className="text-sm font-semibold tabular-nums">
+                  {summary.tickets ?? "—"}
+                  {(summary.open_tickets ?? 0) > 0 && (
+                    <span className="ml-1 text-[11px] font-normal text-amber-600 dark:text-amber-400">
+                      ({summary.open_tickets} mở)
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-[11px]">Cuộc gọi</dt>
+                <dd className="text-sm font-semibold tabular-nums">
+                  {summary.calls ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground text-[11px]">Liên hệ cuối</dt>
+                <dd className="text-sm font-semibold">
+                  {summary.last_interaction_at
+                    ? timeAgo(summary.last_interaction_at).replace(" trước", "")
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
           )}
-          {customer.email && (
-            <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Mail className="size-3.5" />
-              <span className="truncate">{customer.email}</span>
-            </p>
-          )}
-          {fields.length > 0 && (
-            <dl className="space-y-1.5 border-t pt-2">
-              {fields.map((field) => (
+
+          {(snapshot?.highlights.length ?? 0) > 0 && (
+            <dl className="space-y-1.5 border-t pt-3">
+              {snapshot?.highlights.map(({ field, value }) => (
                 <div key={field.key} className="text-sm">
-                  <dt className="text-muted-foreground text-xs">
-                    {field.label}
-                  </dt>
-                  <dd>
-                    {formatObjectFieldValue(
-                      field,
-                      customer.custom_fields[field.key],
-                    )}
+                  <dt className="text-muted-foreground text-xs">{field.label}</dt>
+                  <dd className="break-words">
+                    {formatObjectFieldValue(field, value)}
                   </dd>
                 </div>
               ))}
             </dl>
+          )}
+
+          {(canNote || notes.length > 0) && (
+            <div className="space-y-2 border-t pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold">Ghi chú về khách</h4>
+                <Link
+                  href={`/customers/${customer.id}?tab=notes`}
+                  className="text-muted-foreground hover:text-foreground text-xs hover:underline"
+                >
+                  Xem tất cả{summary?.notes ? ` (${summary.notes})` : ""}
+                </Link>
+              </div>
+              {canNote && (
+                <NoteComposer
+                  customerId={customer.id}
+                  ticketId={ticketId}
+                  rows={2}
+                  placeholder="Ghi chú cho khách, gắn với ticket này..."
+                />
+              )}
+              {notes.map((note) => (
+                <NoteCard
+                  key={note.id}
+                  note={note}
+                  customerId={customer.id}
+                  compact
+                />
+              ))}
+            </div>
           )}
         </div>
       )}

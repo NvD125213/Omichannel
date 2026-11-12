@@ -95,7 +95,7 @@ export function DataTableToolbar<TData>({
       <div className="flex flex-1 items-center gap-2">
         <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       </div>
-      <div className="flex items-center gap-2 justify-end">
+      <div className="flex flex-wrap items-center gap-2 justify-end">
         <DataTableViewOptions table={table} />
         <Button variant="outline" size="sm" className="h-8 cursor-pointer">
           <Download className="size-4" />

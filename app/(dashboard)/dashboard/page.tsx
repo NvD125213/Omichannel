@@ -1,17 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { StringParam, useQueryParams, withDefault } from "use-query-params";
 import {
   getDefaultLast7DaysRange,
   StartAndEndDateTimePicker,
   toStartEndDateTimeFormats,
   type StartEndDateTimeValue,
 } from "@/components/start-and-end-datetime-picker";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TodayDashboard } from "@/features/dashboard/today/today-dashboard";
 import { OnboardingChecklist } from "@/features/dashboard2/components/onboarding-checklist";
 import { OverviewReport } from "@/features/dashboard2/components/overview-report";
 
-/** Số liệu chi tiết nằm ở menu Báo cáo; trang này chỉ giữ tình hình chung. */
-export default function DashboardPage() {
+/** Báo cáo hội thoại theo khoảng ngày (trước đây là cả trang). Số liệu chi tiết hơn nằm ở menu Báo cáo. */
+function ActivityReport() {
   const [value, setValue] = useState<StartEndDateTimeValue>(
     getDefaultLast7DaysRange,
   );
@@ -22,14 +25,11 @@ export default function DashboardPage() {
   const isValid = since > 0 && until > 0 && since <= until;
 
   return (
-    <>
-      <div className="flex flex-col justify-between gap-3 px-4 py-4 md:flex-row md:items-center lg:px-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Tổng quan</h1>
-          <p className="text-muted-foreground">
-            Hội thoại đang hoạt động và các chỉ số chính
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <p className="text-muted-foreground text-sm">
+          Hội thoại đang hoạt động và các chỉ số chính theo khoảng thời gian.
+        </p>
         <StartAndEndDateTimePicker
           value={value}
           onChange={setValue}
@@ -39,11 +39,44 @@ export default function DashboardPage() {
           className="shrink-0"
         />
       </div>
+      {isValid && <OverviewReport since={since} until={until} />}
+    </div>
+  );
+}
+
+/**
+ * Mặc định là "Hôm nay": việc của chính người dùng, xếp theo độ gấp. Báo cáo theo kỳ giữ ở tab "Hoạt động".
+ */
+export default function DashboardPage() {
+  const [query, setQuery] = useQueryParams({
+    tab: withDefault(StringParam, "today"),
+  });
+  const tab = query.tab === "activity" ? "activity" : "today";
+
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={(value) =>
+        setQuery({ tab: value === "today" ? undefined : value })
+      }
+    >
+      <div className="flex flex-col justify-between gap-3 px-4 py-4 md:flex-row md:items-center lg:px-6">
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <TabsList>
+          <TabsTrigger value="today">Hôm nay</TabsTrigger>
+          <TabsTrigger value="activity">Hoạt động</TabsTrigger>
+        </TabsList>
+      </div>
 
       <div className="@container/main px-4 pb-24 lg:px-6">
-        <OnboardingChecklist />
-        {isValid && <OverviewReport since={since} until={until} />}
+        <TabsContent value="today" className="space-y-4">
+          <OnboardingChecklist />
+          <TodayDashboard />
+        </TabsContent>
+        <TabsContent value="activity">
+          <ActivityReport />
+        </TabsContent>
       </div>
-    </>
+    </Tabs>
   );
 }

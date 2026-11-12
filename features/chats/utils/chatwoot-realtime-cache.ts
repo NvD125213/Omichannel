@@ -406,7 +406,7 @@ const patchConversationRecordForMessageCreated = (
 /**
  * Cập nhật preview/unread và đưa hội thoại lên đầu list.
  * Nếu conversation chưa có trong cache thì insert từ `payload.conversation`
- * để đồng bộ với unread store (ChatUnreadNotificationsMenu).
+ * để đồng bộ với unread store (NotificationCenter).
  */
 export function applyMessageCreatedToConversationList(
   queryClient: QueryClient,

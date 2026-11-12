@@ -43,6 +43,7 @@ export function GapToFaqDialog({
       track("gap_to_faq");
       toast.success("Đã thêm FAQ, bot sẽ dùng câu trả lời này");
       void queryClient.invalidateQueries({ queryKey: ["chatbot-kg-core"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics", "ai"] });
       onClose();
     },
     onError: () => toast.error("Chưa thêm được FAQ. Bạn thử lại nhé."),

@@ -1,23 +1,46 @@
 "use client";
 
-import { Phone, PhoneOff, UserRound, UserRoundPlus, X } from "lucide-react";
+import {
+  PhoneCall,
+  PhoneIncoming,
+  PhoneOff,
+  PhoneOutgoing,
+  UserRound,
+  UserRoundPlus,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCGVCallSDK } from "@/components/cgv-call-sdk-provider";
+import {
+  isInternalNavigationClick,
+  useSoftphoneVisibility,
+} from "@/components/softphone/softphone-visibility";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import { useSocket } from "@/contexts/socket-context";
 import { CustomerCandidatesDialog } from "@/features/customers/components/customer-candidates-dialog";
+import { formatStamp } from "@/features/customers/components/profile/customer-kit";
+import { NoteComposer } from "@/features/customers/components/profile/customer-notes";
 import {
   useCallContext,
   useCreateCustomerFromCall,
   usePhoneContext,
 } from "@/hooks/call-logs/use-call-logs";
 import { needsCustomerChoice } from "@/hooks/customer/use-customer-crm";
+import { cn } from "@/lib/utils";
 import type { CallContext } from "@/services/call-logs/service";
 import type { CustomerBrief } from "@/services/customer/crm-service";
+import {
+  CallTimer,
+  KnownCustomer,
+  OpenTicketsSection,
+  RecentActivitySection,
+  RecentNotesSection,
+  UnknownCaller,
+} from "./call-popup-sections";
 import { CreateTicketFromCallDialog } from "./create-ticket-from-call-dialog";
 
 type CallPhase = "ringing" | "answered" | "ended";
@@ -29,29 +52,72 @@ interface CallEvent {
   user_id: string | null;
 }
 
-const PHASE_LABELS: Record<CallPhase, string> = {
-  ringing: "Cuộc gọi đến",
-  answered: "Đang trong cuộc gọi",
-  ended: "Cuộc gọi đã kết thúc",
-};
+function phaseTitle(phase: CallPhase, isOutbound: boolean) {
+  if (phase === "ended") return "Cuộc gọi đã kết thúc";
+  if (phase === "answered") {
+    return isOutbound ? "Đang nói chuyện (gọi ra)" : "Đang nói chuyện (gọi đến)";
+  }
+  return isOutbound ? "Đang gọi ra" : "Cuộc gọi đến";
+}
 
-function PopupBody({
+/** Phần thân popup: thông tin khách, ticket đang mở, ghi chú và tương tác gần nhất. */
+function PopupBody({ context }: { context: CallContext }) {
+  const { customer, snapshot } = context;
+  const recent = context.recent_interactions ?? [];
+
+  return (
+    <div className="space-y-4">
+      {customer ? (
+        <KnownCustomer customer={customer} snapshot={snapshot} />
+      ) : (
+        <UnknownCaller
+          phone={context.phone_number}
+          ambiguousCount={
+            context.match_status === "ambiguous" ? context.candidates.length : 0
+          }
+        />
+      )}
+
+      <OpenTicketsSection
+        tickets={context.open_tickets}
+        customerId={customer?.id ?? null}
+        linkedTicketId={context.call?.ticket_id ?? null}
+      />
+
+      {customer && (
+        <RecentNotesSection snapshot={snapshot} customerId={customer.id} />
+      )}
+
+      <RecentActivitySection
+        items={recent}
+        customerId={customer?.id ?? null}
+        title={customer ? "Tương tác gần nhất" : "Cuộc gọi trước đó của số này"}
+      />
+    </div>
+  );
+}
+
+/** Chân popup luôn hiện: ô ghi chú cuộc gọi và các thao tác chính. */
+function PopupFooter({
   context,
   sipCallId,
+  isOutbound,
 }: {
   context: CallContext;
   sipCallId: string | null;
+  isOutbound: boolean;
 }) {
   const { hasPermission } = useAuth();
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const [candidates, setCandidates] = useState<CustomerBrief[]>([]);
   const linkCustomer = useCreateCustomerFromCall(sipCallId ?? "");
-  const { customer, match_status: status, open_tickets: tickets } = context;
-  const canLink = !!sipCallId && hasPermission(PERMISSIONS.CREATE_CUSTOMER);
+  const { customer, match_status: status } = context;
+  const canLink = hasPermission(PERMISSIONS.CREATE_CUSTOMER);
   const canCreateTicket =
-    !!sipCallId &&
-    !context.call?.ticket_id &&
-    hasPermission(PERMISSIONS.CREATE_TICKET);
+    hasPermission(PERMISSIONS.CREATE_TICKET) && !context.call?.ticket_id;
+  const ticketId = context.call?.ticket_id ?? null;
+  // Chưa có bản ghi cuộc gọi từ tổng đài thì chưa gắn khách hay tạo ticket được
+  const waitingForPbx = !sipCallId;
 
   const submitCustomer = (customerId?: string) =>
     linkCustomer.mutate(
@@ -64,40 +130,19 @@ function PopupBody({
       },
     );
 
-  return (
-    <div className="space-y-3">
-      {customer ? (
-        <div>
-          <p className="truncate font-medium">{customer.name}</p>
-          {customer.email && (
-            <p className="text-muted-foreground truncate text-sm">
-              {customer.email}
-            </p>
-          )}
-        </div>
-      ) : (
-        <p className="text-muted-foreground text-sm">
-          {status === "ambiguous"
-            ? "Có nhiều khách hàng trùng số này."
-            : "Số này chưa có trong danh sách khách hàng."}
-        </p>
-      )}
+  const ticketDescription = `Cuộc gọi ${isOutbound ? "đi" : "đến"} ${context.phone_number}${
+    context.call?.hotline ? ` (hotline ${context.call.hotline})` : ""
+  } lúc ${formatStamp(context.call?.started_at ?? new Date().toISOString())}.`;
 
-      {tickets.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs">
-            Ticket đang mở ({tickets.length})
-          </p>
-          {tickets.slice(0, 3).map((ticket) => (
-            <Link
-              key={ticket.id}
-              href={`/tickets/${ticket.id}`}
-              className="block truncate text-sm hover:underline"
-            >
-              {ticket.code} · {ticket.title}
-            </Link>
-          ))}
-        </div>
+  return (
+    <div className="space-y-3 border-t p-3">
+      {customer && hasPermission(PERMISSIONS.EDIT_CUSTOMER) && (
+        <NoteComposer
+          customerId={customer.id}
+          sipCallId={sipCallId}
+          rows={1}
+          placeholder="Ghi chú cuộc gọi này vào nhật ký khách hàng..."
+        />
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -113,8 +158,12 @@ function PopupBody({
           <Button
             type="button"
             size="sm"
-            variant="outline"
-            disabled={linkCustomer.isPending}
+            disabled={linkCustomer.isPending || waitingForPbx}
+            title={
+              waitingForPbx
+                ? "Đang chờ tổng đài đồng bộ cuộc gọi, vài giây nữa là tạo được"
+                : undefined
+            }
             onClick={() =>
               status === "ambiguous"
                 ? setCandidates(context.candidates)
@@ -122,12 +171,24 @@ function PopupBody({
             }
           >
             <UserRoundPlus className="size-4" />
-            {status === "ambiguous" ? "Chọn khách hàng" : "Tạo khách hàng"}
+            {status === "ambiguous" ? "Chọn khách hàng" : "Tạo khách hàng mới"}
           </Button>
         )}
         {canCreateTicket && (
-          <Button type="button" size="sm" onClick={() => setIsTicketOpen(true)}>
+          <Button
+            type="button"
+            size="sm"
+            variant={customer ? "default" : "outline"}
+            disabled={waitingForPbx}
+            title={waitingForPbx ? "Đang chờ tổng đài đồng bộ cuộc gọi" : undefined}
+            onClick={() => setIsTicketOpen(true)}
+          >
             Tạo ticket
+          </Button>
+        )}
+        {ticketId && hasPermission(PERMISSIONS.VIEW_TICKETS) && (
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/tickets/${ticketId}`}>Xem ticket của cuộc gọi</Link>
           </Button>
         )}
       </div>
@@ -137,6 +198,7 @@ function PopupBody({
           sipCallId={sipCallId}
           phoneNumber={context.phone_number}
           customerName={customer?.name}
+          defaultDescription={ticketDescription}
           onClose={() => setIsTicketOpen(false)}
         />
       )}
@@ -146,6 +208,119 @@ function PopupBody({
         onClose={() => setCandidates([])}
         onSelect={submitCustomer}
       />
+    </div>
+  );
+}
+
+interface CallPopupViewProps {
+  phase: CallPhase;
+  isOutbound: boolean;
+  phone: string;
+  hotline?: string | null;
+  talkingSince: number | string | null;
+  context: CallContext | null;
+  isLoading: boolean;
+  message?: string;
+  sipCallId: string | null;
+  onDismiss: () => void;
+}
+
+/** Giao diện popup, không phụ thuộc socket nên dùng lại được để kiểm tra hiển thị. */
+export function CallPopupView({
+  phase,
+  isOutbound,
+  phone,
+  hotline,
+  talkingSince,
+  context,
+  isLoading,
+  message,
+  sipCallId,
+  onDismiss,
+}: CallPopupViewProps) {
+  const hideAll = useSoftphoneVisibility((state) => state.hideAll);
+  const Icon =
+    phase === "ended"
+      ? PhoneOff
+      : phase === "answered"
+        ? PhoneCall
+        : isOutbound
+          ? PhoneOutgoing
+          : PhoneIncoming;
+  const tone =
+    phase === "ended"
+      ? "bg-muted text-muted-foreground"
+      : phase === "answered"
+        ? "bg-emerald-500/10 text-emerald-500"
+        : isOutbound
+          ? "bg-sky-500/10 text-sky-500"
+          : "bg-amber-500/10 text-amber-500";
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Thông tin cuộc gọi"
+      // Mở hồ sơ khách, ticket... từ popup: tạm ẩn webphone và popup cho đỡ che trang
+      onClick={(event) => {
+        if (isInternalNavigationClick(event)) hideAll();
+      }}
+      className="softphone-call-popup bg-popover text-popover-foreground fixed z-[60] flex max-h-[calc(100vh-var(--softphone-panel-top,4.5rem)-6.5rem)] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border shadow-xl"
+    >
+      <div className="flex shrink-0 items-center gap-3 border-b px-4 py-3">
+        <span
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-full",
+            tone,
+          )}
+        >
+          <Icon className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm leading-tight font-semibold">
+            {phaseTitle(phase, isOutbound)}
+            {talkingSince !== null && (
+              <span className="text-muted-foreground ml-2 font-normal">
+                <CallTimer since={talkingSince} />
+              </span>
+            )}
+          </p>
+          <p className="text-muted-foreground truncate text-sm tabular-nums">
+            {phone}
+            {!isOutbound && hotline ? ` → hotline ${hotline}` : ""}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-7 shrink-0"
+          onClick={onDismiss}
+        >
+          <X className="size-4" />
+          <span className="sr-only">Đóng</span>
+        </Button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {isLoading && (
+          <div className="space-y-3">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        )}
+        {context && <PopupBody context={context} />}
+        {!context && !isLoading && message && (
+          <p className="text-muted-foreground text-sm">{message}</p>
+        )}
+      </div>
+
+      {context && (
+        <PopupFooter
+          context={context}
+          sipCallId={sipCallId}
+          isOutbound={isOutbound}
+        />
+      )}
     </div>
   );
 }
@@ -169,7 +344,7 @@ export function IncomingCallPopup() {
     if (!socket || !isAuthenticated || !canView) return;
 
     const onCallEvent = (event: CallEvent) => {
-      if (event.direction !== "inbound") return;
+      if (event.direction !== "inbound" && event.direction !== "outbound") return;
       if (dismissedCalls.current.has(event.sip_call_id)) return;
       const isMine = !!event.user_id && event.user_id === userId;
 
@@ -189,9 +364,9 @@ export function IncomingCallPopup() {
     };
   }, [socket, isAuthenticated, canView, userId]);
 
-  const isSdkInbound =
-    callSession.direction === "inbound" && callSession.status !== "idle";
-  const sdkPhone = isSdkInbound ? callSession.phoneNumber : "";
+  // Softphone báo cả cuộc gọi vào và ra, dùng khi webhook chưa tới
+  const isSdkCall = !!callSession.direction && callSession.status !== "idle";
+  const sdkPhone = isSdkCall ? callSession.phoneNumber : "";
 
   useEffect(() => {
     if (!sdkPhone) setDismissedPhone(null);
@@ -205,14 +380,41 @@ export function IncomingCallPopup() {
   const phoneContext = usePhoneContext(phoneLookup, canView);
   const query = sipCallId ? callContext : phoneContext;
 
+  // Cho nút ở header biết có popup đang ẩn để báo người dùng
+  const popupVisible = canView && !!(sipCallId || phoneLookup);
+  useEffect(() => {
+    useSoftphoneVisibility.getState().setPopupActive(popupVisible);
+    return () => useSoftphoneVisibility.getState().setPopupActive(false);
+  }, [popupVisible]);
+
+  // Cuộc gọi mới chỉ báo qua tổng đài (softphone của người này không có phiên) thì popup phải
+  // hiện dù lần trước đã ẩn. Có phiên softphone thì nút header đã lo việc này, và không được
+  // hiện lại giữa chừng khi sự kiện của cùng cuộc gọi tới sau.
+  const sdkActiveRef = useRef(isSdkCall);
+  useEffect(() => {
+    sdkActiveRef.current = isSdkCall;
+  });
+  useEffect(() => {
+    if (sipCallId && !sdkActiveRef.current) {
+      useSoftphoneVisibility.getState().showAll();
+    }
+  }, [sipCallId]);
+
   if (!canView || (!sipCallId && !phoneLookup)) return null;
 
   const context =
     query.data && query.data.status_code < 400 ? query.data.data : null;
   const phase: CallPhase =
     socketCall?.phase ??
-    (callSession.status === "ringing" ? "ringing" : "answered");
+    (callSession.status === "connected" ? "answered" : "ringing");
+  const isOutbound = socketCall
+    ? socketCall.direction === "outbound"
+    : callSession.direction === "outbound";
   const resolvedSipCallId = sipCallId ?? context?.call?.sip_call_id ?? null;
+  const talkingSince =
+    phase === "answered"
+      ? (callSession.connectedAt ?? context?.call?.answered_at ?? null)
+      : null;
 
   const dismiss = () => {
     if (sipCallId) {
@@ -223,40 +425,17 @@ export function IncomingCallPopup() {
   };
 
   return (
-    <div className="bg-background fixed right-4 bottom-4 z-50 w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-lg border p-4 shadow-lg">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            {phase === "ended" ? (
-              <PhoneOff className="size-4" />
-            ) : (
-              <Phone className="size-4" />
-            )}
-            {PHASE_LABELS[phase]}
-          </p>
-          <p className="text-muted-foreground truncate text-sm">
-            {context?.phone_number ?? sdkPhone}
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-7"
-          onClick={dismiss}
-        >
-          <X className="size-4" />
-          <span className="sr-only">Đóng</span>
-        </Button>
-      </div>
-
-      {query.isLoading && <Skeleton className="h-16 w-full" />}
-      {context && (
-        <PopupBody context={context} sipCallId={resolvedSipCallId} />
-      )}
-      {query.data && !context && (
-        <p className="text-muted-foreground text-sm">{query.data.message}</p>
-      )}
-    </div>
+    <CallPopupView
+      phase={phase}
+      isOutbound={isOutbound}
+      phone={context?.phone_number ?? sdkPhone}
+      hotline={context?.call?.hotline}
+      talkingSince={talkingSince}
+      context={context}
+      isLoading={query.isLoading}
+      message={query.data && !context ? query.data.message : undefined}
+      sipCallId={resolvedSipCallId}
+      onDismiss={dismiss}
+    />
   );
 }

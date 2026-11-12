@@ -26,6 +26,8 @@ export interface GetNotificationsHistoryParams {
   page_size: number;
   unread_only: boolean;
   notification_type?: string;
+  // Bỏ thông báo tin nhắn khách: chuông đã có danh sách hội thoại chưa đọc riêng
+  exclude_messages?: boolean;
 }
 
 export interface NotificationPreferences {

@@ -87,7 +87,7 @@ export function InboxSettingsTab({
           className={cn(
             "grid gap-4",
             channelKey === "website" &&
-              "xl:grid-cols-[minmax(0,1fr)_minmax(352px,0.666fr)] xl:items-stretch xl:min-h-128",
+              "xl:grid-cols-[minmax(0,1fr)_minmax(352px,0.666fr)] xl:items-start",
           )}
         >
           <Card className="flex h-full min-w-0 flex-col gap-0 border-border/70 bg-card py-0 shadow-none">

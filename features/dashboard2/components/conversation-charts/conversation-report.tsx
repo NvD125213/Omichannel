@@ -71,7 +71,7 @@ export function GroupedConversationChart({
       color={selected.color}
       className={className}
       headerAction={
-        <div className="flex w-full flex-row gap-2 sm:w-auto">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           {options.length > 1 ? (
             <Select
               value={selected.metric}
@@ -97,7 +97,7 @@ export function GroupedConversationChart({
             numberOfMonths={2}
             placeholder="Chọn khoảng thời gian"
             align="end"
-            className="shrink-0"
+            className="w-full min-w-0 shrink-0 sm:w-auto"
           />
         </div>
       }

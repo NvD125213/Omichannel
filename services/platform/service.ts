@@ -32,7 +32,25 @@ export interface PlatformTotals extends PlatformTenantStats {
   active_tenants: number;
 }
 
+export interface PlatformSwitch {
+  key: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+}
+
+export interface PlatformTenantActivity {
+  tickets_30d: number;
+  customers_30d: number;
+  calls_total: number;
+  last_ticket_at: string | null;
+  last_call_at: string | null;
+}
+
 export interface PlatformTenantDetail extends PlatformTenant {
+  modules: PlatformSwitch[];
+  bot_flags: PlatformSwitch[];
+  activity: PlatformTenantActivity;
   graph_id: string | null;
   graph_activated: number | null;
   webcall_configured: boolean;
@@ -83,6 +101,14 @@ export interface PlatformTenantSettings {
   chatbot_enabled?: boolean;
   default_responder?: "bot" | "agent";
   conversation_rating_enabled?: boolean;
+  /** Chỉ gửi hệ thống cần đổi, ví dụ { tickets: false } */
+  modules?: Record<string, boolean>;
+  bot_handoff?: boolean;
+  bot_human_request?: boolean;
+  bot_memory?: boolean;
+  bot_customer_memory?: boolean;
+  bot_auto_lead?: boolean;
+  bot_auto_task?: boolean;
 }
 
 export interface ActivityLogItem {
@@ -140,6 +166,22 @@ export const platformService = {
   connectWebhook: async (tenantId: string) => {
     const response = await apiClient.post<ApiBody<null>>(
       `/platform/tenants/${tenantId}/webhook`,
+    );
+    return response.data;
+  },
+
+  createTenantAdmin: async (
+    tenantId: string,
+    data: {
+      username: string;
+      email: string;
+      password: string;
+      fullname?: string;
+    },
+  ) => {
+    const response = await apiClient.post<ApiBody<{ username: string }>>(
+      `/platform/tenants/${tenantId}/admins`,
+      data,
     );
     return response.data;
   },

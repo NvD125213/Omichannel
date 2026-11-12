@@ -55,6 +55,9 @@ export function getRequiredPermissionsForPath(
   if (matches(path, "/customers/tags")) {
     return [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS];
   }
+  if (matches(path, "/tasks")) {
+    return [PERMISSIONS.VIEW_CUSTOMERS];
+  }
   if (matches(path, "/customers/leads") || matches(path, "/lead")) {
     return [PERMISSIONS.VIEW_CUSTOMERS];
   }
@@ -152,6 +155,13 @@ export function getRequiredPermissionsForPath(
       PERMISSIONS.CREATE_MESSAGING_LABEL,
       PERMISSIONS.DELETE_MESSAGING_LABEL,
     ];
+  }
+
+  if (matches(path, "/settings/chat-shifts")) {
+    return [PERMISSIONS.EDIT_MESSAGING_INBOX];
+  }
+  if (matches(path, "/settings/chat-distribution")) {
+    return [PERMISSIONS.EDIT_MESSAGING_INBOX];
   }
 
   if (matches(path, "/settings/telephony")) {

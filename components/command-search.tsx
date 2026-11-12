@@ -101,7 +101,7 @@ interface CommandSearchProps {
 }
 
 export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
-  const { permissions, isPlatformAdmin } = useAuth();
+  const { permissions, isPlatformAdmin, modules } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const isChatbot = isChatbotPath(pathname ?? "");
@@ -139,9 +139,14 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
         ? adminSidebarData.navGroups
         : [...sidebarData.navGroups, ...settingsSidebarData.navGroups.slice(1)];
     return flattenNavGroupsForSearch(
-      filterNavGroupsByPermissions(navGroups, permissions, isPlatformAdmin),
+      filterNavGroupsByPermissions(
+        navGroups,
+        permissions,
+        isPlatformAdmin,
+        modules,
+      ),
     );
-  }, [isChatbot, pathname, permissions, isPlatformAdmin]);
+  }, [isChatbot, pathname, permissions, isPlatformAdmin, modules]);
 
   const needle = fold(query.trim());
   const matchedPages = needle

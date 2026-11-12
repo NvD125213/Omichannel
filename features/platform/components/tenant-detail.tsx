@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TenantFormDialog } from "@/features/tenants/components/tenant-form-modal";
+import { AddTenantAdminDialog } from "./add-tenant-admin";
 import {
   useConnectTenantWebhook,
   useEnterTenantView,
@@ -37,6 +38,7 @@ import {
   useUpdateTenantStatus,
 } from "@/hooks/platform/use-platform";
 import { useGetTenants } from "@/hooks/tenant/use-get-tenant";
+import type { PlatformSwitch } from "@/services/platform/service";
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -52,6 +54,37 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="flex items-center justify-between gap-3 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span className="min-w-0 truncate text-right">{children}</span>
+    </div>
+  );
+}
+
+function formatDateTime(value: string | null) {
+  return value ? new Date(value).toLocaleString("vi-VN") : "Chưa có";
+}
+
+function SwitchRow({
+  id,
+  item,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  item: PlatformSwitch;
+  disabled: boolean;
+  onChange: (enabled: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <Label htmlFor={id}>{item.label}</Label>
+        <p className="text-muted-foreground text-xs">{item.description}</p>
+      </div>
+      <Switch
+        id={id}
+        checked={item.enabled}
+        disabled={disabled}
+        onCheckedChange={onChange}
+      />
     </div>
   );
 }
@@ -212,7 +245,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
           <Row label="Tài khoản">
             {messaging.account_id ? `#${messaging.account_id}` : "Chưa có"}
           </Row>
-          <Row label="Kết nối Chatwoot">
+          <Row label="Kết nối messaging">
             {messaging.reachable ? "Bình thường" : "Không kết nối được"}
           </Row>
           <Row label="Số inbox">{messaging.inbox_count ?? "—"}</Row>
@@ -252,11 +285,67 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Hệ thống được sử dụng">
+          <p className="text-muted-foreground text-xs">
+            Tắt một hệ thống thì menu bị ẩn và API trả lỗi 403 cho người dùng
+            của doanh nghiệp này. Dữ liệu vẫn được giữ nguyên.
+          </p>
+          {tenant.modules.map((item) => (
+            <SwitchRow
+              key={item.key}
+              id={`module-${item.key}`}
+              item={item}
+              disabled={updateSettings.isPending}
+              onChange={(enabled) =>
+                updateSettings.mutate({ modules: { [item.key]: enabled } })
+              }
+            />
+          ))}
+        </Card>
+        <div className="space-y-4">
+          <Card title="Hành vi AI Bot">
+            {tenant.bot_flags.map((item) => (
+              <SwitchRow
+                key={item.key}
+                id={`bot-${item.key}`}
+                item={item}
+                disabled={updateSettings.isPending}
+                onChange={(enabled) =>
+                  updateSettings.mutate({ [item.key]: enabled })
+                }
+              />
+            ))}
+          </Card>
+          <Card title="Hoạt động gần đây">
+            <Row label="Ticket mới 30 ngày">{tenant.activity.tickets_30d}</Row>
+            <Row label="Khách hàng mới 30 ngày">
+              {tenant.activity.customers_30d}
+            </Row>
+            <Row label="Tổng cuộc gọi">{tenant.activity.calls_total}</Row>
+            <Row label="Ticket gần nhất">
+              {formatDateTime(tenant.activity.last_ticket_at)}
+            </Row>
+            <Row label="Cuộc gọi gần nhất">
+              {formatDateTime(tenant.activity.last_call_at)}
+            </Row>
+          </Card>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <TenantPlanCard tenant={tenant} />
         <TenantOffboardingCard tenant={tenant} />
       </div>
 
       <Card title={`Người dùng (${tenant.users.length})`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">
+            {tenant.users.length === 0
+              ? "Doanh nghiệp chưa có tài khoản nào. Tạo tài khoản quản trị đầu tiên để họ đăng nhập và tự thêm nhân viên."
+              : "Thêm quản trị viên cho doanh nghiệp này. Nhân viên thường do quản trị viên của doanh nghiệp tự thêm."}
+          </p>
+          <AddTenantAdminDialog tenantId={tenant.id} tenantName={tenant.name} />
+        </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>

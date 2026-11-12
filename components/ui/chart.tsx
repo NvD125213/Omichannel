@@ -4,6 +4,7 @@ import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
+import { SIDEBAR_RESIZE_SETTLE_MS } from "@/components/ui/sidebar";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -61,7 +62,9 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer>
+        {/* Thanh menu thu/mở làm khung đổi rộng theo từng khung hình; vẽ lại cả biểu đồ mỗi lần như vậy làm
+            animation giật, nên chỉ vẽ lại một lần khi đã dừng. Lần vẽ đầu vẫn đo ngay, không bị chậm. */}
+        <RechartsPrimitive.ResponsiveContainer debounce={SIDEBAR_RESIZE_SETTLE_MS}>
           {children}
         </RechartsPrimitive.ResponsiveContainer>
       </div>

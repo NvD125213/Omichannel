@@ -176,6 +176,8 @@ interface MessageListProps {
   onReplyToMessage?: (draft: ReplyDraft) => void;
   /** Tin nhắn đang gửi / thất bại (optimistic UI) */
   pendingMessages?: PendingMessage[];
+  /** Tin nhắn cần cuộn tới và làm nổi bật (từ tìm kiếm toàn cục) */
+  focusMessageId?: string | null;
 }
 
 export function MessageList({
@@ -185,6 +187,7 @@ export function MessageList({
   conversationId = null,
   onReplyToMessage,
   pendingMessages = [],
+  focusMessageId = null,
 }: MessageListProps) {
   const queryClient = useQueryClient();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -200,6 +203,10 @@ export function MessageList({
     previousScrollTop: number;
   } | null>(null);
   const [showBackToLatestButton, setShowBackToLatestButton] = useState(false);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<
+    string | null
+  >(null);
+  const handledFocusKeyRef = useRef<string | null>(null);
   const [deletedMessageIds, setDeletedMessageIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -349,9 +356,11 @@ export function MessageList({
       isInitialLoadRef.current = false;
       previousMessageCountRef.current = resolvedMessages.length;
       previousLastMessageIdRef.current = latestMessageId;
-      requestAnimationFrame(() => {
-        scrollToBottom("auto");
-      });
+      if (!focusMessageId) {
+        requestAnimationFrame(() => {
+          scrollToBottom("auto");
+        });
+      }
       return;
     }
 
@@ -438,6 +447,55 @@ export function MessageList({
       cancelAnimationFrame(outerRaf);
     };
   }, [isFetchingNextPage, resolvedMessages]);
+
+  // Cuộn tới tin nhắn được chọn từ tìm kiếm; tải thêm trang cũ nếu chưa có.
+  useEffect(() => {
+    if (!focusMessageId || !conversationId) return;
+    const key = `${conversationId}:${focusMessageId}`;
+    if (handledFocusKeyRef.current === key) return;
+    if (isLoadingMessages) return;
+
+    const exists = resolvedMessages.some(
+      (m) => String(m.id ?? "") === focusMessageId,
+    );
+    if (!exists) {
+      if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+      else if (!hasNextPage && !isFetchingNextPage) {
+        handledFocusKeyRef.current = key; // không tìm thấy, bỏ qua
+      }
+      return;
+    }
+
+    handledFocusKeyRef.current = key;
+    let cancelled = false;
+    let clearTimer: ReturnType<typeof setTimeout> | null = null;
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        const vp = getViewport();
+        const node = vp?.querySelector<HTMLElement>(
+          `[data-message-id="${CSS.escape(focusMessageId)}"]`,
+        );
+        if (!node) return;
+        node.scrollIntoView({ block: "center", behavior: "auto" });
+        setHighlightedMessageId(focusMessageId);
+        clearTimer = setTimeout(() => setHighlightedMessageId(null), 2500);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      if (clearTimer) clearTimeout(clearTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    focusMessageId,
+    conversationId,
+    resolvedMessages,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoadingMessages,
+  ]);
 
   const handleScrollCapture = (event: React.UIEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -880,9 +938,12 @@ export function MessageList({
                   </div>
                 )}
                 <div
+                  data-message-id={messageId}
                   className={cn(
-                    "group flex w-full min-w-0 gap-3",
+                    "group flex w-full min-w-0 gap-3 rounded-lg transition-colors duration-500",
                     isOwnMessage && "flex-row-reverse",
+                    highlightedMessageId === messageId &&
+                      "bg-primary/10 ring-1 ring-primary/30",
                   )}
                 >
                   {!isOwnMessage && (

@@ -23,6 +23,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -256,29 +258,53 @@ function CreateTicketDialog({
   );
 }
 
-export function ChatTicketActions({
-  conversation,
-}: {
-  conversation: ChatConversation;
-}) {
+/** Trạng thái + thao tác ticket của một hội thoại, dùng chung cho cụm nút (khung rộng) và menu "⋯" (khung hẹp). */
+export function useChatTicketActions(conversation: ChatConversation | null) {
   const { hasPermission } = useAuth();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const canView = hasPermission(PERMISSIONS.VIEW_TICKETS);
   const canCreate = hasPermission(PERMISSIONS.CREATE_TICKET);
   // Kết quả tìm kiếm có thể mang id tạm, không gắn ticket được.
-  const conversationId = /^\d+$/.test(conversation.id)
-    ? Number(conversation.id)
-    : null;
+  const conversationId =
+    conversation && /^\d+$/.test(conversation.id)
+      ? Number(conversation.id)
+      : null;
   const { data: tickets } = useConversationTickets(
     conversationId,
     canView && conversationId !== null,
   );
 
+  return {
+    conversationId,
+    canView,
+    canCreate,
+    tickets: canView ? (tickets ?? []) : [],
+    openCreate: () => setIsCreateOpen(true),
+    createDialog:
+      isCreateOpen && conversation && conversationId !== null ? (
+        <CreateTicketDialog
+          conversation={conversation}
+          conversationId={conversationId}
+          onClose={() => setIsCreateOpen(false)}
+        />
+      ) : null,
+  };
+}
+
+export type ChatTicketActionsState = ReturnType<typeof useChatTicketActions>;
+
+/** Cụm nút ticket trên header (khung rộng): danh sách ticket + nút tạo ticket. */
+export function ChatTicketActions({
+  actions,
+}: {
+  actions: ChatTicketActionsState;
+}) {
+  const { conversationId, canCreate, tickets, openCreate } = actions;
   if (conversationId === null) return null;
 
   return (
     <>
-      {canView && !!tickets?.length && (
+      {tickets.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="h-8">
@@ -316,20 +342,57 @@ export function ChatTicketActions({
           size="sm"
           className="h-8"
           title="Tạo ticket"
-          onClick={() => setIsCreateOpen(true)}
+          onClick={openCreate}
         >
           <Plus className="size-4" />
-          <span className="sr-only 2xl:not-sr-only">Tạo ticket</span>
+          <span className="sr-only @2xl/chat-header:not-sr-only">
+            Tạo ticket
+          </span>
         </Button>
       )}
+    </>
+  );
+}
 
-      {isCreateOpen && (
-        <CreateTicketDialog
-          conversation={conversation}
-          conversationId={conversationId}
-          onClose={() => setIsCreateOpen(false)}
-        />
+/** Cùng các thao tác ticket nhưng là mục trong menu "⋯" của header (khung hẹp / điện thoại). */
+export function TicketMenuItems({
+  actions,
+}: {
+  actions: ChatTicketActionsState;
+}) {
+  const { conversationId, canCreate, tickets, openCreate } = actions;
+  if (conversationId === null) return null;
+  if (tickets.length === 0 && !canCreate) return null;
+
+  return (
+    <>
+      {tickets.length > 0 && (
+        <>
+          <DropdownMenuLabel className="text-muted-foreground text-xs">
+            Ticket của hội thoại ({tickets.length})
+          </DropdownMenuLabel>
+          {tickets.map((ticket) => (
+            <DropdownMenuItem key={ticket.id} asChild>
+              <Link
+                href={`/tickets/${ticket.ticket_id}`}
+                className="flex cursor-pointer flex-col items-start gap-0.5"
+              >
+                <span className="text-xs font-medium">{ticket.ticket_code}</span>
+                <span className="text-muted-foreground w-full truncate text-xs">
+                  {ticket.ticket_title}
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          ))}
+        </>
       )}
+      {canCreate && (
+        <DropdownMenuItem className="cursor-pointer" onSelect={openCreate}>
+          <Plus className="size-4" />
+          Tạo ticket
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
     </>
   );
 }

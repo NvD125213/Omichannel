@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ChannelInboxesDataList from "@/features/settings/channel/components/channel-inboxes-data-list";
+import { ChannelGuide } from "@/features/settings/channel/components/channel-guide";
+import { ZaloOaPanel } from "@/features/settings/channel/components/zalo-oa-panel";
 
 export default function ChannelPage() {
   const router = useRouter();
@@ -22,6 +24,10 @@ export default function ChannelPage() {
           Tạo kênh
         </Button>
       </div>
+
+      <ChannelGuide />
+
+      <ZaloOaPanel />
 
       <ChannelInboxesDataList />
     </div>

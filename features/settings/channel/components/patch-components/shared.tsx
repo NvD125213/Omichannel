@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy, MessageSquare, Plus, RotateCcw, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,8 +16,11 @@ import {
 } from "@/components/ai-elements/web-preview";
 import { cn } from "@/lib/utils";
 import type { ContactCaptureConfig } from "@/services/chatwoot/interface";
+import { useWidgetTheme } from "@/hooks/chatwoot/use-widget-theme";
+import { useMe } from "@/hooks/user/use-me";
 import {
   buildChatEmbedScript,
+  buildWidgetRuntimeConfig,
   buildWidgetSandboxSrcDoc,
   CHAT_PREVIEW_VARIANT_OPTIONS,
   getEmbedScriptFileName,
@@ -387,23 +390,102 @@ export function WebsiteChatPreview({
   const scriptLines = useMemo(() => scriptText.split("\n"), [scriptText]);
   const scriptFileName = getEmbedScriptFileName(previewVariant);
 
+  // Widget Omni: khung xem trước được dựng MỘT lần rồi nhận cập nhật qua postMessage,
+  // nên đổi tên/ảnh/màu/lời chào trong form không làm tải lại khung và đóng widget.
+  const omniData = useRef(previewData);
+  omniData.current = previewData;
+  const omniDoc = useMemo(
+    () =>
+      buildWidgetSandboxSrcDoc(
+        buildChatEmbedScript("omni-default", {
+          baseScript: script,
+          template: resolveChatPreviewTemplate("omni-default", inboxRecord),
+          data: omniData.current,
+          widgetAssetsOrigin,
+          previewMode: true,
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [script, widgetAssetsOrigin, previewSession],
+  );
+
   const sandboxScripts = useMemo(
     () =>
       CHAT_PREVIEW_VARIANT_OPTIONS.map((item) => ({
         id: item.id,
         label: item.label,
         description: item.description,
-        srcDoc: buildWidgetSandboxSrcDoc(
-          buildChatEmbedScript(item.id, {
-            baseScript: script,
-            template: resolveChatPreviewTemplate(item.id, inboxRecord),
-            data: previewData,
-            widgetAssetsOrigin,
-          }),
-        ),
+        srcDoc:
+          item.id === "omni-default"
+            ? omniDoc
+            : buildWidgetSandboxSrcDoc(
+                buildChatEmbedScript(item.id, {
+                  baseScript: script,
+                  template: resolveChatPreviewTemplate(item.id, inboxRecord),
+                  data: previewData,
+                  widgetAssetsOrigin,
+                }),
+              ),
       })),
-    [inboxRecord, previewData, script, widgetAssetsOrigin],
+    [inboxRecord, omniDoc, previewData, script, widgetAssetsOrigin],
   );
+
+  const { data: me } = useMe();
+  const inboxId = String(inboxRecord?.id ?? "");
+  const { data: storedTheme } = useWidgetTheme(me?.tenant_id ?? "", inboxId);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [frameReady, setFrameReady] = useState(false);
+  const latest = useRef({ previewData, theme: storedTheme?.data?.theme, previewTemplate });
+  latest.current = { previewData, theme: storedTheme?.data?.theme, previewTemplate };
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "omni-widget-ready" && event.source === frameRef.current?.contentWindow) {
+        setFrameReady(true);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  useEffect(() => setFrameReady(false), [omniDoc, previewVariant]);
+
+  const pushToFrame = (includeTheme: boolean) => {
+    const target = frameRef.current?.contentWindow;
+    if (!target) return;
+    const { previewData: data, theme, previewTemplate: template } = latest.current;
+    target.postMessage(
+      { type: "omni-widget-config", config: buildWidgetRuntimeConfig("omni-default", { template, data, widgetAssetsOrigin }) },
+      window.location.origin,
+    );
+    if (includeTheme && theme) {
+      target.postMessage({ type: "omni-widget-theme", theme }, window.location.origin);
+    }
+  };
+
+  // Đổi form: cập nhật tại chỗ ngay (khung hình kế tiếp)
+  useEffect(() => {
+    if (!frameReady || previewVariant !== "omni-default") return;
+    const id = requestAnimationFrame(() => pushToFrame(false));
+    return () => cancelAnimationFrame(id);
+  }, [previewData, frameReady, previewVariant]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Khung vừa sẵn sàng hoặc giao diện đã lưu thay đổi: áp giao diện đã lưu của kênh
+  useEffect(() => {
+    if (!frameReady || previewVariant !== "omni-default") return;
+    pushToFrame(true);
+  }, [frameReady, previewVariant, storedTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Phòng khi tín hiệu "sẵn sàng" bị lỡ: gửi lại định kỳ cho tới khi widget phản hồi
+  useEffect(() => {
+    if (frameReady || previewVariant !== "omni-default" || !omniDoc) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      pushToFrame(true);
+      tries += 1;
+      if (tries > 40) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [frameReady, previewVariant, omniDoc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = async () => {
     if (!embedScript.trim()) {
@@ -427,7 +509,7 @@ export function WebsiteChatPreview({
   };
 
   return (
-    <aside className="flex h-full min-h-0 min-w-0 flex-col">
+    <aside className="flex h-[78vh] min-h-112 min-w-0 flex-col xl:sticky xl:top-4 xl:h-[calc(100vh-2rem)] xl:max-h-224">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/70 bg-background">
         <Tabs
           value={previewTab}
@@ -458,9 +540,9 @@ export function WebsiteChatPreview({
             </TabsList>
           </div>
 
-          <TabsContent value="widget" className="mt-0 flex-1 p-4 outline-none">
+          <TabsContent value="widget" className="mt-0 flex min-h-0 flex-1 flex-col p-4 outline-none">
             <WebPreview
-              className="min-h-128 overflow-hidden rounded-xl"
+              className="h-full min-h-0 overflow-hidden rounded-xl"
               scripts={sandboxScripts}
               defaultScriptId={previewVariant}
               reloadKey={previewSession}
@@ -484,7 +566,7 @@ export function WebsiteChatPreview({
                   Reset phiên
                 </Button>
               </WebPreviewNavigation>
-              <WebPreviewBody className="min-h-112 bg-[#f4f4f5]" />
+              <WebPreviewBody ref={frameRef} className="min-h-0 bg-[#f4f4f5]" />
             </WebPreview>
           </TabsContent>
 

@@ -61,6 +61,17 @@ export const useConnectTenantWebhook = (tenantId: string) =>
     "Không kết nối được webhook",
   );
 
+export const useCreateTenantAdmin = (tenantId: string) =>
+  usePlatformMutation(
+    (data: {
+      username: string;
+      email: string;
+      password: string;
+      fullname?: string;
+    }) => platformService.createTenantAdmin(tenantId, data),
+    "Không tạo được tài khoản quản trị",
+  );
+
 export const useEnterTenantView = () =>
   useMutation({
     mutationFn: async (tenant: { id: string; name: string }) => {

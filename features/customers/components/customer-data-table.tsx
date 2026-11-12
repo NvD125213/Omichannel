@@ -222,6 +222,12 @@ export function CustomerDataTable({
             <span className="text-sm text-muted-foreground">
               {customer.email}
             </span>
+            {/* Điện thoại: cột "Số điện thoại" nằm ngoài màn hình nên hiện luôn số dưới tên khách */}
+            {customer.phone && (
+              <span className="text-sm text-muted-foreground sm:hidden">
+                {customer.phone}
+              </span>
+            )}
           </div>
         );
       },

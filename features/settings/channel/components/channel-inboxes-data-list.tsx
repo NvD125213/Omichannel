@@ -9,7 +9,9 @@ import {
   Globe,
   Mail,
   MessageCircle,
+  Palette,
   Pencil,
+  SlidersHorizontal,
   Play,
   Search,
   Trash2,
@@ -39,6 +41,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useListTenantInboxes } from "@/hooks/chatwoot/use-chatwoot";
+import { InboxSettingsDialog } from "./inbox-settings-dialog";
 import { useMe } from "@/hooks/user/use-me";
 import { cn } from "@/lib/utils";
 
@@ -345,7 +348,7 @@ function InboxDetailDialog({
             </Avatar>
             <span className="truncate">{inbox.name}</span>
           </DialogTitle>
-          <DialogDescription>Chi tiết kênh kết nối Chatwoot.</DialogDescription>
+          <DialogDescription>Chi tiết kênh đã kết nối.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2.5">
@@ -380,6 +383,9 @@ export default function ChannelInboxesDataList() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [viewingInbox, setViewingInbox] = useState<ChannelInboxItem | null>(
+    null,
+  );
+  const [settingsInbox, setSettingsInbox] = useState<ChannelInboxItem | null>(
     null,
   );
   const { data: currentUser } = useMe();
@@ -462,7 +468,7 @@ export default function ChannelInboxesDataList() {
             description={
               query.trim()
                 ? "Thử đổi từ khóa tìm kiếm."
-                : "Các kênh Chatwoot (inbox) sẽ hiển thị tại đây khi được kết nối."
+                : "Các kênh đã kết nối sẽ hiển thị tại đây."
             }
             showButton={false}
             buttonText=""
@@ -572,6 +578,40 @@ export default function ChannelInboxesDataList() {
                             <TooltipContent>Sandbox</TooltipContent>
                           </Tooltip>
                         ) : null} */}
+                        {isWebWidgetChannel(inbox.channelType) ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+                                onClick={() =>
+                                  router.push(
+                                    `/settings/channel/${inbox.id}/appearance`,
+                                  )
+                                }
+                              >
+                                <Palette className="size-3.5" />
+                                <span className="sr-only">Giao diện widget</span>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Giao diện widget</TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+                              onClick={() => setSettingsInbox(inbox)}
+                            >
+                              <SlidersHorizontal className="size-3.5" />
+                              <span className="sr-only">Cài đặt nâng cao</span>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Cài đặt nâng cao</TooltipContent>
+                        </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
@@ -654,6 +694,16 @@ export default function ChannelInboxesDataList() {
           if (!open) setViewingInbox(null);
         }}
       />
+
+      {settingsInbox && (
+        <InboxSettingsDialog
+          key={settingsInbox.id}
+          tenantId={tenantId}
+          inboxId={settingsInbox.id}
+          inboxName={settingsInbox.name}
+          onClose={() => setSettingsInbox(null)}
+        />
+      )}
     </div>
   );
 }

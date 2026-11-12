@@ -7,6 +7,8 @@ import {
   type CustomerLinkResult,
   type ExportCustomersParams,
   type GetCustomerProfileParams,
+  type NewCustomerNote,
+  type UpdateConversationMemoryRequest,
 } from "@/services/customer/crm-service";
 import type { ApiResponse } from "@/services/customer/service";
 
@@ -32,16 +34,108 @@ export const useCustomerProfile = (
     placeholderData: (previousData) => previousData,
   });
 
+export const useCustomerTimeline = (
+  id: string,
+  params: GetCustomerProfileParams,
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["customer-timeline", id, params],
+    queryFn: () => customerCrmService.getTimeline(id, params),
+    enabled: enabled && !!id,
+    placeholderData: (previousData) => previousData,
+  });
+
+/** Ghi chú xuất hiện ở hồ sơ, danh sách ghi chú, thông tin nhanh và popup cuộc gọi. */
+function invalidateCustomerNotes(
+  queryClient: ReturnType<typeof useQueryClient>,
+  id: string,
+) {
+  for (const key of [
+    "customer-profile",
+    "customer-timeline",
+    "customer-notes",
+    "customer-snapshot",
+  ]) {
+    queryClient.invalidateQueries({ queryKey: [key, id] });
+  }
+  queryClient.invalidateQueries({ queryKey: ["call-context"] });
+}
+
+export const useCustomerSnapshot = (
+  id: string | null | undefined,
+  enabled = true,
+) =>
+  useQuery({
+    queryKey: ["customer-snapshot", id],
+    queryFn: () => customerCrmService.getSnapshot(id ?? ""),
+    enabled: enabled && !!id,
+    select: (res) => (res.status_code < 400 ? res.data : null),
+  });
+
+export const useCustomerNotes = (
+  id: string,
+  params: { page?: number; page_size?: number; search?: string },
+) =>
+  useQuery({
+    queryKey: ["customer-notes", id, params],
+    queryFn: () => customerCrmService.getNotes(id, params),
+    enabled: !!id,
+    placeholderData: (previousData) => previousData,
+  });
+
+/** Nhận chuỗi nội dung hoặc đối tượng kèm cuộc gọi/ticket đang xử lý. */
 export const useAddCustomerNote = (id: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: string) => customerCrmService.addNote(id, content),
+    mutationFn: (input: string | NewCustomerNote) =>
+      customerCrmService.addNote(
+        id,
+        typeof input === "string" ? { content: input } : input,
+      ),
     onSuccess: (res) => {
       toastApiMutation(res, "Đã thêm ghi chú", "Không thêm được ghi chú");
-      queryClient.invalidateQueries({ queryKey: ["customer-profile", id] });
+      invalidateCustomerNotes(queryClient, id);
     },
     onError: (error) =>
       toast.error(errorMessage(error, "Không thêm được ghi chú")),
+  });
+};
+
+export const useUpdateCustomerNote = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      noteId,
+      ...data
+    }: {
+      noteId: string;
+      content?: string;
+      is_pinned?: boolean;
+    }) => customerCrmService.updateNote(id, noteId, data),
+    onSuccess: (res) => {
+      toastApiMutation(
+        res,
+        "Đã cập nhật ghi chú",
+        "Không cập nhật được ghi chú",
+      );
+      invalidateCustomerNotes(queryClient, id);
+    },
+    onError: (error) =>
+      toast.error(errorMessage(error, "Không cập nhật được ghi chú")),
+  });
+};
+
+export const useDeleteCustomerNote = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (noteId: string) => customerCrmService.deleteNote(id, noteId),
+    onSuccess: (res) => {
+      toastApiMutation(res, "Đã xóa ghi chú", "Không xóa được ghi chú");
+      invalidateCustomerNotes(queryClient, id);
+    },
+    onError: (error) =>
+      toast.error(errorMessage(error, "Không xóa được ghi chú")),
   });
 };
 
@@ -56,6 +150,80 @@ export const useConversationCustomer = (
       customerCrmService.getConversationCustomer(conversationId ?? 0, tenantId),
     enabled: enabled && conversationId !== null,
   });
+
+export const useConversationMemory = (
+  conversationId: number | null,
+  tenantId: string | undefined,
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: ["conversation-memory", conversationId, tenantId],
+    queryFn: () =>
+      customerCrmService.getConversationMemory(conversationId ?? 0, tenantId),
+    enabled: enabled && conversationId !== null,
+  });
+
+export const useUpdateConversationMemory = (
+  conversationId: number,
+  tenantId: string | undefined,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      data: Omit<
+        UpdateConversationMemoryRequest,
+        "conversation_id" | "tenant_id"
+      >,
+    ) =>
+      customerCrmService.updateConversationMemory({
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+        ...data,
+      }),
+    onSuccess: (res) => {
+      if (
+        toastApiMutation(
+          res,
+          "Đã cập nhật trí nhớ về khách",
+          "Không cập nhật được trí nhớ",
+        )
+      ) {
+        queryClient.setQueryData(
+          ["conversation-memory", conversationId, tenantId],
+          res,
+        );
+      }
+    },
+    onError: (error) =>
+      toast.error(errorMessage(error, "Không cập nhật được trí nhớ")),
+  });
+};
+
+export const useClearConversationMemory = (
+  conversationId: number,
+  tenantId: string | undefined,
+) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      customerCrmService.clearConversationMemory(conversationId, tenantId),
+    onSuccess: (res) => {
+      if (
+        toastApiMutation(
+          res,
+          "Đã xóa trí nhớ về khách",
+          "Không xóa được trí nhớ",
+        )
+      ) {
+        queryClient.invalidateQueries({
+          queryKey: ["conversation-memory", conversationId, tenantId],
+        });
+      }
+    },
+    onError: (error) =>
+      toast.error(errorMessage(error, "Không xóa được trí nhớ")),
+  });
+};
 
 export const useCreateCustomerFromConversation = (conversationId: number) => {
   const queryClient = useQueryClient();

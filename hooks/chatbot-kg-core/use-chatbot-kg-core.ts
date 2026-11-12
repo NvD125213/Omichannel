@@ -61,8 +61,6 @@ export const chatbotKgCoreKeys = {
     [...chatbotKgCoreKeys.all, "agents", params ?? {}] as const,
   agent: (agentId: string) =>
     [...chatbotKgCoreKeys.all, "agent", agentId] as const,
-  agentLeads: (agentId: string, params?: KgCore.ListAgentLeadsParams) =>
-    [...chatbotKgCoreKeys.agent(agentId), "leads", params ?? {}] as const,
 };
 
 export const useGetHealthReady = () => {
@@ -328,18 +326,6 @@ export const useGetAgentById = (agentId: string) => {
     queryKey: chatbotKgCoreKeys.agent(agentId),
     queryFn: () => chatbotKgCoreService.getAgentById(agentId),
     enabled: !!agentId,
-  });
-};
-
-export const useListAgentLeads = (
-  agentId: string,
-  params?: KgCore.ListAgentLeadsParams,
-) => {
-  return useQuery({
-    queryKey: chatbotKgCoreKeys.agentLeads(agentId, params),
-    queryFn: () => chatbotKgCoreService.listAgentLeads(agentId, params),
-    enabled: !!agentId,
-    placeholderData: keepPreviousData,
   });
 };
 
@@ -677,27 +663,6 @@ export const useDeleteAgentById = () => {
   return useMutation({
     mutationFn: (agentId: string) =>
       chatbotKgCoreService.deleteAgentById(agentId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: chatbotKgCoreKeys.all });
-    },
-    onError: (error: unknown) => {
-      const message = (error as { response?: { data?: { message?: string } } })
-        ?.response?.data?.message;
-      toast.error(message || "Có lỗi xảy ra khi gọi kg-core API");
-    },
-  });
-};
-
-export const usePatchLead = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      leadId,
-      data,
-    }: {
-      leadId: string;
-      data: KgCore.PatchLeadRequest;
-    }) => chatbotKgCoreService.patchLead(leadId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: chatbotKgCoreKeys.all });
     },

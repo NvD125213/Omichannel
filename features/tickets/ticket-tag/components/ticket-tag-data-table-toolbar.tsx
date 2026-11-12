@@ -27,7 +27,7 @@ export function DataTableToolbar<TData>({
           <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <TagFormDialog tagType={tagType} />
       </div>
     </div>

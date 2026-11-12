@@ -13,6 +13,8 @@ export interface CustomerBrief {
   email: string | null;
 }
 
+export type SlaStatus = "on_track" | "at_risk" | "breached" | "met";
+
 export interface OpenTicket {
   id: string;
   code: string;
@@ -20,6 +22,9 @@ export interface OpenTicket {
   status: string;
   priority: string | null;
   created_at: string;
+  assigned_to_name?: string | null;
+  sla_status?: SlaStatus | null;
+  resolution_due_at?: string | null;
 }
 
 export type CustomerMatchStatus = "linked" | "matched" | "ambiguous" | "none";
@@ -46,6 +51,23 @@ export interface ConversationCustomerContext extends CustomerMatchContext {
   };
 }
 
+/** Trí nhớ bot đã ghi về khách của một hội thoại. `by`: bot tự ghi hay nhân viên đã sửa (bot không ghi đè). */
+export interface ConversationMemory {
+  facts: { key: string; value: string; by: "bot" | "staff" }[];
+  summary: string | null;
+  conversation_count: number;
+  updated_at: string | null;
+  exists: boolean;
+}
+
+export interface UpdateConversationMemoryRequest {
+  conversation_id: number;
+  tenant_id?: string;
+  /** Khóa: name, company, phone, email, need, quantity, budget, timeline, preferences. null để xóa mục. */
+  facts?: Record<string, string | null>;
+  summary?: string | null;
+}
+
 export type TimelineKind = "conversation" | "call" | "ticket" | "note";
 
 interface TimelineBase {
@@ -62,6 +84,10 @@ export interface TimelineTicket extends TimelineBase {
     status: string;
     priority: string | null;
     closed_at: string | null;
+    created_at?: string | null;
+    assigned_to_name?: string | null;
+    sla_status?: SlaStatus | null;
+    resolution_due_at?: string | null;
   };
 }
 
@@ -77,7 +103,12 @@ export interface TimelineCall extends TimelineBase {
     billsec: number | null;
     recording_url: string | null;
     ticket_id: string | null;
+    ticket_code?: string | null;
+    started_at?: string | null;
+    answered_at?: string | null;
+    hotline?: string | null;
     username: string | null;
+    agent_name?: string | null;
   };
 }
 
@@ -94,9 +125,29 @@ export interface TimelineConversation extends TimelineBase {
   };
 }
 
+/** Ghi chú trong nhật ký khách hàng; nguồn là cuộc gọi hoặc ticket nếu viết lúc đang xử lý. */
+export interface CustomerNote {
+  id: string;
+  content: string;
+  username: string | null;
+  author_name?: string | null;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string | null;
+  is_pinned?: boolean;
+  can_edit?: boolean;
+  call?: {
+    sip_call_id: string;
+    direction: string;
+    phone_number: string;
+    started_at: string | null;
+  } | null;
+  ticket?: { id: string; code: string; title: string } | null;
+}
+
 export interface TimelineNote extends TimelineBase {
   kind: "note";
-  data: { id: string; content: string; username: string | null };
+  data: CustomerNote;
 }
 
 export type TimelineItem =
@@ -105,29 +156,76 @@ export type TimelineItem =
   | TimelineConversation
   | TimelineNote;
 
+export interface CustomerSummary {
+  notes: number;
+  tickets?: number;
+  open_tickets?: number;
+  resolved_tickets?: number;
+  calls?: number;
+  inbound_calls?: number;
+  outbound_calls?: number;
+  missed_calls?: number;
+  talk_seconds?: number;
+  conversations?: number;
+  csat?: { average: number; count: number } | null;
+  last_interaction_at: string | null;
+}
+
+export interface CustomerTag {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
 export interface CustomerProfile {
   customer: CustomerBrief & {
     tenant_id: string | null;
     is_active: number;
     created_at: string;
+    updated_at?: string | null;
+    created_by_name?: string | null;
     custom_fields: Record<string, CustomFieldValue>;
     merged_into: string | null;
     merged_contacts: { phone?: string; email?: string }[];
-    tags: { id: string; name: string; color: string | null }[];
+    tags: CustomerTag[];
   };
   sections: ObjectSchemaSection[];
   fields: ObjectSchemaField[];
-  summary: {
-    notes: number;
-    tickets?: number;
-    open_tickets?: number;
-    calls?: number;
-  };
-  timeline: {
-    items: TimelineItem[];
-    conversations_partial: boolean;
-    pagination: Pagination;
-  };
+  summary: CustomerSummary;
+  pinned_notes: CustomerNote[];
+  handled_by: { user_id: string; name: string; interactions: number }[];
+  duplicates: CustomerBrief[];
+  channels: { channel: string; conversations: number }[];
+  timeline: CustomerTimeline;
+}
+
+export interface CustomerTimeline {
+  items: TimelineItem[];
+  conversations_partial: boolean;
+  pagination: Pagination;
+}
+
+/** Thông tin nhanh cho popup cuộc gọi và thẻ khách hàng trong ticket. */
+export interface CustomerSnapshot {
+  created_at: string;
+  tags: CustomerTag[];
+  highlights: { field: ObjectSchemaField; value: CustomFieldValue }[];
+  summary: CustomerSummary;
+  recent_notes: CustomerNote[];
+}
+
+export interface CustomerNotesPage {
+  items: CustomerNote[];
+  pagination: Pagination;
+}
+
+export interface NewCustomerNote {
+  content: string;
+  is_pinned?: boolean;
+  /** Cuộc gọi đang xử lý khi viết ghi chú */
+  sip_call_id?: string;
+  /** Ticket đang xử lý khi viết ghi chú */
+  ticket_id?: string;
 }
 
 export interface GetCustomerProfileParams {
@@ -171,14 +269,11 @@ export interface CustomerLinkResult {
   candidates?: CustomerBrief[];
 }
 
+/** Mọi lead nằm ở danh sách lead OmniHub (customer-provided-info), kể cả lead AI agent thu */
 export interface ConvertLeadRequest {
-  source: "provided_info" | "agent";
+  source: "provided_info";
   lead_id: string;
   customer_id?: string;
-  name?: string;
-  phone?: string;
-  email?: string;
-  note?: string;
 }
 
 export interface ExportCustomersParams {
@@ -219,10 +314,55 @@ export const customerCrmService = {
     return response.data;
   },
 
-  addNote: async (id: string, content: string) => {
-    const response = await apiClient.post<ApiResponse<{ id: string }>>(
+  getTimeline: async (id: string, params: GetCustomerProfileParams) => {
+    const response = await apiClient.get<ApiResponse<CustomerTimeline>>(
+      `/customers/${id}/timeline`,
+      { params },
+    );
+    return response.data;
+  },
+
+  getSnapshot: async (id: string) => {
+    const response = await apiClient.get<ApiResponse<CustomerSnapshot>>(
+      `/customers/${id}/snapshot`,
+    );
+    return response.data;
+  },
+
+  getNotes: async (
+    id: string,
+    params: { page?: number; page_size?: number; search?: string },
+  ) => {
+    const response = await apiClient.get<ApiResponse<CustomerNotesPage>>(
       `/customers/${id}/notes`,
-      { content },
+      { params },
+    );
+    return response.data;
+  },
+
+  addNote: async (id: string, note: NewCustomerNote) => {
+    const response = await apiClient.post<ApiResponse<CustomerNote>>(
+      `/customers/${id}/notes`,
+      note,
+    );
+    return response.data;
+  },
+
+  updateNote: async (
+    id: string,
+    noteId: string,
+    data: { content?: string; is_pinned?: boolean },
+  ) => {
+    const response = await apiClient.put<ApiResponse<CustomerNote>>(
+      `/customers/${id}/notes/${noteId}`,
+      data,
+    );
+    return response.data;
+  },
+
+  deleteNote: async (id: string, noteId: string) => {
+    const response = await apiClient.delete<ApiResponse<{ id: string }>>(
+      `/customers/${id}/notes/${noteId}`,
     );
     return response.data;
   },
@@ -236,6 +376,33 @@ export const customerCrmService = {
     >("/customers/conversation-customer", {
       params: { conversation_id: conversationId, tenant_id: tenantId },
     });
+    return response.data;
+  },
+
+  getConversationMemory: async (conversationId: number, tenantId?: string) => {
+    const response = await apiClient.get<ApiResponse<ConversationMemory>>(
+      "/customers/conversation-memory",
+      { params: { conversation_id: conversationId, tenant_id: tenantId } },
+    );
+    return response.data;
+  },
+
+  updateConversationMemory: async (data: UpdateConversationMemoryRequest) => {
+    const response = await apiClient.put<ApiResponse<ConversationMemory>>(
+      "/customers/conversation-memory",
+      data,
+    );
+    return response.data;
+  },
+
+  clearConversationMemory: async (
+    conversationId: number,
+    tenantId?: string,
+  ) => {
+    const response = await apiClient.delete<ApiResponse<{ removed: number }>>(
+      "/customers/conversation-memory",
+      { params: { conversation_id: conversationId, tenant_id: tenantId } },
+    );
     return response.data;
   },
 

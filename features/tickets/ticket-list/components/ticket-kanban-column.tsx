@@ -94,7 +94,7 @@ export function TicketKanbanColumn({
     <div
       ref={setNodeRef}
       className={cn(
-        "bg-muted/40 flex h-full w-64 shrink-0 flex-col overflow-hidden rounded-lg border transition-colors",
+        "bg-muted/40 flex h-full w-64 shrink-0 snap-start flex-col overflow-hidden rounded-lg border transition-colors",
         isOver && "ring-primary bg-muted ring-2",
       )}
     >

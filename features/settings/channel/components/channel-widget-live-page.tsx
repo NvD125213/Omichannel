@@ -97,8 +97,8 @@ export function ChannelWidgetLivePage({ inboxId }: ChannelWidgetLivePageProps) {
             <div className="rounded-2xl border border-[#d4dcfa] bg-white p-5 shadow-[0_12px_32px_rgba(110,133,250,0.12)]">
               <h2 className="text-base font-semibold">Nội dung demo</h2>
               <p className="mt-2 text-sm leading-6 text-[#7b88b8]">
-                Trang này chạy widget FSEL tùy chỉnh (không dùng khung Chatwoot
-                mặc định). Tin nhắn gửi qua Widget API của Chatwoot.
+                Trang này chạy widget FSEL tùy chỉnh (không dùng khung chat
+                mặc định). Tin nhắn gửi qua Widget API của hệ thống.
               </p>
             </div>
             <div className="rounded-2xl border border-dashed border-[#d4dcfa] bg-white/60 p-5 text-sm text-[#7b88b8]">

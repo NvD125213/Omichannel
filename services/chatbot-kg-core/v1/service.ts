@@ -471,19 +471,6 @@ export const chatbotKgCoreService = {
     return response.data;
   },
 
-  /** GET /v1/agents/:agent_id/leads — List Agent Leads */
-  listAgentLeads: async (
-    agentId: string,
-    params?: KgCore.ListAgentLeadsParams,
-  ): Promise<KgCore.ListAgentLeadsResponse> => {
-    const response =
-      await apiChatbotCoreConfig.get<KgCore.ListAgentLeadsResponse>(
-        `/v1/agents/${agentId}/leads`,
-        { params: cleanParams(params ?? {}) },
-      );
-    return response.data;
-  },
-
   /** GET /v1/agents/:agent_id — Get Agent Flat */
   getAgentById: async (agentId: string): Promise<KgCore.KgAgent> => {
     const response = await apiChatbotCoreConfig.get<KgCore.KgAgent>(
@@ -516,18 +503,6 @@ export const chatbotKgCoreService = {
     const response = await apiChatbotCoreConfig.get<KgCore.ListAgentsResponse>(
       `/v1/agents`,
       { params: cleanParams(params ?? {}) },
-    );
-    return response.data;
-  },
-
-  /** PATCH /v1/leads/:lead_id — Patch Lead */
-  patchLead: async (
-    leadId: string,
-    data: KgCore.PatchLeadRequest,
-  ): Promise<KgCore.KgLead> => {
-    const response = await apiChatbotCoreConfig.patch<KgCore.KgLead>(
-      `/v1/leads/${leadId}`,
-      data,
     );
     return response.data;
   },
@@ -567,5 +542,50 @@ export const chatbotKgCoreService = {
         payload,
       );
     return response.data;
+  },
+
+  /** GET /v1/graphs/:graph_id/taxonomy — bộ nhãn phân khúc/chủ đề */
+  listTaxonomy: async (
+    graphId: string,
+    params?: { kind?: KgCore.TaxonomyKind; status?: KgCore.TaxonomyStatus },
+  ): Promise<KgCore.TaxonomyList> => {
+    const response = await apiChatbotCoreConfig.get<KgCore.TaxonomyList>(
+      `/v1/graphs/${graphId}/taxonomy`,
+      { params: cleanParams(params ?? {}) },
+    );
+    return response.data;
+  },
+
+  createTaxonomyLabel: async (
+    graphId: string,
+    data: KgCore.TaxonomyLabelCreate,
+  ): Promise<KgCore.TaxonomyLabel> => {
+    const response = await apiChatbotCoreConfig.post<KgCore.TaxonomyLabel>(
+      `/v1/graphs/${graphId}/taxonomy`,
+      data,
+    );
+    return response.data;
+  },
+
+  /** Duyệt nhãn AI đề xuất = PATCH {status: "approved"}, có thể sửa tên/mô tả cùng lúc */
+  updateTaxonomyLabel: async (
+    graphId: string,
+    labelId: string,
+    data: KgCore.TaxonomyLabelUpdate,
+  ): Promise<KgCore.TaxonomyLabel> => {
+    const response = await apiChatbotCoreConfig.patch<KgCore.TaxonomyLabel>(
+      `/v1/graphs/${graphId}/taxonomy/${labelId}`,
+      data,
+    );
+    return response.data;
+  },
+
+  deleteTaxonomyLabel: async (
+    graphId: string,
+    labelId: string,
+  ): Promise<void> => {
+    await apiChatbotCoreConfig.delete(
+      `/v1/graphs/${graphId}/taxonomy/${labelId}`,
+    );
   },
 };

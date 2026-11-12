@@ -66,6 +66,8 @@ interface AuthContextType {
   hasAnyPermission: (permissions: Permission[]) => boolean;
   hasAllPermissions: (permissions: Permission[]) => boolean;
   isPlatformAdmin: boolean;
+  /** Hệ thống tenant được dùng; thiếu key nghĩa là bật. */
+  modules: Record<string, boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -122,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [meData?.permissions],
   );
   const isPlatformAdmin = meData?.is_platform_admin === true;
+  const modules = useMemo(() => meData?.modules ?? {}, [meData?.modules]);
 
   const isConnectionError =
     hasToken && isError && isNetworkAuthError(error);
@@ -251,6 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         hasAnyPermission,
         hasAllPermissions,
         isPlatformAdmin,
+        modules,
       }}
     >
       {children}

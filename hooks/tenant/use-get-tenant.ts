@@ -95,6 +95,12 @@ export const useCreateTenant = () => {
         "Tạo tenant thành công",
         "Có lỗi xảy ra khi tạo tenant",
       );
+      const firstAdmin = (res as any)?.data?.first_admin;
+      if (firstAdmin && firstAdmin.created === false) {
+        toast.warning(
+          `Đã tạo doanh nghiệp nhưng chưa tạo được tài khoản quản trị: ${firstAdmin.message ?? "lỗi không rõ"}. Hãy thêm ở trang Người dùng.`,
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
     },
     onError: (error: any) => {

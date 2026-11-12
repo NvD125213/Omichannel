@@ -1,20 +1,33 @@
-import { AiOverview } from "@/features/ai-dashboard/components/ai-overview";
+"use client";
+
+import { useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { AiReportView } from "@/features/analytics/components/ai/ai-report";
+import { AnalyticsPage } from "@/features/analytics/components/kit/analytics-page";
 
 export default function AIDashboardPage() {
-  return (
-    <>
-      <div className="px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Tổng quan AI</h1>
-          <p className="text-muted-foreground">
-            Số liệu thật từ đồ thị tri thức của doanh nghiệp
-          </p>
-        </div>
-      </div>
+  const [includeTests, setIncludeTests] = useState(false);
 
-      <div className="@container/main space-y-4 px-4 pb-6 sm:space-y-6 sm:px-6 lg:px-8">
-        <AiOverview />
-      </div>
-    </>
+  return (
+    <AnalyticsPage
+      title="Báo cáo AI chatbot"
+      description="Hiệu quả của bot với khách thật, phễu chuyển đổi, câu bot chưa trả lời được, hạn mức và kho tri thức."
+      scrollable
+      toolbar={
+        <div className="flex items-center gap-2">
+          <Switch
+            id="ai-include-tests"
+            checked={includeTests}
+            onCheckedChange={setIncludeTests}
+          />
+          <Label htmlFor="ai-include-tests" className="text-muted-foreground text-xs font-normal">
+            Gồm phiên thử nghiệm
+          </Label>
+        </div>
+      }
+    >
+      {(range) => <AiReportView range={range} includeTests={includeTests} />}
+    </AnalyticsPage>
   );
 }

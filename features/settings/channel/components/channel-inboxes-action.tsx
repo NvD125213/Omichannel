@@ -13,10 +13,13 @@ import {
   Loader2,
   Mail,
   MessageCircle,
+  MessageCircleMore,
   MessageSquareText,
   Phone,
   Search,
   Send,
+  ShoppingBag,
+  Store,
   UsersRound,
 } from "lucide-react";
 import Stepper, { Step } from "@/components/stepper";
@@ -141,7 +144,7 @@ const CHANNEL_META: Record<
   },
   sms: {
     title: "SMS",
-    description: "Kênh SMS theo chuẩn Chatwoot (provider_config).",
+    description: "Nhắn tin SMS qua nhà cung cấp của bạn.",
     icon: MessageSquareText,
     color:
       "bg-amber-500/15 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
@@ -182,6 +185,21 @@ const CHANNEL_META: Record<
       "bg-lime-500/15 text-lime-600 dark:bg-lime-500/20 dark:text-lime-400",
   },
 };
+
+const COMING_SOON_CHANNELS = [
+  {
+    title: "Shopee",
+    description: "Chat với người mua trên gian hàng Shopee.",
+    icon: ShoppingBag,
+    color: "bg-orange-500/15 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400",
+  },
+  {
+    title: "TikTok Shop",
+    description: "Hỗ trợ khách hàng đến từ gian hàng TikTok Shop.",
+    icon: Store,
+    color: "bg-pink-500/15 text-pink-600 dark:bg-pink-500/20 dark:text-pink-400",
+  },
+];
 
 const CHANNEL_TYPE_TO_KEY: Record<string, ChannelKey> = {
   "Channel::WebWidget": "website",
@@ -1068,6 +1086,46 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                   </button>
                 );
               })}
+              {!isEdit && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => router.push("/settings/channel/zalo")}
+                    className="flex cursor-pointer flex-col gap-3 rounded-xl border-2 border-border/70 p-4 text-left transition-colors hover:border-primary/40 hover:bg-muted/30"
+                  >
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-blue-500/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                      <MessageCircleMore className="size-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold">Zalo OA</p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Nhận và trả lời tin nhắn Official Account, thiết lập từng bước ngay tại đây.
+                      </p>
+                    </div>
+                  </button>
+                  {COMING_SOON_CHANNELS.map((channel) => (
+                    <div
+                      key={channel.title}
+                      aria-disabled="true"
+                      className="flex cursor-not-allowed flex-col gap-3 rounded-xl border-2 border-dashed border-border/70 p-4 opacity-70"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className={cn("flex size-10 items-center justify-center rounded-lg", channel.color)}>
+                          <channel.icon className="size-5" />
+                        </div>
+                        <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                          Sắp ra mắt
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold">{channel.title}</p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">{channel.description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           </div>
         </Step>

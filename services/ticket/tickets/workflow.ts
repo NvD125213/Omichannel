@@ -85,6 +85,15 @@ export interface CreateTicketFromConversationRequest {
   assigned_to?: string;
 }
 
+export interface CreateTicketForCustomerRequest {
+  title: string;
+  description?: string;
+  priority: string;
+  customer_id: string;
+  flow_id?: string;
+  assigned_to?: string;
+}
+
 interface PagedLinks {
   items: TicketConversationLink[];
   total: number;
@@ -170,6 +179,13 @@ export const ticketWorkflowService = {
   createFromConversation: async (
     payload: CreateTicketFromConversationRequest,
   ) => {
+    const response = await apiClient.post<
+      ApiBody<{ id: string; code: string }>
+    >(`/tickets`, payload);
+    return response.data;
+  },
+
+  createForCustomer: async (payload: CreateTicketForCustomerRequest) => {
     const response = await apiClient.post<
       ApiBody<{ id: string; code: string }>
     >(`/tickets`, payload);

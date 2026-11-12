@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../components/softphone/softphone.css";
+@import "../features/analytics/analytics.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -144,17 +146,62 @@
     background-attachment: fixed;
   }
 
+  /* Phông chữ người dùng chọn (config/app-fonts.ts, nạp ở app/fonts.ts). Biến --font-* nằm trên <body>
+     nên luật phải đặt lên chính <body>. Thêm phông mới thì thêm một luật ở đây. */
+  :root.font-noto-sans body {
+    font-family: var(--font-noto-sans), ui-sans-serif, system-ui, sans-serif;
+  }
   :root.font-inter body {
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   }
+  :root.font-be-vietnam-pro body {
+    font-family: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-roboto body {
+    font-family: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-open-sans body {
+    font-family: var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-source-sans-3 body {
+    font-family: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-ibm-plex-sans body {
+    font-family: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  }
   :root.font-manrope body {
     font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-plus-jakarta-sans body {
+    font-family: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-nunito body {
+    font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-montserrat body {
+    font-family: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  }
+  :root.font-lexend body {
+    font-family: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
   }
   :root.font-system body {
     font-family:
       ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
       "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   }
+}
+
+/* <main> của layout settings đặt overflow-auto nhưng không hề cuộn (cả trang cuộn ở cấp tài liệu), mà
+   `position: sticky` lại bám vào tổ tiên gần nhất có overflow nên phần tử dính bên trong không bao giờ
+   dính. Trang nào có phần tử dính đánh dấu `data-sticky-page` ở phần tử gốc để main thôi làm vùng cuộn. */
+main:has(> [data-sticky-page]) {
+  overflow: visible;
+}
+
+/* Trong lúc thanh menu thu/mở, biểu đồ giữ chiều rộng cũ cho tới khi animation xong (components/ui/chart.tsx).
+   Cắt phần dư để biểu đồ không tràn sang khối bên cạnh trong khoảng đó. */
+[data-sidebar-resizing] [data-slot="chart"] {
+  overflow: hidden;
 }
 
 @layer utilities {
@@ -360,20 +407,6 @@
   right: auto !important;
   left: 10px !important;
   top: 10px !important;
-}
-
-.pp-panel-heading {
-  padding-top: 5px !important;
-  padding-bottom: 5px !important;
-}
-
-#ppDialPad .pp-number-input-wrapper {
-  padding-right: 0 !important;
-}
-
-.pp-circle-button {
-  width: 42px !important;
-  height: 42px !important;
 }
 
 @keyframes ai-shimmer {

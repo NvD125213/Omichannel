@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { toastApiMutation } from "@/lib/toast-api-mutation";
 import {
   ticketWorkflowService,
+  type CreateTicketForCustomerRequest,
   type CreateTicketFromConversationRequest,
 } from "@/services/ticket/tickets/workflow";
 
@@ -137,6 +138,33 @@ export const useCreateTicketFromConversation = (conversationId: number) => {
       queryClient.invalidateQueries({
         queryKey: ["conversation-tickets", conversationId],
       });
+    },
+    onError: (error: { response?: { data?: { message?: string } } }) => {
+      toast.error(error?.response?.data?.message || errorMessage);
+    },
+  });
+};
+
+export const useCreateTicketForCustomer = () => {
+  const queryClient = useQueryClient();
+  const errorMessage = "Không tạo được ticket";
+
+  return useMutation({
+    mutationFn: (payload: CreateTicketForCustomerRequest) =>
+      ticketWorkflowService.createForCustomer(payload),
+    onSuccess: (response) => {
+      if (response.status_code >= 400) {
+        toast.error(response.message || errorMessage);
+        return;
+      }
+      for (const key of [
+        "tickets",
+        "customer-profile",
+        "customer-timeline",
+        "customer-snapshot",
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
     },
     onError: (error: { response?: { data?: { message?: string } } }) => {
       toast.error(error?.response?.data?.message || errorMessage);

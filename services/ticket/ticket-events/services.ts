@@ -28,6 +28,8 @@ export interface GetTicketEventsResponse {
   message: string;
   data: {
     ticket_events: TicketEvent[];
+    /** Tên của người dùng, mẫu ticket và SLA được nhắc trong payload, key là ID */
+    references?: Record<string, string>;
     pagination: {
       current_page: number;
       page_size: number;

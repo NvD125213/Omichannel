@@ -29,6 +29,7 @@ import {
   UserPlus,
   UserStar,
   Users,
+  ListTodo,
 } from "lucide-react";
 import Link from "next/link";
 import { IconMoodEmpty, IconUsersGroup } from "@tabler/icons-react";
@@ -78,6 +79,9 @@ import { convertDateTime } from "@/utils/convert-time";
 import { LeadsDataPagination } from "./leads-pagination";
 import { LeadsDataToolbar } from "./leads-data-toolbar";
 import { LeadsFormDialog } from "./leads-data-form";
+import { LeadFilters, LeadSourceCell, LeadStatusSelect } from "./lead-source";
+import { TaskFormDialog, type TaskPrefill } from "@/features/tasks/components/task-form-dialog";
+import { LEAD_CHANNELS, labelOf } from "@/features/crm/catalog";
 import { useLeadConversion } from "./use-lead-conversion";
 
 const sortOptions: FilterOption[] = [
@@ -106,7 +110,9 @@ const sortOptions: FilterOption[] = [
 const columnOptions: ColumnOption[] = [
   { id: "name", label: "Thông tin liên hệ" },
   { id: "phone", label: "Số điện thoại" },
-  { id: "description", label: "Mô tả" },
+  { id: "source", label: "Nguồn" },
+  { id: "status", label: "Trạng thái" },
+  { id: "description", label: "Nhu cầu / mô tả" },
   { id: "created_at", label: "Ngày tạo" },
 ];
 
@@ -156,6 +162,11 @@ interface LeadsDataTableProps {
   onEditLead: (lead: CustomerProvidedInfo) => void;
   onDeleteLead: (id: string) => void;
   onConvertLead?: (lead: CustomerProvidedInfo) => void;
+  onCreateTask?: (lead: CustomerProvidedInfo) => void;
+  /** Bộ lọc hiện giữa tiêu đề và bảng */
+  filters?: ReactNode;
+  /** Nhân viên được sửa lead thì đổi trạng thái ngay trên bảng */
+  canEditStatus?: boolean;
   page: number;
   pageSize: number;
   onPageChange: (page: number | null | undefined) => void;
@@ -171,6 +182,9 @@ function LeadsDataTable({
   onEditLead,
   onDeleteLead,
   onConvertLead,
+  onCreateTask,
+  filters,
+  canEditStatus = false,
   page,
   pageSize,
   onPageChange,
@@ -270,8 +284,20 @@ function LeadsDataTable({
       ),
     },
     {
+      id: "source",
+      header: "Nguồn",
+      enableSorting: false,
+      cell: ({ row }) => <LeadSourceCell lead={row.original} />,
+    },
+    {
+      id: "status",
+      header: "Trạng thái",
+      enableSorting: false,
+      cell: ({ row }) => <LeadStatusSelect lead={row.original} disabled={!canEditStatus} />,
+    },
+    {
       accessorKey: "description",
-      header: "Mô tả",
+      header: "Nhu cầu / mô tả",
       cell: ({ row }) => (
         <span className="line-clamp-2 max-w-xs text-sm">
           {renderValue(row.original.description)}
@@ -344,6 +370,12 @@ function LeadsDataTable({
                     Chuyển thành khách hàng
                   </DropdownMenuItem>
                 )}
+                {onCreateTask && (
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => onCreateTask(lead)}>
+                    <ListTodo className="size-4" />
+                    Tạo công việc
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer"
@@ -383,6 +415,7 @@ function LeadsDataTable({
   return (
     <div className="space-y-4">
       <LeadsDataToolbar table={table} />
+      {filters}
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -478,7 +511,11 @@ export function LeadsCustomerFeature() {
     page_size: withDefault(NumberParam, 10),
     search: StringParam,
     sort_by: StringParam,
+    lead_source: StringParam,
+    channel: StringParam,
+    status: StringParam,
   });
+  const [taskFor, setTaskFor] = useState<TaskPrefill | null>(null);
 
   const parsedSort = useMemo(
     () => parseLeadsSort(query.sort_by),
@@ -491,6 +528,9 @@ export function LeadsCustomerFeature() {
     search: query.search || undefined,
     sort_by: parsedSort.sort_by,
     sort_order: parsedSort.sort_order,
+    source: query.lead_source || undefined,
+    channel: query.channel || undefined,
+    status: query.status || undefined,
   });
 
   const leads = data?.data.items ?? [];
@@ -574,6 +614,41 @@ export function LeadsCustomerFeature() {
 
           <LeadsDataTable
             leads={leads}
+            filters={
+              <LeadFilters
+                values={{
+                  source: query.lead_source ?? undefined,
+                  channel: query.channel ?? undefined,
+                  status: query.status ?? undefined,
+                }}
+                onChange={(values) =>
+                  setQuery({
+                    lead_source: values.source,
+                    channel: values.channel,
+                    status: values.status,
+                    page: 1,
+                  })
+                }
+              />
+            }
+            canEditStatus={hasPermission(PERMISSIONS.EDIT_CUSTOMER_PROVIDED_INFO)}
+            onCreateTask={
+              hasPermission(PERMISSIONS.EDIT_CUSTOMER)
+                ? (lead) => {
+                    const who = lead.name || lead.phone || lead.email || "khách";
+                    setTaskFor({
+                      lead_id: lead.id,
+                      customer_id: lead.converted_customer_id ?? undefined,
+                      title: `Gọi tư vấn ${who}`,
+                      task_type: "consult",
+                      note: lead.description ? `Nhu cầu: ${lead.description}` : undefined,
+                      context: [who, lead.phone, lead.channel ? labelOf(LEAD_CHANNELS, lead.channel) : null]
+                        .filter(Boolean)
+                        .join(" · "),
+                    });
+                  }
+                : undefined
+            }
             pagination={data?.data.pagination}
             isLoading={isLoading}
             columnVisibility={columnVisibility}
@@ -617,6 +692,7 @@ export function LeadsCustomerFeature() {
           confirmVariant="destructive"
         />
         {dialog}
+        {taskFor && <TaskFormDialog prefill={taskFor} onClose={() => setTaskFor(null)} />}
       </div>
     </div>
   );

@@ -1,12 +1,16 @@
 import type { SidebarData } from "@/lib/types";
 import {
   IconChartBar,
+  IconChecklist,
+  IconGauge,
   IconLayoutDashboard,
   IconMessages,
   IconReportMoney,
   IconSend,
   IconSettings,
+  IconTicket,
   IconUsers,
+  IconUserStar,
   IconPhoneCall,
 } from "@tabler/icons-react";
 import { Command, UserStar } from "lucide-react";
@@ -32,6 +36,7 @@ export const sidebarData: SidebarData = {
         {
           title: "Trò chuyện",
           url: "/chats",
+          module: "messaging",
           badgeColor: "green",
           icon: IconMessages,
           permissions: [
@@ -42,30 +47,42 @@ export const sidebarData: SidebarData = {
         {
           title: "Ticket",
           url: "/tickets",
+          module: "tickets",
           icon: IconReportMoney,
           permissions: [PERMISSIONS.VIEW_TICKETS],
         },
         {
           title: "Cuộc gọi",
           url: "/call-logs",
+          module: "calls",
           icon: IconPhoneCall,
           permissions: [PERMISSIONS.VIEW_CALL_LOGS],
         },
         {
           title: "Khách hàng",
           url: "/customers",
+          module: "customers",
           icon: IconUsers,
+          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
+        },
+        {
+          title: "Công việc",
+          url: "/tasks",
+          module: "customers",
+          icon: IconChecklist,
           permissions: [PERMISSIONS.VIEW_CUSTOMERS],
         },
         {
           title: "Khách hàng tiềm năng",
           url: "/lead",
+          module: "customers",
           icon: UserStar,
           permissions: [PERMISSIONS.VIEW_CUSTOMERS],
         },
         {
           title: "Nhắn hàng loạt",
           url: "/broadcasts",
+          module: "broadcast",
           icon: IconSend,
           permissions: [PERMISSIONS.SEND_BROADCAST],
         },
@@ -76,13 +93,44 @@ export const sidebarData: SidebarData = {
       items: [
         {
           title: "Báo cáo",
+          module: "analytics",
           icon: IconChartBar,
           permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
           items: [
             {
-              title: "Vận hành",
+              title: "Tổng quan điều hành",
               url: "/reports",
-              icon: IconChartBar,
+              icon: IconGauge,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Ticket và SLA",
+              url: "/reports/tickets",
+              icon: IconTicket,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Cuộc gọi",
+              url: "/reports/calls",
+              icon: IconPhoneCall,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Chia chat",
+              url: "/reports/chat-queue",
+              icon: IconMessages,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Khách hàng",
+              url: "/reports/customers",
+              icon: IconUsers,
+              permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
+            },
+            {
+              title: "Bảng điểm nhân viên",
+              url: "/reports/agents",
+              icon: IconUserStar,
               permissions: [PERMISSIONS.VIEW_MESSAGING_REPORTS],
             },
             {

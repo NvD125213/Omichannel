@@ -286,7 +286,7 @@ function TicketKanbanBoardComponent({
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <div className="flex h-full min-h-[420px] gap-3 overflow-x-auto pb-2">
+        <div className="flex h-full min-h-[420px] snap-x snap-proximity gap-3 overflow-x-auto pb-2 [scroll-padding-inline:0.25rem]">
           {activeStatuses.map((status) => (
             <TicketKanbanColumn
               key={status.id}

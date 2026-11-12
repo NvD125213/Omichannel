@@ -1,17 +1,19 @@
 "use client";
 
-import { OperationsReportSection } from "@/features/dashboard2/components/operations-report";
-import { ReportPage } from "@/features/reports/report-page";
+import { ExecutiveOverview } from "@/features/analytics/components/executive/executive-overview";
+import {
+  AnalyticsPage,
+  REPORT_PERMISSIONS,
+} from "@/features/analytics/components/kit/analytics-page";
 
-export default function OperationsReportPage() {
+export default function ExecutiveReportPage() {
   return (
-    <ReportPage
-      title="Báo cáo vận hành"
-      description="Ticket, SLA, cuộc gọi và số liệu theo nhân viên. Xuất Excel theo khoảng ngày đã chọn."
+    <AnalyticsPage
+      title="Tổng quan điều hành"
+      description="Việc cần xử lý, chỉ số chính của ticket, cuộc gọi, khách hàng và AI chatbot, so với kỳ trước."
+      permissions={REPORT_PERMISSIONS}
     >
-      {({ since, until }) => (
-        <OperationsReportSection since={since} until={until} />
-      )}
-    </ReportPage>
+      {(range) => <ExecutiveOverview range={range} />}
+    </AnalyticsPage>
   );
 }

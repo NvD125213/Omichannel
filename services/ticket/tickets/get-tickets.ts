@@ -30,6 +30,8 @@ export interface Ticket {
   resolution_due_at: string | null;
   first_responded_at: string | null;
   resolved_at: string | null;
+  /** Sự kiện gần nhất của ticket; chỉ có ở trang chi tiết */
+  last_activity_at?: string | null;
   template_name: string;
   flow_name: string;
   created_by_name: string;

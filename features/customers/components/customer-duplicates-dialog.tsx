@@ -23,7 +23,7 @@ import type { DuplicateGroup } from "@/services/customer/crm-service";
 const PAGE_SIZE = 10;
 const MATCH_LABELS = { phone: "Số điện thoại", email: "Email" };
 
-function MergeConfirmDialog({
+export function MergeConfirmDialog({
   targetId,
   sourceIds,
   onClose,

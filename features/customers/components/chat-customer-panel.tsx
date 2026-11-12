@@ -18,6 +18,13 @@ import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist"
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { formatObjectFieldValue } from "@/features/customers/components/object-field-input";
 import { convertDateTime } from "@/utils/convert-time";
 import { PERMISSIONS } from "@/constants/permission";
@@ -34,6 +41,7 @@ import type {
   CustomerBrief,
   TimelineItem,
 } from "@/services/customer/crm-service";
+import { ConversationMemoryCard } from "./conversation-memory-card";
 import { CustomerCandidatesDialog } from "./customer-candidates-dialog";
 
 function ContactLine({ phone, email }: { phone?: string | null; email?: string | null }) {
@@ -447,6 +455,8 @@ function PanelContent({
 
       <ConversationSummary conversationId={conversationId} tenantId={tenantId} />
 
+      <ConversationMemoryCard conversationId={conversationId} tenantId={tenantId} />
+
       <ContactDetails contact={contact} />
 
       {customer && (
@@ -463,27 +473,76 @@ function PanelContent({
   );
 }
 
+/**
+ * Có hiện thông tin khách của hội thoại này không: cần id số (kết quả tìm kiếm có thể mang id tạm,
+ * không tra được khách) và quyền xem khách hàng.
+ */
+export function useCanShowCustomerPanel(conversationId: string | null) {
+  const { hasPermission } = useAuth();
+  const isNumericId = !!conversationId && /^\d+$/.test(conversationId);
+  return isNumericId && hasPermission(PERMISSIONS.VIEW_CUSTOMERS);
+}
+
+interface ChatCustomerPanelProps {
+  conversationId: string | null;
+  tenantId?: string;
+  /** `docked`: cột ghim bên phải (màn hình rộng). `sheet`: ngăn kéo từ mép phải (màn hình hẹp / điện thoại). */
+  variant: "docked" | "sheet";
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 /** Cột thông tin khách hàng OmniHub của hội thoại đang mở. */
 export function ChatCustomerPanel({
   conversationId,
   tenantId,
-}: {
-  conversationId: string | null;
-  tenantId?: string;
-}) {
-  const { hasPermission } = useAuth();
-  // Kết quả tìm kiếm có thể mang id tạm, không tra được khách.
-  const isNumericId = !!conversationId && /^\d+$/.test(conversationId);
-  if (!isNumericId || !hasPermission(PERMISSIONS.VIEW_CUSTOMERS)) return null;
+  variant,
+  open,
+  onOpenChange,
+}: ChatCustomerPanelProps) {
+  const canShow = useCanShowCustomerPanel(conversationId);
+  if (!canShow || !conversationId) return null;
+
+  if (variant === "docked") {
+    if (!open) return null;
+    return (
+      <aside
+        aria-label="Thông tin khách hàng"
+        className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-l p-4"
+      >
+        <h3 className="text-sm font-semibold">Khách hàng</h3>
+        <PanelContent
+          key={conversationId}
+          conversationId={Number(conversationId)}
+          tenantId={tenantId}
+        />
+      </aside>
+    );
+  }
 
   return (
-    <aside className="hidden w-72 shrink-0 flex-col gap-3 overflow-y-auto border-l p-4 xl:flex">
-      <h3 className="text-sm font-semibold">Khách hàng</h3>
-      <PanelContent
-        key={conversationId}
-        conversationId={Number(conversationId)}
-        tenantId={tenantId}
-      />
-    </aside>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="w-[min(22rem,92vw)] gap-0 p-0 sm:max-w-none"
+      >
+        <SheetHeader className="border-b px-4 py-3.5 pr-12">
+          <SheetTitle className="text-sm">Khách hàng</SheetTitle>
+          <SheetDescription className="sr-only">
+            Thông tin khách hàng, ticket đang mở và hoạt động gần đây của hội thoại này.
+          </SheetDescription>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+          {/* Chỉ dựng (và gọi API) khi ngăn kéo đang mở */}
+          {open && (
+            <PanelContent
+              key={conversationId}
+              conversationId={Number(conversationId)}
+              tenantId={tenantId}
+            />
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
