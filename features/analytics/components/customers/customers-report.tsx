@@ -29,6 +29,52 @@ import type { AnalyticsRange, CustomersReport } from "@/services/analytics/servi
 
 const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
 
+function CareSnapshot({ care }: { care: CustomersReport["care"] }) {
+  const known = care.health.ok + care.health.attention + care.health.risk;
+  return (
+    <Section title="Chăm sóc khách hàng hiện tại">
+      <TileGrid>
+        <StatTile
+          label="Khách rủi ro"
+          hint="Khách đang khớp ít nhất một quy tắc mức rủi ro của doanh nghiệp. Bấm vào trang Chăm sóc để xem lý do từng khách."
+          value={formatNumber(care.health.risk)}
+          hideDelta
+          footnote={
+            care.risk_rate === null
+              ? "Chưa tính tình trạng"
+              : `${formatPercent(care.risk_rate, 0)} trên ${formatNumber(known)} khách đã tính`
+          }
+        />
+        <StatTile
+          label="Khách cần chú ý"
+          value={formatNumber(care.health.attention)}
+          hideDelta
+        />
+        <StatTile
+          label="Quá hạn chăm sóc"
+          hint="Khách đã qua hạn liên hệ lại theo quy tắc chăm sóc."
+          value={formatNumber(care.care_overdue)}
+          hideDelta
+          footnote={`${formatNumber(care.without_group)} khách chưa có nhóm phụ trách`}
+        />
+        <StatTile
+          label="Không trao đổi quá 30 ngày"
+          value={formatNumber(care.silent.d30)}
+          hideDelta
+          footnote={`${formatNumber(care.silent.d60)} quá 60 ngày, ${formatNumber(care.silent.d90)} quá 90 ngày`}
+        />
+      </TileGrid>
+      <p className="text-muted-foreground mt-2 text-xs">
+        Tính theo công ty và khách lẻ, không đếm riêng đầu mối. Ảnh chụp lúc xem,
+        không phụ thuộc khoảng ngày đã chọn.{" "}
+        <Link href="/customer-care?view=issues" className="text-primary hover:underline">
+          Xem danh sách khách cần chú ý
+        </Link>
+      </p>
+    </Section>
+  );
+}
+
 function CustomersBody({ report }: { report: CustomersReport }) {
   const { kpis, quality, growth } = report;
   const mode = singleMode(growth.length);
@@ -101,6 +147,8 @@ function CustomersBody({ report }: { report: CustomersReport }) {
           series={[{ key: "total", label: "Tổng khách", color: "var(--viz-1)", type: "area" }]}
         />
       </div>
+
+      <CareSnapshot care={report.care} />
 
       <Section title="Nguồn và phân loại">
         <div className="grid gap-4 lg:grid-cols-3">

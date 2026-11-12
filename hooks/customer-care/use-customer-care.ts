@@ -13,6 +13,7 @@ import {
   type CareCustomerUpdate,
   type CareRuleCreate,
   type CareSettingsUpdate,
+  type HealthRule,
   type ListCareCustomersParams,
   customerCareService,
 } from "@/services/customer-care/service";
@@ -40,6 +41,52 @@ export function useCareRules() {
   return useQuery({
     queryKey: [...CUSTOMER_CARE_KEY, "rules"],
     queryFn: customerCareService.rules,
+  });
+}
+
+export function useHealthRules(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "health-rules"],
+    queryFn: customerCareService.healthRules,
+    enabled: options?.enabled,
+  });
+}
+
+export function usePreviewHealthRules() {
+  return useMutation({
+    mutationFn: (rules: HealthRule[]) =>
+      customerCareService.previewHealthRules(rules),
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa xem thử được. Bạn thử lại nhé.")),
+  });
+}
+
+export function useSaveHealthRules() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: (rules: HealthRule[]) =>
+      customerCareService.saveHealthRules(rules),
+    onSuccess: () => {
+      toast.success(
+        "Đã lưu quy tắc. Tình trạng khách được tính lại trong vài phút.",
+      );
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa lưu được quy tắc. Bạn thử lại nhé.")),
+  });
+}
+
+export function useResetHealthRules() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: () => customerCareService.resetHealthRules(),
+    onSuccess: () => {
+      toast.success("Đã quay về bộ quy tắc mặc định");
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa đặt lại được. Bạn thử lại nhé.")),
   });
 }
 

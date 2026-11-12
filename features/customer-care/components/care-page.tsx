@@ -37,16 +37,22 @@ import type {
   CareUnit,
   ListCareCustomersParams,
 } from "@/services/customer-care/service";
-import { LastContactText, NextCareText } from "./care-kit";
+import {
+  HealthBadge,
+  HealthReasons,
+  LastContactText,
+  NextCareText,
+} from "./care-kit";
 
-type View = "mine" | "overdue" | "no_group" | "all";
+type View = "mine" | "issues" | "overdue" | "no_group" | "all";
 
 const VIEWS: {
   key: View;
   label: string;
-  count: "mine" | "overdue" | "no_group" | "all";
+  count: "mine" | "issues" | "overdue" | "no_group" | "all";
 }[] = [
   { key: "mine", label: "Nhóm tôi", count: "mine" },
+  { key: "issues", label: "Cần chú ý", count: "issues" },
   { key: "overdue", label: "Quá hạn chăm sóc", count: "overdue" },
   { key: "no_group", label: "Chưa có nhóm", count: "no_group" },
   { key: "all", label: "Tất cả", count: "all" },
@@ -62,6 +68,8 @@ function viewParams(view: View): ListCareCustomersParams {
   switch (view) {
     case "mine":
       return { group: "mine" };
+    case "issues":
+      return { health: "issues" };
     case "overdue":
       return { state: "overdue" };
     case "no_group":
@@ -101,6 +109,14 @@ function CareRow({
           )}
           <span className="truncate">{unit.name}</span>
         </Link>
+        {(unit.health_status === "risk" || unit.health_status === "attention") && (
+          <div className="pl-6">
+            <div className="mt-1">
+              <HealthBadge level={unit.health_status} />
+            </div>
+            <HealthReasons reasons={unit.health_reasons} />
+          </div>
+        )}
         <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 pl-6 text-xs">
           {company ? (
             <span>
@@ -222,7 +238,7 @@ export function CarePage() {
     () => ({
       ...viewParams(view),
       // Bộ lọc nhóm chỉ có nghĩa ở các tab không tự chọn nhóm
-      ...(query.group && (view === "overdue" || view === "all")
+      ...(query.group && (view === "overdue" || view === "issues" || view === "all")
         ? { group: query.group }
         : {}),
       search: query.search || undefined,
@@ -236,6 +252,10 @@ export function CarePage() {
   const counts = data?.counts;
   const totalPages = data?.pagination.total_pages ?? 1;
   const b2b = settings?.customer_mode === "b2b";
+  const count = (key: (typeof VIEWS)[number]["count"]) =>
+    key === "issues"
+      ? (counts?.risk ?? 0) + (counts?.attention ?? 0)
+      : (counts?.[key] ?? 0);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
@@ -269,16 +289,16 @@ export function CarePage() {
           {VIEWS.map((item) => (
             <TabsTrigger key={item.key} value={item.key} className="gap-1.5">
               {item.label}
-              {counts && counts[item.count] > 0 && (
+              {count(item.count) > 0 && (
                 <span
                   className={cn(
                     "rounded-full px-1.5 text-[11px] tabular-nums",
-                    item.key === "overdue"
+                    item.key === "overdue" || item.key === "issues"
                       ? "bg-red-500/15 text-red-600"
                       : "bg-muted-foreground/15",
                   )}
                 >
-                  {counts[item.count]}
+                  {count(item.count)}
                 </span>
               )}
             </TabsTrigger>
@@ -303,7 +323,7 @@ export function CarePage() {
             placeholder="Tìm theo tên, SĐT hoặc email"
           />
         </form>
-        {(view === "overdue" || view === "all") && (
+        {(view === "overdue" || view === "issues" || view === "all") && (
           <Select
             value={query.group || ALL}
             onValueChange={(value) =>
@@ -355,7 +375,9 @@ export function CarePage() {
               title={
                 view === "mine" && !inAnyGroup
                   ? "Bạn chưa thuộc nhóm nào"
-                  : view === "overdue"
+                  : view === "issues"
+                    ? "Không có khách nào cần chú ý"
+                    : view === "overdue"
                     ? "Không có khách nào quá hạn chăm sóc"
                     : "Không có khách nào ở đây"
               }

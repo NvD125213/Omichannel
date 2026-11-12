@@ -308,6 +308,15 @@ export interface CustomersReport {
     last_at: string | null;
   }[];
   by_tag: { key: string; color: string | null; count: number }[];
+  /** Ảnh chụp chăm sóc hiện tại, tính ở đơn vị chăm sóc (công ty và khách lẻ) */
+  care: {
+    total: number;
+    health: { ok: number; attention: number; risk: number; unknown: number };
+    risk_rate: number | null;
+    silent: { d30: number; d60: number; d90: number };
+    care_overdue: number;
+    without_group: number;
+  };
 }
 
 // ─── Nhân viên ──────────────────────────────────────────────────────────────

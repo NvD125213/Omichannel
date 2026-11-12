@@ -5,6 +5,53 @@ import { cleanParams } from "@/utils/clean-params";
 export type CustomerMode = "b2c" | "b2b";
 export type CustomerKind = "contact" | "company";
 export type CareState = "none" | "overdue" | "soon" | "scheduled";
+export type HealthLevel = "ok" | "attention" | "risk";
+
+export interface HealthReason {
+  rule_id: string | null;
+  signal: string;
+  level: HealthLevel;
+  value: number;
+  /** Lý do đọc được, ví dụ "Chưa trao đổi 45 ngày" */
+  text: string;
+}
+
+export interface HealthRule {
+  id?: string;
+  signal: string;
+  threshold: number;
+  level: "attention" | "risk";
+  /** Rỗng là áp cho mọi khách; có tag thì chỉ áp cho khách mang tag đó */
+  tag_id: string | null;
+  tag_name?: string | null;
+  active: boolean;
+}
+
+export interface HealthSignal {
+  key: string;
+  label: string;
+  unit: string;
+  /** Ngưỡng là "trong vòng N ngày gần đây" thay vì "từ N trở lên" */
+  recent: boolean;
+  b2b_only: boolean;
+}
+
+export interface HealthRulesResult {
+  rules: HealthRule[];
+  /** false là đang dùng bộ mặc định */
+  customized: boolean;
+  signals: HealthSignal[];
+}
+
+export interface HealthPreview {
+  counts: Record<HealthLevel, number>;
+  total: number;
+  /** Chỉ xem thử trên 1000 khách đầu tiên */
+  sampled: boolean;
+  to_worse: number;
+  to_better: number;
+  examples: { id: string; name: string; reasons: string[] }[];
+}
 
 export interface ContactRole {
   key: string;
@@ -55,6 +102,9 @@ export interface CareGroup {
   member_count: number;
   customer_count: number;
   waiting_tasks: number;
+  overdue_customers: number;
+  risk_customers: number;
+  attention_customers: number;
   is_mine: boolean;
   i_lead: boolean;
 }
@@ -79,6 +129,8 @@ export interface CareUnit {
   next_care_at: string | null;
   next_care_manual: boolean;
   care_state: CareState;
+  health_status: HealthLevel | null;
+  health_reasons: HealthReason[];
   care_task: {
     id: string;
     due_at: string | null;
@@ -132,6 +184,8 @@ export interface ListCareCustomersParams {
   group?: string;
   state?: "overdue" | "soon" | "none";
   kind?: CustomerKind;
+  /** issues = cần chú ý + rủi ro */
+  health?: "issues" | "risk" | "attention" | "ok";
   search?: string;
   page?: number;
   page_size?: number;
@@ -151,6 +205,8 @@ export interface ListCareCustomersResult {
     no_group: number;
     overdue: number;
     overdue_mine: number;
+    risk: number;
+    attention: number;
   };
 }
 
@@ -178,6 +234,16 @@ function unwrap<T>(body: ApiBody<T>): T {
 }
 
 const BASE = "/customer-care";
+
+/** Gửi lên đúng các trường backend nhận; `tag_name` chỉ để hiển thị */
+const toPayload = (rule: HealthRule) => ({
+  id: rule.id,
+  signal: rule.signal,
+  threshold: rule.threshold,
+  level: rule.level,
+  tag_id: rule.tag_id,
+  active: rule.active,
+});
 
 export const customerCareService = {
   settings: async () =>
@@ -218,6 +284,40 @@ export const customerCareService = {
         await apiClient.delete<ApiBody<{ customers_rescheduled: number }>>(
           `${BASE}/rules/${id}`,
         )
+      ).data,
+    ),
+
+  healthRules: async () =>
+    unwrap(
+      (await apiClient.get<ApiBody<HealthRulesResult>>(`${BASE}/health/rules`))
+        .data,
+    ),
+
+  saveHealthRules: async (rules: HealthRule[]) =>
+    unwrap(
+      (
+        await apiClient.put<ApiBody<HealthRulesResult>>(
+          `${BASE}/health/rules`,
+          { rules: rules.map(toPayload) },
+        )
+      ).data,
+    ),
+
+  resetHealthRules: async () =>
+    unwrap(
+      (
+        await apiClient.delete<ApiBody<HealthRulesResult>>(
+          `${BASE}/health/rules`,
+        )
+      ).data,
+    ),
+
+  previewHealthRules: async (rules: HealthRule[]) =>
+    unwrap(
+      (
+        await apiClient.post<ApiBody<HealthPreview>>(`${BASE}/health/preview`, {
+          rules: rules.map(toPayload),
+        })
       ).data,
     ),
 

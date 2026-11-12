@@ -2,7 +2,12 @@
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { CareState, CareUnit } from "@/services/customer-care/service";
+import type {
+  CareState,
+  CareUnit,
+  HealthLevel,
+  HealthReason,
+} from "@/services/customer-care/service";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -68,6 +73,65 @@ export function CareStateBadge({ state }: { state: CareState }) {
     >
       {STATE_LABEL[state]}
     </Badge>
+  );
+}
+
+const HEALTH_LABEL: Record<HealthLevel, string> = {
+  ok: "Ổn",
+  attention: "Cần chú ý",
+  risk: "Rủi ro",
+};
+
+export function HealthBadge({
+  level,
+  className,
+}: {
+  level: HealthLevel | null;
+  className?: string;
+}) {
+  // Khách chưa được tính thì không hiện gì, tránh gắn nhãn "ổn" khi chưa biết
+  if (!level) return null;
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "text-[11px] font-medium",
+        level === "risk" &&
+          "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
+        level === "attention" &&
+          "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+        level === "ok" &&
+          "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+        className,
+      )}
+    >
+      {HEALTH_LABEL[level]}
+    </Badge>
+  );
+}
+
+/** Lý do tình trạng, tối đa `limit` dòng; phần còn lại nằm trong title */
+export function HealthReasons({
+  reasons,
+  limit = 2,
+}: {
+  reasons: HealthReason[];
+  limit?: number;
+}) {
+  if (reasons.length === 0) return null;
+  const shown = reasons.slice(0, limit);
+  return (
+    <ul
+      className="text-muted-foreground mt-1 space-y-0.5 text-xs"
+      title={reasons.map((reason) => reason.text).join("\n")}
+    >
+      {shown.map((reason) => (
+        <li key={reason.signal} className="truncate">
+          {reason.text}
+        </li>
+      ))}
+      {reasons.length > limit && <li>và {reasons.length - limit} lý do khác</li>}
+    </ul>
   );
 }
 

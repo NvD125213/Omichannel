@@ -17,6 +17,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
   useCareGroups,
+  useHealthRules,
+  usePreviewHealthRules,
+  useResetHealthRules,
+  useSaveHealthRules,
   useCareRules,
   useCareSettings,
   useCreateCareRule,
@@ -32,6 +36,9 @@ import type {
   CareGroup,
   CareRule,
   CustomerMode,
+  HealthPreview,
+  HealthRule,
+  HealthSignal,
 } from "@/services/customer-care/service";
 
 const NONE = "__none";
@@ -314,6 +321,9 @@ function GroupRow({ group }: { group: CareGroup }) {
           {group.member_count} thành viên · {group.customer_count} khách
           {group.waiting_tasks > 0 &&
             ` · ${group.waiting_tasks} việc chờ nhận`}
+          {group.overdue_customers > 0 &&
+            ` · ${group.overdue_customers} khách quá hạn`}
+          {group.risk_customers > 0 && ` · ${group.risk_customers} rủi ro`}
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -360,6 +370,321 @@ function GroupsSection() {
         <GroupRow key={group.id} group={group} />
       ))}
     </ul>
+  );
+}
+
+const LEVELS: { value: HealthRule["level"]; label: string }[] = [
+  { value: "attention", label: "Cần chú ý" },
+  { value: "risk", label: "Rủi ro" },
+];
+const ANY_SEGMENT = "__any";
+
+function signalLabel(signals: HealthSignal[], key: string) {
+  return signals.find((signal) => signal.key === key)?.label ?? key;
+}
+
+function thresholdHint(signals: HealthSignal[], key: string) {
+  const signal = signals.find((item) => item.key === key);
+  if (!signal) return { before: "", after: "" };
+  return {
+    before: signal.recent ? "trong vòng" : "từ",
+    after: signal.unit,
+  };
+}
+
+function HealthRulesSection() {
+  const { data, isLoading } = useHealthRules();
+  const { data: tagData } = useGetTags({ tag_type: "customer" });
+  const preview = usePreviewHealthRules();
+  const save = useSaveHealthRules();
+  const reset = useResetHealthRules();
+  const [draft, setDraft] = useState<HealthRule[] | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [result, setResult] = useState<HealthPreview | null>(null);
+  const [signal, setSignal] = useState("");
+  const [threshold, setThreshold] = useState("30");
+  const [level, setLevel] = useState<HealthRule["level"]>("attention");
+  const [segment, setSegment] = useState(ANY_SEGMENT);
+  const tags = tagData?.data.tags ?? [];
+
+  // Nạp từ máy chủ khi chưa có chỉnh sửa dở
+  useEffect(() => {
+    if (data && !dirty) setDraft(data.rules);
+  }, [data, dirty]);
+  useEffect(() => {
+    if (data && !signal && data.signals.length > 0) setSignal(data.signals[0].key);
+  }, [data, signal]);
+
+  if (isLoading || !data || !draft) return <Skeleton className="h-32 w-full" />;
+
+  const change = (next: HealthRule[]) => {
+    setDraft(next);
+    setDirty(true);
+    setResult(null);
+  };
+  const patch = (index: number, changes: Partial<HealthRule>) =>
+    change(draft.map((rule, i) => (i === index ? { ...rule, ...changes } : rule)));
+  const parsed = Number(threshold);
+  const validNew = Number.isInteger(parsed) && parsed >= 1 && parsed <= 3650 && signal;
+  const busy = save.isPending || reset.isPending;
+
+  return (
+    <div className="space-y-3">
+      {!data.customized && !dirty && (
+        <p className="text-muted-foreground rounded-lg border border-dashed p-3 text-xs">
+          Đang dùng bộ quy tắc mặc định theo kiểu khách hàng của doanh nghiệp.
+          Sửa bất kỳ dòng nào rồi lưu để chuyển sang bộ riêng.
+        </p>
+      )}
+      {draft.length === 0 ? (
+        <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+          Chưa có quy tắc nào nên mọi khách đều ở mức Ổn. Thêm quy tắc bên dưới.
+        </p>
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {draft.map((rule, index) => (
+            <li
+              key={rule.id ?? `${rule.signal}-${index}`}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5"
+            >
+              <div className="min-w-0 flex-1 basis-56">
+                <div className="truncate text-sm font-medium">
+                  {signalLabel(data.signals, rule.signal)}
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {rule.tag_id
+                    ? `Chỉ khách có tag ${rule.tag_name ?? tags.find((tag) => tag.id === rule.tag_id)?.name ?? ""}`
+                    : "Mọi khách"}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-xs">
+                  {thresholdHint(data.signals, rule.signal).before}
+                </span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  value={rule.threshold}
+                  onChange={(event) =>
+                    patch(index, { threshold: Number(event.target.value) || 1 })
+                  }
+                  className="h-8 w-20 text-right"
+                  aria-label={`Ngưỡng của quy tắc ${signalLabel(data.signals, rule.signal)}`}
+                />
+                <span className="text-muted-foreground text-xs">
+                  {thresholdHint(data.signals, rule.signal).after}
+                </span>
+              </div>
+              <Select
+                value={rule.level}
+                onValueChange={(value) =>
+                  patch(index, { level: value as HealthRule["level"] })
+                }
+              >
+                <SelectTrigger
+                  className={cn(
+                    "h-8 w-32 text-xs",
+                    rule.level === "risk" && "text-red-600",
+                  )}
+                  aria-label="Mức kết quả"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LEVELS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Switch
+                checked={rule.active}
+                onCheckedChange={(checked) => patch(index, { active: checked })}
+                aria-label="Bật quy tắc"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => change(draft.filter((_, i) => i !== index))}
+                aria-label="Xóa quy tắc"
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="space-y-1">
+          <Label className="text-xs">Tín hiệu</Label>
+          <Select value={signal} onValueChange={setSignal}>
+            <SelectTrigger className="h-9 w-72">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {data.signals.map((item) => (
+                <SelectItem key={item.key} value={item.key}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Ngưỡng</Label>
+          <Input
+            type="number"
+            min={1}
+            max={3650}
+            value={threshold}
+            onChange={(event) => setThreshold(event.target.value)}
+            className="h-9 w-24"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Mức</Label>
+          <Select value={level} onValueChange={(v) => setLevel(v as HealthRule["level"])}>
+            <SelectTrigger className="h-9 w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LEVELS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs">Áp cho</Label>
+          <Select value={segment} onValueChange={setSegment}>
+            <SelectTrigger className="h-9 w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ANY_SEGMENT}>Mọi khách</SelectItem>
+              {tags.map((tag) => (
+                <SelectItem key={tag.id} value={tag.id}>
+                  Khách có tag {tag.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!validNew}
+          onClick={() =>
+            change([
+              ...draft,
+              {
+                signal,
+                threshold: parsed,
+                level,
+                tag_id: segment === ANY_SEGMENT ? null : segment,
+                active: true,
+              },
+            ])
+          }
+        >
+          <Plus className="size-4" /> Thêm quy tắc
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={preview.isPending}
+          onClick={() =>
+            preview.mutate(draft, { onSuccess: (value) => setResult(value) })
+          }
+        >
+          Xem thử
+        </Button>
+        <Button
+          type="button"
+          disabled={!dirty || busy}
+          onClick={() =>
+            save.mutate(draft, {
+              onSuccess: () => {
+                setDirty(false);
+                setResult(null);
+              },
+            })
+          }
+        >
+          Lưu quy tắc
+        </Button>
+        {(data.customized || dirty) && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              if (!window.confirm("Bỏ các quy tắc đã chỉnh và dùng bộ mặc định?"))
+                return;
+              reset.mutate(undefined, {
+                onSuccess: () => {
+                  setDirty(false);
+                  setResult(null);
+                },
+              });
+            }}
+          >
+            Về bộ mặc định
+          </Button>
+        )}
+        {dirty && (
+          <span className="text-muted-foreground text-xs">
+            Có thay đổi chưa lưu
+          </span>
+        )}
+      </div>
+
+      {result && (
+        <div className="bg-muted/40 space-y-2 rounded-lg border p-3 text-sm">
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            <span>
+              <b className="text-red-600">{result.counts.risk}</b> rủi ro
+            </span>
+            <span>
+              <b className="text-amber-600">{result.counts.attention}</b> cần chú ý
+            </span>
+            <span>
+              <b>{result.counts.ok}</b> ổn
+            </span>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            So với hiện tại: {result.to_worse} khách xấu đi, {result.to_better}{" "}
+            khách tốt lên.
+            {result.sampled &&
+              ` Chỉ xem thử trên ${result.counts.risk + result.counts.attention + result.counts.ok} khách đầu tiên trong tổng ${result.total}.`}{" "}
+            Lưu quy tắc không gửi cảnh báo hàng loạt: chỉ khách chuyển sang rủi ro sau đó mới báo trưởng nhóm.
+          </p>
+          {result.examples.length > 0 && (
+            <ul className="space-y-0.5 text-xs">
+              {result.examples.map((example) => (
+                <li key={example.id}>
+                  <span className="font-medium">{example.name}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {example.reasons.join("; ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -444,6 +769,12 @@ export function CustomerCareSettings() {
         desc="Khách quá số ngày này mà chưa ai liên hệ thì hệ thống tự tạo việc trong hàng chờ của nhóm phụ trách."
       >
         <RulesSection />
+      </Section>
+      <Section
+        title="Tình trạng khách hàng"
+        desc="Khách được xếp Ổn, Cần chú ý hoặc Rủi ro theo các quy tắc dưới đây, kèm lý do đọc được. Quy tắc có tag chỉ áp cho khách mang tag đó, ví dụ ngưỡng chặt hơn cho khách VIP."
+      >
+        <HealthRulesSection />
       </Section>
       <Section
         title="Nhóm phụ trách"

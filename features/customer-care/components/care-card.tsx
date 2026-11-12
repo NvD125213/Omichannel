@@ -36,6 +36,8 @@ import type {
 } from "@/services/customer-care/service";
 import {
   CareStateBadge,
+  HealthBadge,
+  HealthReasons,
   dayDistance,
   formatDay,
   fromDateInput,
@@ -239,6 +241,16 @@ export function CareCard({ customerId }: { customerId: string }) {
               {unit.name}
             </Link>
             . Nhóm phụ trách và hạn chăm sóc tính ở hồ sơ công ty.
+          </div>
+        )}
+
+        {unit.health_status && unit.health_status !== "ok" && (
+          <div className="rounded-md border px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium">Tình trạng khách</span>
+              <HealthBadge level={unit.health_status} />
+            </div>
+            <HealthReasons reasons={unit.health_reasons} limit={4} />
           </div>
         )}
 
