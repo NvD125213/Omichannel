@@ -1,0 +1,186 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  DASHBOARD_TODAY_KEY,
+  WORK_TASKS_KEY,
+} from "@/hooks/work-task/use-work-tasks";
+import {
+  type CareCustomerUpdate,
+  type CareRuleCreate,
+  type CareSettingsUpdate,
+  type ListCareCustomersParams,
+  customerCareService,
+} from "@/services/customer-care/service";
+
+export const CUSTOMER_CARE_KEY = ["customer-care"] as const;
+
+function errorText(error: unknown, fallback: string) {
+  return error instanceof Error &&
+    error.message &&
+    !error.message.startsWith("Request failed")
+    ? error.message
+    : fallback;
+}
+
+export function useCareSettings(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "settings"],
+    queryFn: customerCareService.settings,
+    staleTime: 5 * 60_000,
+    enabled: options?.enabled,
+  });
+}
+
+export function useCareRules() {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "rules"],
+    queryFn: customerCareService.rules,
+  });
+}
+
+export function useCareGroups(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "groups"],
+    queryFn: customerCareService.groups,
+    staleTime: 60_000,
+    enabled: options?.enabled,
+  });
+}
+
+export function useCareCustomers(params: ListCareCustomersParams) {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "customers", params],
+    queryFn: () => customerCareService.customers(params),
+    placeholderData: keepPreviousData,
+    // Mốc liên hệ đổi ở nền mỗi khi khách nhắn hoặc gọi
+    refetchInterval: 60_000,
+  });
+}
+
+export function useCareCard(customerId: string | undefined) {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "card", customerId],
+    queryFn: () => customerCareService.card(customerId as string),
+    enabled: Boolean(customerId),
+  });
+}
+
+/** Mọi thay đổi ở đây đều có thể đổi hạn chăm sóc và việc của nhóm, nên làm mới cả hai phía. */
+function useInvalidateCare() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: CUSTOMER_CARE_KEY });
+    void queryClient.invalidateQueries({ queryKey: WORK_TASKS_KEY });
+    void queryClient.invalidateQueries({ queryKey: DASHBOARD_TODAY_KEY });
+  };
+}
+
+export function useUpdateCareSettings() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: (payload: CareSettingsUpdate) =>
+      customerCareService.updateSettings(payload),
+    onSuccess: () => {
+      toast.success("Đã lưu cài đặt");
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa lưu được cài đặt. Bạn thử lại nhé.")),
+  });
+}
+
+function rescheduledText(count: number | undefined) {
+  return count ? ` Đã tính lại hạn cho ${count} khách.` : "";
+}
+
+export function useCreateCareRule() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: (payload: CareRuleCreate) =>
+      customerCareService.createRule(payload),
+    onSuccess: (rule) => {
+      toast.success(
+        `Đã tạo quy tắc.${rescheduledText(rule.customers_rescheduled)}`,
+      );
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa tạo được quy tắc. Bạn thử lại nhé.")),
+  });
+}
+
+export function useUpdateCareRule() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Parameters<typeof customerCareService.updateRule>[1];
+    }) => customerCareService.updateRule(id, payload),
+    onSuccess: (rule) => {
+      toast.success(
+        `Đã lưu quy tắc.${rescheduledText(rule.customers_rescheduled)}`,
+      );
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa lưu được quy tắc. Bạn thử lại nhé.")),
+  });
+}
+
+export function useDeleteCareRule() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: (id: string) => customerCareService.deleteRule(id),
+    onSuccess: (result) => {
+      toast.success(
+        `Đã xóa quy tắc.${rescheduledText(result.customers_rescheduled)}`,
+      );
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa xóa được quy tắc. Bạn thử lại nhé.")),
+  });
+}
+
+export function useUpdateCareGroup() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: { leader_id?: string | null; deputy_id?: string | null };
+    }) => customerCareService.updateGroup(id, payload),
+    onSuccess: () => {
+      toast.success("Đã lưu nhóm");
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa lưu được nhóm. Bạn thử lại nhé.")),
+  });
+}
+
+export function useUpdateCareCustomer() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: CareCustomerUpdate;
+    }) => customerCareService.updateCustomer(id, payload),
+    onSuccess: () => invalidate(),
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa lưu được. Bạn thử lại nhé.")),
+  });
+}

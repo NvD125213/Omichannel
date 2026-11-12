@@ -55,6 +55,9 @@ export function getRequiredPermissionsForPath(
   if (matches(path, "/customers/tags")) {
     return [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS];
   }
+  if (matches(path, "/customer-care")) {
+    return [PERMISSIONS.VIEW_CUSTOMERS];
+  }
   if (matches(path, "/tasks")) {
     return [PERMISSIONS.VIEW_CUSTOMERS];
   }
@@ -157,6 +160,9 @@ export function getRequiredPermissionsForPath(
     ];
   }
 
+  if (matches(path, "/settings/customer-care")) {
+    return [PERMISSIONS.MANAGE_CUSTOMER_CARE];
+  }
   if (matches(path, "/settings/chat-shifts")) {
     return [PERMISSIONS.EDIT_MESSAGING_INBOX];
   }

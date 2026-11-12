@@ -87,3 +87,23 @@ export function useUpdateWorkTask() {
       ),
   });
 }
+
+export function useClaimWorkTask() {
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: WORK_TASKS_KEY });
+    void queryClient.invalidateQueries({ queryKey: DASHBOARD_TODAY_KEY });
+  };
+  return useMutation({
+    mutationFn: (id: string) => workTaskService.claim(id),
+    onSuccess: () => {
+      toast.success("Bạn đã nhận việc này");
+      refresh();
+    },
+    onError: (error) => {
+      toast.error(errorText(error, "Chưa nhận được việc. Bạn thử lại nhé."));
+      // Thường là người khác vừa nhận: tải lại để danh sách đúng với thực tế
+      refresh();
+    },
+  });
+}

@@ -12,6 +12,7 @@ import {
   IconUsers,
   IconUserStar,
   IconPhoneCall,
+  IconHeartHandshake,
 } from "@tabler/icons-react";
 import { Command, UserStar } from "lucide-react";
 import { PERMISSIONS } from "@/constants/permission";
@@ -63,6 +64,13 @@ export const sidebarData: SidebarData = {
           url: "/customers",
           module: "customers",
           icon: IconUsers,
+          permissions: [PERMISSIONS.VIEW_CUSTOMERS],
+        },
+        {
+          title: "Chăm sóc",
+          url: "/customer-care",
+          module: "customers",
+          icon: IconHeartHandshake,
           permissions: [PERMISSIONS.VIEW_CUSTOMERS],
         },
         {

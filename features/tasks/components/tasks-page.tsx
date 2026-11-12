@@ -6,6 +6,7 @@ import {
   Check,
   Circle,
   EllipsisVertical,
+  HeartHandshake,
   MessageSquare,
   Pencil,
   List,
@@ -13,6 +14,8 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
+  ThumbsDown,
+  UsersRound,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -48,6 +51,7 @@ import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import { LEAD_CHANNELS, TASK_TYPES, labelOf } from "@/features/crm/catalog";
 import {
+  useClaimWorkTask,
   useUpdateWorkTask,
   useWorkTasks,
 } from "@/hooks/work-task/use-work-tasks";
@@ -62,14 +66,15 @@ import { IconChecklist } from "@tabler/icons-react";
 import { TaskCalendar } from "./task-calendar";
 import { TaskFormDialog, remindLabel } from "./task-form-dialog";
 
-type View = "mine" | "unassigned" | "overdue" | "open" | "done";
+type View = "mine" | "group" | "unassigned" | "overdue" | "open" | "done";
 
 const VIEWS: {
   key: View;
   label: string;
-  count?: "mine" | "unassigned" | "overdue" | "open";
+  count?: "mine" | "group_queue" | "unassigned" | "overdue" | "open";
 }[] = [
   { key: "mine", label: "Của tôi", count: "mine" },
+  { key: "group", label: "Chờ nhóm nhận", count: "group_queue" },
   { key: "unassigned", label: "Chưa giao", count: "unassigned" },
   { key: "overdue", label: "Quá hạn", count: "overdue" },
   { key: "open", label: "Đang mở", count: "open" },
@@ -83,6 +88,8 @@ function viewParams(view: View): ListWorkTasksParams {
   switch (view) {
     case "mine":
       return { status: "open", assignee: "me" };
+    case "group":
+      return { status: "open", group: "mine", assignee: "none" };
     case "unassigned":
       return { status: "open", assignee: "none" };
     case "overdue":
@@ -196,6 +203,7 @@ function TaskRow({
   onEdit: (task: WorkTask) => void;
 }) {
   const update = useUpdateWorkTask();
+  const claim = useClaimWorkTask();
   const setStatus = (status: WorkTask["status"]) =>
     update.mutate(
       { id: task.id, payload: { status } },
@@ -260,6 +268,17 @@ function TaskRow({
                 <Sparkles className="size-3" aria-hidden /> AI tạo
               </Badge>
             )}
+            {task.source === "care_rule" && (
+              <Badge variant="outline" className="gap-1 text-[11px]">
+                <HeartHandshake className="size-3" aria-hidden /> Chăm sóc
+                định kỳ
+              </Badge>
+            )}
+            {task.source === "csat_low" && (
+              <Badge variant="outline" className="gap-1 text-[11px]">
+                <ThumbsDown className="size-3" aria-hidden /> Đánh giá thấp
+              </Badge>
+            )}
             {task.status === "cancelled" && (
               <Badge variant="outline" className="text-[11px]">
                 Đã hủy
@@ -285,18 +304,22 @@ function TaskRow({
               size="sm"
               variant="outline"
               className="h-7"
-              disabled={update.isPending}
-              onClick={() =>
-                update.mutate(
-                  { id: task.id, payload: { assigned_to: meId } },
-                  { onSuccess: () => toast.success("Đã nhận việc") },
-                )
-              }
+              disabled={claim.isPending}
+              onClick={() => claim.mutate(task.id)}
             >
               Nhận việc
             </Button>
           ) : (
             <span className="text-muted-foreground text-xs">Chưa giao</span>
+          )}
+          {task.group && (
+            <div
+              className="text-muted-foreground mt-1 flex items-center gap-1 text-[11px]"
+              title="Việc thuộc hàng chờ của nhóm này"
+            >
+              <UsersRound className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{task.group.name}</span>
+            </div>
           )}
         </div>
       </div>
@@ -499,9 +522,11 @@ export function TasksPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>AI và nhân viên</SelectItem>
+                <SelectItem value={ALL}>Mọi nguồn</SelectItem>
                 <SelectItem value="ai_agent">AI tạo</SelectItem>
                 <SelectItem value="staff">Nhân viên tạo</SelectItem>
+                <SelectItem value="care_rule">Chăm sóc định kỳ</SelectItem>
+                <SelectItem value="csat_low">Đánh giá thấp</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -530,12 +555,16 @@ export function TasksPage() {
                   title={
                     view === "mine"
                       ? "Bạn chưa có việc nào cần làm"
-                      : "Không có công việc nào"
+                      : view === "group"
+                        ? "Nhóm bạn không có việc nào đang chờ nhận"
+                        : "Không có công việc nào"
                   }
                   description={
                     view === "mine"
-                      ? "Xem tab Chưa giao để nhận việc mới."
-                      : "Thử đổi bộ lọc hoặc tạo công việc mới."
+                      ? "Xem tab Chờ nhóm nhận hoặc Chưa giao để nhận việc mới."
+                      : view === "group"
+                        ? "Khách của nhóm đến hạn chăm sóc sẽ hiện ở đây."
+                        : "Thử đổi bộ lọc hoặc tạo công việc mới."
                   }
                   showButton={false}
                   buttonText=""

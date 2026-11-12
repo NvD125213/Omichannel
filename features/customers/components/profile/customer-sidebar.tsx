@@ -13,6 +13,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
+import { CareCard } from "@/features/customer-care/components/care-card";
 import { MergeConfirmDialog } from "@/features/customers/components/customer-duplicates-dialog";
 import { formatObjectFieldValue } from "@/features/customers/components/object-field-input";
 import type { CustomerProfile } from "@/services/customer/crm-service";
@@ -269,6 +270,7 @@ export function CustomerSidebar({ profile }: { profile: CustomerProfile }) {
   return (
     <div className="space-y-4">
       <ContactCard profile={profile} />
+      <CareCard customerId={profile.customer.id} />
       <CustomFieldsCard profile={profile} />
       <ChannelsCard profile={profile} />
       <HandledByCard profile={profile} />

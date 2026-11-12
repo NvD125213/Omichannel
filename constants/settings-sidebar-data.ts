@@ -23,6 +23,7 @@ import {
   IconUserPlus,
   IconUsersGroup,
   IconWebhook,
+  IconHeartHandshake,
 } from "@tabler/icons-react";
 import { Workflow } from "lucide-react";
 import { PERMISSIONS } from "@/constants/permission";
@@ -141,6 +142,13 @@ export const settingsSidebarData: SidebarData = {
           module: "messaging",
           icon: IconCalendarTime,
           permissions: [PERMISSIONS.EDIT_MESSAGING_INBOX],
+        },
+        {
+          title: "Chăm sóc khách hàng",
+          url: "/settings/customer-care",
+          module: "customers",
+          icon: IconHeartHandshake,
+          permissions: [PERMISSIONS.MANAGE_CUSTOMER_CARE],
         },
         {
           title: "Tổng đài",

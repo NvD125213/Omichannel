@@ -11,7 +11,8 @@ export type TaskType =
   | "other";
 export type TaskStatus = "open" | "done" | "cancelled";
 export type TaskPriority = "normal" | "high";
-export type TaskSource = "ai_agent" | "staff";
+/** care_rule: khách đến hạn chăm sóc định kỳ; csat_low: khách đánh giá thấp */
+export type TaskSource = "ai_agent" | "staff" | "care_rule" | "csat_low";
 
 export interface TaskPerson {
   id: string;
@@ -33,6 +34,8 @@ export interface WorkTask {
   source_detail: { channel?: string; inbox_name?: string | null } | null;
   conversation_id: number | null;
   assignee: TaskPerson | null;
+  /** Việc của nhóm; chưa có assignee nghĩa là đang chờ một thành viên nhận */
+  group: { id: string; name: string } | null;
   created_by: TaskPerson | null;
   completed_by: TaskPerson | null;
   completed_at: string | null;
@@ -55,6 +58,8 @@ export interface WorkTaskCounts {
   mine: number;
   unassigned: number;
   overdue: number;
+  /** Việc của các nhóm tôi thuộc về đang chờ người nhận */
+  group_queue: number;
 }
 
 export interface ListWorkTasksParams {
@@ -62,6 +67,8 @@ export interface ListWorkTasksParams {
   task_type?: TaskType;
   /** "me" | "none" | id nhân viên */
   assignee?: string;
+  /** "mine" | id nhóm */
+  group?: string;
   source?: TaskSource;
   overdue?: boolean;
   lead_id?: string;
@@ -90,6 +97,7 @@ export interface WorkTaskCreate {
   remind_before_minutes?: number;
   note?: string | null;
   assigned_to?: string | null;
+  group_id?: string | null;
   lead_id?: string | null;
   customer_id?: string | null;
   conversation_id?: number | null;
@@ -168,6 +176,12 @@ export const workTaskService = {
   update: async (id: string, payload: WorkTaskUpdate) =>
     unwrap(
       (await apiClient.patch<ApiBody<WorkTask>>(`/tasks/${id}`, payload)).data,
+    ),
+
+  /** Nhận một việc đang chờ; người khác nhận trước thì backend trả 409 */
+  claim: async (id: string) =>
+    unwrap(
+      (await apiClient.post<ApiBody<WorkTask>>(`/tasks/${id}/claim`)).data,
     ),
 
   assignees: async () =>
