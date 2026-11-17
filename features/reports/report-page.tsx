@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   getDefaultLast7DaysRange,
@@ -8,10 +10,12 @@ import {
   type StartEndDateTimeValue,
 } from "@/components/start-and-end-datetime-picker";
 import { ProtectedRoute } from "@/components/protected-route";
-import { PERMISSIONS } from "@/constants/permission";
+import { PERMISSIONS, type Permission } from "@/constants/permission";
 
 interface ReportPageProps {
   title: string;
+  /** Quyền xem trang (một trong số này). Mặc định là quyền báo cáo hội thoại. */
+  permissions?: Permission[];
   description: string;
   /** Không truyền `children` dạng hàm thì trang không có bộ chọn ngày. */
   children:
@@ -20,6 +24,7 @@ interface ReportPageProps {
 }
 
 function ReportContent({ title, description, children }: ReportPageProps) {
+  const { tx: i18n } = useLocale();
   const [value, setValue] = useState<StartEndDateTimeValue>(
     getDefaultLast7DaysRange,
   );
@@ -43,7 +48,7 @@ function ReportContent({ title, description, children }: ReportPageProps) {
             value={value}
             onChange={setValue}
             numberOfMonths={2}
-            placeholder="Chọn khoảng thời gian"
+            placeholder={i18n("Chọn khoảng thời gian")}
             align="end"
             className="shrink-0"
           />
@@ -54,9 +59,11 @@ function ReportContent({ title, description, children }: ReportPageProps) {
   );
 }
 
-export function ReportPage(props: ReportPageProps) {
+export function ReportPage({ permissions, ...props }: ReportPageProps) {
   return (
-    <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_MESSAGING_REPORTS]}>
+    <ProtectedRoute
+      requiredPermissions={permissions ?? [PERMISSIONS.VIEW_MESSAGING_REPORTS]}
+    >
       <ReportContent {...props} />
     </ProtectedRoute>
   );

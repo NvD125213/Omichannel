@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale/vi";
 import { AnimatePresence, motion } from "framer-motion";
@@ -97,6 +101,7 @@ function AvatarOnlineDot({ active }: { active: boolean }) {
 }
 
 function AgentStatusBadge({ enabled }: { enabled: boolean }) {
+  const { tx: i18n } = useLocale();
   return (
     <Badge
       variant="outline"
@@ -105,7 +110,7 @@ function AgentStatusBadge({ enabled }: { enabled: boolean }) {
         enabled ? enabledBadgeClass.on : enabledBadgeClass.off,
       )}
     >
-      {enabled ? "Sẵn sàng" : "Đang tắt"}
+      {enabled ? i18n("Sẵn sàng") : i18n("Đang tắt")}
     </Badge>
   );
 }
@@ -118,10 +123,11 @@ type PreviewMessage = {
 };
 
 function TypingDots() {
+  const { tx: i18n } = useLocale();
   return (
-    <div className="flex items-center gap-1" aria-label="Đang tư duy">
+    <div className="flex items-center gap-1" aria-label={i18n("Đang tư duy")}>
       <span className="text-[11px] leading-none text-zinc-500 dark:text-zinc-400">
-        Đang tư duy
+        {i18n("Đang tư duy")}
       </span>
       <div className="flex items-center gap-0.5">
         {[0, 1, 2].map((index) => (
@@ -158,6 +164,7 @@ function AgentSelect({
   isLoading: boolean;
   triggerClassName?: string;
 }) {
+  const { tx: i18n } = useLocale();
   if (isLoading) {
     return <Skeleton className="h-8 w-full rounded-lg sm:w-[200px]" />;
   }
@@ -171,7 +178,7 @@ function AgentSelect({
           triggerClassName,
         )}
       >
-        <SelectValue placeholder="Chọn agent..." />
+        <SelectValue placeholder={i18n("Chọn agent...")} />
       </SelectTrigger>
       <SelectContent className="rounded-xl border-black/[0.08] dark:border-white/[0.08]">
         {agents.map((item) => (
@@ -179,7 +186,7 @@ function AgentSelect({
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate">{item.name || item.key}</span>
               {!item.enabled ? (
-                <span className="text-[10px] text-muted-foreground">tắt</span>
+                <span className="text-[10px] text-muted-foreground">{i18n("tắt")}</span>
               ) : null}
             </span>
           </SelectItem>
@@ -196,6 +203,7 @@ function ChatBubble({
   message: PreviewMessage;
   isTyping?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const isUser = message.role === "user";
 
   const bubbleClassName = cn(
@@ -237,7 +245,7 @@ function ChatBubble({
       <div className="grid w-fit max-w-[85%] grid-cols-[auto_auto] gap-x-2.5 gap-y-1 sm:max-w-[72%]">
         <div className="col-start-2 row-start-1">
           <span className="px-0.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase">
-            Trợ lý
+            {i18n("Trợ lý")}
           </span>
         </div>
 
@@ -284,6 +292,7 @@ function createMessageId() {
 }
 
 export function ChatboxPreview() {
+  const { tx: i18n } = useLocale();
   const graphId = useGraphId();
 
   const [selectedAgentId, setSelectedAgentId] = useState("");
@@ -418,7 +427,7 @@ export function ChatboxPreview() {
         current.filter((item) => item.id !== userMessage.id),
       );
       setDraft(content);
-      toast.error("Gửi tin nhắn thất bại");
+      toast.error(i18n("Gửi tin nhắn thất bại"));
     } finally {
       setStreamingContent("");
       setIsSending(false);
@@ -519,13 +528,13 @@ export function ChatboxPreview() {
                       size="icon"
                       className="size-8 shrink-0 rounded-lg text-muted-foreground transition-colors duration-200 hover:bg-primary/10 hover:text-primary dark:text-sidebar-foreground/75 dark:hover:bg-sidebar-accent dark:hover:text-sidebar-foreground"
                       onClick={handleCloseWidget}
-                      aria-label="Làm mới hội thoại"
+                      aria-label={i18n("Làm mới hội thoại")}
                     >
                       <RotateCcw className="size-4" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    Làm mới hội thoại
+                    {i18n("Làm mới hội thoại")}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -541,10 +550,10 @@ export function ChatboxPreview() {
                   </div>
                   <div className="max-w-xs space-y-1">
                     <p className="text-sm font-medium text-zinc-800 dark:text-zinc-100">
-                      Bắt đầu cuộc hội thoại
+                      {i18n("Bắt đầu cuộc hội thoại")}
                     </p>
                     <p className="text-xs leading-relaxed text-zinc-500">
-                      Gửi câu hỏi để kiểm tra phản hồi của agent đã chọn
+                      {i18n("Gửi câu hỏi để kiểm tra phản hồi của agent đã chọn")}
                     </p>
                   </div>
                 </div>
@@ -582,7 +591,7 @@ export function ChatboxPreview() {
                             current.filter((item) => item !== file),
                           )
                         }
-                        aria-label={`Xóa ${file.name}`}
+                        aria-label={i18n("Xóa {name}", { name: asText(file.name) })}
                       >
                         <X className="size-3" />
                       </button>
@@ -607,7 +616,7 @@ export function ChatboxPreview() {
                   className="size-9 shrink-0 rounded-xl text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={!selectedAgentId || isSending}
-                  aria-label="Đính kèm tệp"
+                  aria-label={i18n("Đính kèm tệp")}
                 >
                   <Paperclip className="size-4" />
                 </Button>
@@ -618,8 +627,8 @@ export function ChatboxPreview() {
                   onKeyDown={handleKeyDown}
                   placeholder={
                     selectedAgentId
-                      ? "Nhập tin nhắn..."
-                      : "Chọn agent để bắt đầu"
+                      ? i18n("Nhập tin nhắn...")
+                      : i18n("Chọn agent để bắt đầu")
                   }
                   disabled={!selectedAgentId || isSending}
                   rows={1}
@@ -634,7 +643,7 @@ export function ChatboxPreview() {
                       size="icon"
                       className="size-9 shrink-0 rounded-xl text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                       disabled={!selectedAgentId || isSending}
-                      aria-label="Chèn emoji"
+                      aria-label={i18n("Chèn emoji")}
                     >
                       <Smile className="size-4" />
                     </Button>
@@ -670,7 +679,7 @@ export function ChatboxPreview() {
                   )}
                   onClick={() => void handleSend()}
                   disabled={!canSend}
-                  aria-label="Gửi tin nhắn"
+                  aria-label={i18n("Gửi tin nhắn")}
                 >
                   {isSending ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -682,7 +691,7 @@ export function ChatboxPreview() {
 
               <div className="mt-2 flex items-center justify-between gap-3 px-1">
                 <p className="text-[10px] text-zinc-400">
-                  Enter gửi · Shift + Enter xuống dòng
+                  {i18n("Enter gửi · Shift + Enter xuống dòng")}
                 </p>
                 {selectedAgentId ? (
                   <Button
@@ -694,7 +703,7 @@ export function ChatboxPreview() {
                     <Link
                       href={`/ai/agent/actions?agent_id=${selectedAgentId}`}
                     >
-                      Cấu hình agent
+                      {i18n("Cấu hình agent")}
                     </Link>
                   </Button>
                 ) : null}

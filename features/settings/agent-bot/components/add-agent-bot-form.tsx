@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -58,6 +60,7 @@ export function AddAgentBotDialog({
   onOpenChange,
   editAgentBot = null,
 }: AddAgentBotDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -168,18 +171,18 @@ export function AddAgentBotDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!isControlled ? (
         <DialogTrigger asChild>
-          <Button type="button">Thêm bot</Button>
+          <Button type="button">{i18n("Thêm bot")}</Button>
         </DialogTrigger>
       ) : null}
       <DialogContent className="gap-6 rounded-xl sm:max-w-lg" showCloseButton>
         <DialogHeader className="gap-2 space-y-0">
           <DialogTitle>
-            {isEditMode ? "Cập nhật agent bot" : "Thêm agent bot"}
+            {isEditMode ? i18n("Cập nhật agent bot") : i18n("Thêm agent bot")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Chỉnh sửa cấu hình bot hiện có."
-              : "Tạo một bot tự động xử lý hội thoại cho hệ thống."}
+              ? i18n("Chỉnh sửa cấu hình bot hiện có.")
+              : i18n("Tạo một bot tự động xử lý hội thoại cho hệ thống.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -203,7 +206,7 @@ export function AddAgentBotDialog({
                 <Button type="button" variant="outline" size="sm" asChild>
                   <span className="cursor-pointer">
                     <ImagePlus className="size-4" />
-                    Tải ảnh đại diện
+                    {i18n("Tải ảnh đại diện")}
                   </span>
                 </Button>
               </label>
@@ -221,9 +224,9 @@ export function AddAgentBotDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tên bot</FormLabel>
+                  <FormLabel>{i18n("Tên bot")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Nhập tên bot" {...field} />
+                    <Input placeholder={i18n("Nhập tên bot")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -235,11 +238,11 @@ export function AddAgentBotDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mô tả</FormLabel>
+                  <FormLabel>{i18n("Mô tả")}</FormLabel>
                   <FormControl>
                     <Textarea
                       rows={3}
-                      placeholder="Mô tả ngắn về bot"
+                      placeholder={i18n("Mô tả ngắn về bot")}
                       {...field}
                     />
                   </FormControl>
@@ -268,7 +271,7 @@ export function AddAgentBotDialog({
             <DialogFooter className="gap-2 pt-2 sm:justify-end">
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Huỷ
+                  {i18n("Huỷ")}
                 </Button>
               </DialogClose>
               <Button
@@ -277,11 +280,11 @@ export function AddAgentBotDialog({
               >
                 {isEditMode
                   ? isSubmitting
-                    ? "Đang cập nhật..."
-                    : "Cập nhật"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật")
                   : isSubmitting
-                    ? "Đang thêm..."
-                    : "Thêm bot"}
+                    ? i18n("Đang thêm...")
+                    : i18n("Thêm bot")}
               </Button>
             </DialogFooter>
           </form>

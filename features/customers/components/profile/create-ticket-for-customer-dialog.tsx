@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { QuickTicketDialog } from "@/features/tickets/ticket-list/components/quick-ticket-dialog";
@@ -15,14 +19,15 @@ export function CreateTicketForCustomerDialog({
   customerName: string;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const createTicket = useCreateTicketForCustomer();
 
   return (
     <QuickTicketDialog
-      heading="Tạo ticket cho khách hàng"
-      hint={`Ticket được gắn với ${customerName}.`}
-      defaultTitle={`Hỗ trợ ${customerName}`}
+      heading={i18n("Tạo ticket cho khách hàng")}
+      hint={i18n("Ticket được gắn với {customerName}.", { customerName: asText(customerName) })}
+      defaultTitle={i18n("Hỗ trợ {customerName}", { customerName: asText(customerName) })}
       pending={createTicket.isPending}
       onClose={onClose}
       onSubmit={(values) =>
@@ -32,9 +37,9 @@ export function CreateTicketForCustomerDialog({
             onSuccess: (response) => {
               if (response.status_code >= 400) return;
               const { id, code } = response.data;
-              toast.success(`Đã tạo ticket ${code}`, {
+              toast.success(i18n("Đã tạo ticket {code}", { code: asText(code) }), {
                 action: {
-                  label: "Mở ticket",
+                  label: i18n("Mở ticket"),
                   onClick: () => router.push(`/tickets/${id}`),
                 },
               });

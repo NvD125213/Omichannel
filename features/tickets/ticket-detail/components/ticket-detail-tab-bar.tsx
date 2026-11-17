@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { IconReportMoney } from "@tabler/icons-react";
 import { Home } from "lucide-react";
 import { useParams } from "next/navigation";
@@ -28,9 +30,10 @@ import { TicketSlaPanel } from "./ticket-sla-panel";
 import { TicketWorkflowPanel } from "./ticket-workflow-panel";
 
 function CountLabel({ label, count }: { label: string; count?: number }) {
+  const { tx: i18n } = useLocale();
   return (
     <>
-      {label}
+      {i18n(label)}
       {count ? (
         <Badge variant="secondary" className="ml-1.5 h-5 px-1.5">
           {count}
@@ -41,6 +44,7 @@ function CountLabel({ label, count }: { label: string; count?: number }) {
 }
 
 const TicketDetailGrid = () => {
+  const { tx: i18n } = useLocale();
   const params = useParams();
   const ticketId = params?.ticketId as string;
   const { hasPermission } = useAuth();
@@ -91,16 +95,16 @@ const TicketDetailGrid = () => {
             <TabsList className="max-w-full overflow-x-auto">
               {canChat && (
                 <TabsTrigger value="chat">
-                  <CountLabel label="Phiên chat" count={links?.length} />
+                  <CountLabel label={i18n("Phiên chat")} count={links?.length} />
                 </TabsTrigger>
               )}
               {canCalls && (
                 <TabsTrigger value="calls">
-                  <CountLabel label="Cuộc gọi" count={calls?.total} />
+                  <CountLabel label={i18n("Cuộc gọi")} count={calls?.total} />
                 </TabsTrigger>
               )}
-              <TabsTrigger value="activity">Hoạt động</TabsTrigger>
-              <TabsTrigger value="context">Bối cảnh</TabsTrigger>
+              <TabsTrigger value="activity">{i18n("Hoạt động")}</TabsTrigger>
+              <TabsTrigger value="context">{i18n("Bối cảnh")}</TabsTrigger>
             </TabsList>
 
             {canChat && ticket && (

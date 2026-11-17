@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -105,7 +109,7 @@ function displayFileName(att: MessageAttachment, ext: string): string {
       /* ignore */
     }
   }
-  return ext ? `Tệp .${ext}` : "Tệp đính kèm";
+  return ext ? tr("Tệp .{ext}", { ext: asText(ext) }) : tr("Tệp đính kèm");
 }
 
 function classifyAttachment(att: MessageAttachment): AttachmentKind {
@@ -133,7 +137,7 @@ function classifyAttachment(att: MessageAttachment): AttachmentKind {
 
 function readableSize(size?: number): string {
   if (typeof size !== "number" || !Number.isFinite(size)) {
-    return "Không rõ dung lượng";
+    return tr("Không rõ dung lượng");
   }
   if (size >= 1024 * 1024) {
     return `${(size / (1024 * 1024)).toFixed(1)} MB`;
@@ -438,6 +442,7 @@ function FileAttachmentCard({
   dataUrl: string;
   isOwnMessage: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div
       className={cn(
@@ -472,7 +477,7 @@ function FileAttachmentCard({
               : "text-muted-foreground",
           )}
         >
-          {subtitle}
+          {i18n(subtitle)}
         </p>
       </div>
       <div className="flex shrink-0 gap-1">

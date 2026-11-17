@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   MoreHorizontal,
   Pencil,
@@ -26,6 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { MentionText, MentionTextarea, useMentionRegistry } from "@/components/mention/mention-textarea";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -96,6 +101,7 @@ function SourceChip({
 
 /** Nguồn của ghi chú: viết trong cuộc gọi hoặc khi xử lý ticket. */
 export function NoteSources({ note }: { note: CustomerNote }) {
+  const { tx: i18n } = useLocale();
   const { call, ticket } = note;
   if (!call && !ticket) return null;
   const CallIcon = call?.direction === "inbound" ? PhoneIncoming : PhoneOutgoing;
@@ -105,7 +111,7 @@ export function NoteSources({ note }: { note: CustomerNote }) {
         <SourceChip href={`/call-logs?search=${encodeURIComponent(call.phone_number)}`}>
           <CallIcon className="size-3 shrink-0" />
           <span className="truncate">
-            Cuộc gọi {call.direction === "inbound" ? "đến" : "đi"} ·{" "}
+            {i18n("Cuộc gọi")} {call.direction === "inbound" ? i18n("đến") : i18n("đi")} ·{" "}
             {call.phone_number}
           </span>
         </SourceChip>
@@ -125,7 +131,7 @@ export function NoteComposer({
   customerId,
   sipCallId,
   ticketId,
-  placeholder = "Viết ghi chú nội bộ về khách hàng này...",
+  placeholder = "Viết ghi chú nội bộ về khách hàng này, gõ @ để nhắc đồng nghiệp...",
   rows = 3,
   autoFocus,
   className,
@@ -140,8 +146,10 @@ export function NoteComposer({
   className?: string;
   onSaved?: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const draftKey = `customer-note-draft:${customerId}:${sipCallId ?? ticketId ?? "profile"}`;
   const [content, setContent] = useNoteDraft(draftKey);
+  const mentions = useMentionRegistry();
   const [pinned, setPinned] = useState(false);
   const addNote = useAddCustomerNote(customerId);
   const trimmed = content.trim();
@@ -150,7 +158,7 @@ export function NoteComposer({
     if (!trimmed || addNote.isPending) return;
     addNote.mutate(
       {
-        content: trimmed,
+        content: mentions.encode(trimmed),
         is_pinned: pinned || undefined,
         sip_call_id: sipCallId ?? undefined,
         ticket_id: ticketId ?? undefined,
@@ -160,6 +168,7 @@ export function NoteComposer({
           if (response.status_code >= 400) return;
           setContent("");
           setPinned(false);
+          mentions.reset();
           onSaved?.();
         },
       },
@@ -168,13 +177,16 @@ export function NoteComposer({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <Textarea
+      <MentionTextarea
+        registry={mentions}
+        scheme="user"
+        placement="bottom"
         value={content}
         rows={rows}
         autoFocus={autoFocus}
         maxLength={MAX_NOTE_LENGTH}
-        placeholder={placeholder}
-        aria-label="Nội dung ghi chú"
+        placeholder={i18n(placeholder)}
+        aria-label={i18n("Nội dung ghi chú")}
         className="min-h-0 resize-none"
         onChange={(event) => setContent(event.target.value)}
         onKeyDown={(event) => {
@@ -198,7 +210,7 @@ export function NoteComposer({
             Ghim
           </Button>
           <span className="text-muted-foreground hidden truncate text-xs sm:inline">
-            Ctrl + Enter để lưu
+            {i18n("Ctrl + Enter để lưu")}
           </span>
         </div>
         <Button
@@ -207,7 +219,7 @@ export function NoteComposer({
           disabled={!trimmed || addNote.isPending}
           onClick={submit}
         >
-          {addNote.isPending ? "Đang lưu..." : "Lưu ghi chú"}
+          {addNote.isPending ? i18n("Đang lưu...") : i18n("Lưu ghi chú")}
         </Button>
       </div>
     </div>
@@ -225,6 +237,7 @@ function NoteMenu({
   onEdit: () => void;
   focusEditor: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const update = useUpdateCustomerNote(customerId);
   const remove = useDeleteCustomerNote(customerId);
@@ -248,7 +261,7 @@ function NoteMenu({
             className="text-muted-foreground size-7 shrink-0"
           >
             <MoreHorizontal className="size-4" />
-            <span className="sr-only">Tùy chọn ghi chú</span>
+            <span className="sr-only">{i18n("Tùy chọn ghi chú")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -273,7 +286,7 @@ function NoteMenu({
               ) : (
                 <Pin className="size-4" />
               )}
-              {note.is_pinned ? "Bỏ ghim" : "Ghim lên đầu"}
+              {note.is_pinned ? i18n("Bỏ ghim") : i18n("Ghim lên đầu")}
             </DropdownMenuItem>
           )}
           {canManage && (
@@ -285,7 +298,7 @@ function NoteMenu({
                 }}
               >
                 <Pencil className="size-4" />
-                Sửa ghi chú
+                {i18n("Sửa ghi chú")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -293,7 +306,7 @@ function NoteMenu({
                 onSelect={() => setIsDeleteOpen(true)}
               >
                 <Trash2 className="size-4" />
-                Xóa ghi chú
+                {i18n("Xóa ghi chú")}
               </DropdownMenuItem>
             </>
           )}
@@ -302,10 +315,10 @@ function NoteMenu({
       <ConfirmDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
-        title="Xóa ghi chú?"
-        description="Ghi chú sẽ bị xóa khỏi nhật ký của khách hàng."
-        confirmText="Xóa ghi chú"
-        cancelText="Giữ lại"
+        title={i18n("Xóa ghi chú?")}
+        description={i18n("Ghi chú sẽ bị xóa khỏi nhật ký của khách hàng.")}
+        confirmText={i18n("Xóa ghi chú")}
+        cancelText={i18n("Giữ lại")}
         loading={remove.isPending}
         onConfirm={() =>
           remove.mutate(note.id, {
@@ -330,18 +343,21 @@ function NoteEditor({
   onDone: () => void;
   textareaRef: React.Ref<HTMLTextAreaElement>;
 }) {
-  const [content, setContent] = useState(note.content);
+  const { tx: i18n } = useLocale();
+  const mentions = useMentionRegistry();
+  const [content, setContent] = useState(() => mentions.decode(note.content));
   const update = useUpdateCustomerNote(customerId);
   const trimmed = content.trim();
 
   const save = () => {
     if (!trimmed || update.isPending) return;
-    if (trimmed === note.content) {
+    const encoded = mentions.encode(trimmed);
+    if (encoded === note.content) {
       onDone();
       return;
     }
     update.mutate(
-      { noteId: note.id, content: trimmed },
+      { noteId: note.id, content: encoded },
       {
         onSuccess: (response) => {
           if (response.status_code < 400) onDone();
@@ -352,12 +368,15 @@ function NoteEditor({
 
   return (
     <div className="space-y-2">
-      <Textarea
+      <MentionTextarea
+        registry={mentions}
+        scheme="user"
+        placement="bottom"
         ref={textareaRef}
         value={content}
         rows={3}
         maxLength={MAX_NOTE_LENGTH}
-        aria-label="Sửa ghi chú"
+        aria-label={i18n("Sửa ghi chú")}
         className="min-h-0 resize-none"
         onChange={(event) => setContent(event.target.value)}
         onKeyDown={(event) => {
@@ -370,7 +389,7 @@ function NoteEditor({
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Hủy
+          {i18n("Hủy")}
         </Button>
         <Button
           type="button"
@@ -378,7 +397,7 @@ function NoteEditor({
           disabled={!trimmed || update.isPending}
           onClick={save}
         >
-          {update.isPending ? "Đang lưu..." : "Lưu"}
+          {update.isPending ? i18n("Đang lưu...") : i18n("Lưu")}
         </Button>
       </div>
     </div>
@@ -397,6 +416,7 @@ export function NoteCard({
   compact?: boolean;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [isEditing, setIsEditing] = useState(false);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const author = note.author_name || note.username || "Hệ thống";
@@ -417,7 +437,7 @@ export function NoteCard({
           <span className="truncate text-sm font-medium">{author}</span>
           {note.is_pinned && (
             <Pin
-              aria-label="Đã ghim"
+              aria-label={i18n("Đã ghim")}
               className="size-3.5 shrink-0 fill-amber-500 text-amber-500"
             />
           )}
@@ -432,10 +452,10 @@ export function NoteCard({
           )}
           {edited && (
             <span
-              title={`Sửa lúc ${formatStamp(note.updated_at)}`}
+              title={i18n("Sửa lúc {v0}", { v0: asText(formatStamp(note.updated_at)) })}
               className="text-muted-foreground text-xs italic"
             >
-              (đã sửa)
+              {i18n("(đã sửa)")}
             </span>
           )}
         </div>
@@ -463,7 +483,7 @@ export function NoteCard({
             compact && "line-clamp-4",
           )}
         >
-          {note.content}
+          <MentionText text={note.content} />
         </p>
       )}
 
@@ -495,6 +515,7 @@ export function NotesJournal({
   customerId: string;
   canWrite: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const keyword = useDebouncedValue(search.trim(), 300);
@@ -519,7 +540,7 @@ export function NotesJournal({
       {canWrite && (
         <NoteComposer
           customerId={customerId}
-          placeholder="Viết ghi chú mới. Mọi nhân viên có quyền xem khách hàng đều đọc được."
+          placeholder={i18n("Viết ghi chú mới. Mọi nhân viên có quyền xem khách hàng đều đọc được.")}
         />
       )}
 
@@ -527,8 +548,8 @@ export function NotesJournal({
         <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
         <Input
           value={search}
-          placeholder="Tìm trong ghi chú (không cần gõ dấu)"
-          aria-label="Tìm trong ghi chú"
+          placeholder={i18n("Tìm trong ghi chú (không cần gõ dấu)")}
+          aria-label={i18n("Tìm trong ghi chú")}
           className="pl-9"
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -543,8 +564,8 @@ export function NotesJournal({
         <div className="text-muted-foreground flex flex-col items-center gap-2 rounded-lg border border-dashed py-10 text-center text-sm">
           <StickyNote className="size-6" />
           {keyword
-            ? "Không có ghi chú nào khớp từ khóa."
-            : "Chưa có ghi chú nào cho khách hàng này."}
+            ? i18n("Không có ghi chú nào khớp từ khóa.")
+            : i18n("Chưa có ghi chú nào cho khách hàng này.")}
         </div>
       ) : (
         <div className="space-y-5">
@@ -552,7 +573,7 @@ export function NotesJournal({
             <section className="space-y-2">
               <h4 className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
                 <Pin className="size-3.5" />
-                Đã ghim
+                {i18n("Đã ghim")}
               </h4>
               {pinned.map((note) => (
                 <NoteCard key={note.id} note={note} customerId={customerId} />
@@ -562,7 +583,7 @@ export function NotesJournal({
           {groupByDay(regular).map((group) => (
             <section key={group.key} className="space-y-2">
               <h4 className="text-muted-foreground text-xs font-medium first-letter:uppercase">
-                {group.label}
+                {i18n(group.label)}
               </h4>
               {group.notes.map((note) => (
                 <NoteCard key={note.id} note={note} customerId={customerId} />
@@ -574,7 +595,7 @@ export function NotesJournal({
 
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground text-xs">
-          {total > 0 ? `${total} ghi chú` : ""}
+          {total > 0 ? i18n("{total} ghi chú", { total: asText(total) }) : ""}
         </span>
         <Pager
           page={page}

@@ -1,34 +1,40 @@
 "use client";
 
+import { useLocale } from "@/contexts/locale-context";
 import type { TodayData, TodayTier } from "@/services/dashboard/service";
 import { InfoHint } from "@/features/analytics/components/kit/info-hint";
 import { cn } from "@/lib/utils";
-import { TIER_ORDER, TIERS } from "./today-meta";
+import { countLabel, TIER_ORDER, TIERS } from "./today-meta";
 
 /** Phần đếm theo nguồn của mỗi mức, đã bỏ số 0 ("2 hội thoại · 1 cuộc gọi nhỡ") */
-function breakdown(tier: TodayTier, data: TodayData): string {
+function breakdown(
+  tier: TodayTier,
+  data: TodayData,
+  locale: "vi" | "en",
+  t: (message: string, vars?: Record<string, string>) => string,
+): string {
   const { tasks, tickets, calls, conversations, leads } = data.counts;
   const parts: (string | null)[] = [];
-  const add = (count: number | null | undefined, label: string) =>
-    parts.push(count ? `${count} ${label}` : null);
+  const add = (count: number | null | undefined, vi: string, enOne: string, enMany: string) =>
+    parts.push(count ? countLabel(locale, count, vi, enOne, enMany) : null);
   if (tier === "waiting") {
-    add(conversations?.waiting, "hội thoại");
-    add(calls?.outstanding, "cuộc gọi nhỡ");
+    add(conversations?.waiting, "{n} hội thoại", "{n} chat", "{n} chats");
+    add(calls?.outstanding, "{n} cuộc gọi nhỡ", "{n} missed call", "{n} missed calls");
   } else if (tier === "overdue") {
-    add(tasks?.overdue, "công việc");
-    add(tickets?.overdue, "ticket");
+    add(tasks?.overdue, "{n} công việc", "{n} task", "{n} tasks");
+    add(tickets?.overdue, "{n} ticket", "{n} ticket", "{n} tickets");
   } else if (tier === "soon") {
-    add(tasks?.soon, "công việc");
-    add(tickets?.at_risk, "ticket");
-    add(leads?.fresh, "lead mới");
+    add(tasks?.soon, "{n} công việc", "{n} task", "{n} tasks");
+    add(tickets?.at_risk, "{n} ticket", "{n} ticket", "{n} tickets");
+    add(leads?.fresh, "{n} lead mới", "{n} new lead", "{n} new leads");
   } else {
-    add(tasks?.today, "công việc");
-    add(tickets?.other, "ticket");
-    add(leads?.older, "lead");
+    add(tasks?.today, "{n} công việc", "{n} task", "{n} tasks");
+    add(tickets?.other, "{n} ticket", "{n} ticket", "{n} tickets");
+    add(leads?.older, "{n} lead", "{n} lead", "{n} leads");
   }
   const text = parts.filter(Boolean).join(" · ");
   if (text) return text;
-  return tier === "waiting" ? "Không có khách nào đang chờ" : "Không có";
+  return tier === "waiting" ? t("Không có khách nào đang chờ") : t("Không có");
 }
 
 /**
@@ -44,6 +50,7 @@ export function TodayTiles({
   selected: TodayTier | null;
   onSelect: (tier: TodayTier | null) => void;
 }) {
+  const { t, locale } = useLocale();
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {TIER_ORDER.map((tier) => {
@@ -73,13 +80,13 @@ export function TodayTiles({
                   : null),
               }}
             >
-              <span className="text-muted-foreground flex items-start gap-1.5 pr-6 text-sm">
+              <span className="text-muted-foreground block pr-6 text-sm leading-snug">
                 <Icon
-                  className="mt-0.5 size-4 shrink-0"
+                  className="me-1.5 inline size-4 align-[-0.15em]"
                   style={{ color: hasValue ? meta.text : undefined }}
                   aria-hidden
                 />
-                <span className="min-w-0 leading-tight">{meta.label}</span>
+                {t(meta.label)}
               </span>
               <span
                 className={cn(
@@ -90,16 +97,16 @@ export function TodayTiles({
                 {value}
                 {sampled && value > 0 ? "+" : ""}
               </span>
-              <span className="text-muted-foreground line-clamp-2 text-xs">
-                {breakdown(tier, data)}
+              <span className="text-muted-foreground line-clamp-2 text-xs leading-snug">
+                {breakdown(tier, data, locale, t)}
               </span>
             </button>
             {/* Anh em của nút lọc, không lồng trong nó: nút không được chứa nút */}
             <InfoHint
-              label={`Cách tính: ${meta.label}`}
+              label={t("Cách tính: {label}", { label: t(meta.label) })}
               className="absolute top-3 right-3"
             >
-              {meta.hint}
+              {t(meta.hint)}
             </InfoHint>
           </div>
         );

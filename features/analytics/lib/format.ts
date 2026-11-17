@@ -1,3 +1,4 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import type { Metric, ScorecardUnit } from "@/services/analytics/service";
 
 /** Hiển thị khi chưa có số liệu (chưa có mẫu số, hoặc kỳ chưa có dữ liệu). */
@@ -41,17 +42,28 @@ export function formatMinutes(minutes: number | null | undefined): string {
   if (minutes === null || minutes === undefined || Number.isNaN(minutes)) {
     return NA;
   }
-  if (minutes < 1) return `${Math.round(minutes * 60)} giây`;
+  if (minutes < 1)
+    return tr("{v0} giây", { v0: asText(Math.round(minutes * 60)) });
   const total = Math.round(minutes);
-  if (total < 60) return `${total} phút`;
+  if (total < 60) return tr("{total} phút", { total: asText(total) });
   if (total < 1440) {
     const hours = Math.floor(total / 60);
     const rest = total % 60;
-    return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
+    return rest
+      ? tr("{hours} giờ {rest} phút", {
+          hours: asText(hours),
+          rest: asText(rest),
+        })
+      : tr("{hours} giờ", { hours: asText(hours) });
   }
   const days = Math.floor(total / 1440);
   const hours = Math.floor((total % 1440) / 60);
-  return hours ? `${days} ngày ${hours} giờ` : `${days} ngày`;
+  return hours
+    ? tr("{days} ngày {hours} giờ", {
+        days: asText(days),
+        hours: asText(hours),
+      })
+    : tr("{days} ngày", { days: asText(days) });
 }
 
 export function formatSeconds(seconds: number | null | undefined): string {
@@ -59,15 +71,25 @@ export function formatSeconds(seconds: number | null | undefined): string {
     return NA;
   }
   const total = Math.round(seconds);
-  if (total < 60) return `${total} giây`;
+  if (total < 60) return tr("{total} giây", { total: asText(total) });
   if (total < 3600) {
     const minutes = Math.floor(total / 60);
     const rest = total % 60;
-    return rest ? `${minutes} phút ${rest} giây` : `${minutes} phút`;
+    return rest
+      ? tr("{minutes} phút {rest} giây", {
+          minutes: asText(minutes),
+          rest: asText(rest),
+        })
+      : tr("{minutes} phút", { minutes: asText(minutes) });
   }
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
-  return minutes ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
+  return minutes
+    ? tr("{hours} giờ {minutes} phút", {
+        hours: asText(hours),
+        minutes: asText(minutes),
+      })
+    : tr("{hours} giờ", { hours: asText(hours) });
 }
 
 /** Gọn cho ô bảng: 3h 44p, 50p, 2 ngày 3h. */
@@ -85,8 +107,11 @@ export function formatMinutesShort(minutes: number | null | undefined): string {
   }
   const hours = Math.floor((total % 1440) / 60);
   return hours
-    ? `${Math.floor(total / 1440)} ngày ${hours}h`
-    : `${Math.floor(total / 1440)} ngày`;
+    ? tr("{v0} ngày {hours}h", {
+        v0: asText(Math.floor(total / 1440)),
+        hours: asText(hours),
+      })
+    : tr("{v0} ngày", { v0: asText(Math.floor(total / 1440)) });
 }
 
 /** Gọn cho ô bảng: 45s, 2p 42s, 3h 4p. */
@@ -163,7 +188,7 @@ export function describeDelta(
   } = metric;
   if (change === null || change === undefined) return null;
   if (change === 0)
-    return { text: "Không đổi", tone: "neutral", direction: "flat" };
+    return { text: tr("Không đổi"), tone: "neutral", direction: "flat" };
 
   const direction = change > 0 ? "up" : "down";
   const improved = lowerIsBetter ? change < 0 : change > 0;
@@ -171,8 +196,9 @@ export function describeDelta(
   const size = Math.abs(change);
 
   let text: string;
-  if (unit === "%") text = `${sign}${formatNumber(size, 1)} điểm`;
-  else if (unit === "stars") text = `${sign}${formatNumber(size, 2)} sao`;
+  if (unit === "%") text = `${sign}${formatNumber(size, 1)} ${tr("điểm")}`;
+  else if (unit === "stars")
+    text = `${sign}${formatNumber(size, 2)} ${tr("sao")}`;
   else if (percent !== null && percent !== undefined) {
     text = `${sign}${formatNumber(Math.abs(percent), 1)}%`;
   } else text = `${sign}${formatNumber(size, unit === null ? 0 : 1)}`;

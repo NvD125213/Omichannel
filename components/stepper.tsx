@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import React, {
   useState,
   Children,
@@ -55,6 +58,7 @@ export default function Stepper({
   className,
   ...rest
 }: StepperProps) {
+  const { tx: i18n } = useLocale();
   const [currentStep, setCurrentStep] = useState<number>(
     activeStep ?? initialStep,
   );
@@ -176,7 +180,7 @@ export default function Stepper({
                   )}
                   {...backButtonProps}
                 >
-                  {backButtonText}
+                  {i18n(backButtonText)}
                 </button>
               )}
               <button
@@ -193,7 +197,7 @@ export default function Stepper({
                   }
                 }}
               >
-                {isLastStep ? completeButtonText : nextButtonText}
+                {i18n(isLastStep ? completeButtonText : nextButtonText)}
               </button>
             </div>
           </div>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { DataTable } from "@/features/roles/components/role-data-table";
 import { RoleFormDialog } from "@/features/roles/components/role-form-modal";
 import type { Role } from "@/features/roles/utils/schema";
@@ -62,6 +64,7 @@ function TenantSearchSelect({
   options: TenantOption[];
   onChange: (value: string) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
 
@@ -69,7 +72,7 @@ function TenantSearchSelect({
     <div className="space-y-2">
       <label className="text-foreground flex items-center gap-2 text-sm font-medium">
         <Building2 className="size-4" />
-        Doanh nghiệp
+        {i18n("Doanh nghiệp")}
       </label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -81,7 +84,7 @@ function TenantSearchSelect({
             className="h-10 w-full justify-between bg-transparent font-normal"
           >
             <span className="truncate">
-              {selected?.label || "Tất cả doanh nghiệp"}
+              {i18n(selected?.label) || i18n("Tất cả doanh nghiệp")}
             </span>
             <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
@@ -91,9 +94,9 @@ function TenantSearchSelect({
           align="start"
         >
           <Command>
-            <CommandInput placeholder="Tìm doanh nghiệp..." />
+            <CommandInput placeholder={i18n("Tìm doanh nghiệp...")} />
             <CommandList>
-              <CommandEmpty>Không tìm thấy doanh nghiệp.</CommandEmpty>
+              <CommandEmpty>{i18n("Không tìm thấy doanh nghiệp.")}</CommandEmpty>
               <CommandGroup>
                 <CommandItem
                   value={`Tất cả doanh nghiệp ${ALL_VALUE}`}
@@ -108,7 +111,7 @@ function TenantSearchSelect({
                       !value ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  Tất cả doanh nghiệp
+                  {i18n("Tất cả doanh nghiệp")}
                 </CommandItem>
                 {options.map((option) => (
                   <CommandItem
@@ -125,7 +128,7 @@ function TenantSearchSelect({
                         value === option.value ? "opacity-100" : "opacity-0",
                       )}
                     />
-                    <span className="truncate">{option.label}</span>
+                    <span className="truncate">{i18n(option.label)}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -174,6 +177,7 @@ const columnOptions: ColumnOption[] = [
  * Chỉ được render khi đã qua lớp bảo mật
  */
 function RolesPageContent() {
+  const { tx: i18n } = useLocale();
   // State để quản lý edit dialog
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -301,7 +305,7 @@ function RolesPageContent() {
     <div className="flex h-full bg-transparent">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm vai trò..."
+        searchPlaceholder={i18n("Tìm kiếm vai trò...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -373,15 +377,15 @@ function RolesPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa vai trò"
+          title={i18n("Xóa vai trò")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa vai trò{" "}
+              {i18n("Bạn có chắc chắn muốn xóa vai trò")}{" "}
               <span className="font-semibold">{deletingRole?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

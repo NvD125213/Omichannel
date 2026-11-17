@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   PhoneCall,
   PhoneIncoming,
@@ -53,15 +57,16 @@ interface CallEvent {
 }
 
 function phaseTitle(phase: CallPhase, isOutbound: boolean) {
-  if (phase === "ended") return "Cuộc gọi đã kết thúc";
+  if (phase === "ended") return tr("Cuộc gọi đã kết thúc");
   if (phase === "answered") {
-    return isOutbound ? "Đang nói chuyện (gọi ra)" : "Đang nói chuyện (gọi đến)";
+    return isOutbound ? tr("Đang nói chuyện (gọi ra)") : tr("Đang nói chuyện (gọi đến)");
   }
-  return isOutbound ? "Đang gọi ra" : "Cuộc gọi đến";
+  return isOutbound ? tr("Đang gọi ra") : tr("Cuộc gọi đến");
 }
 
 /** Phần thân popup: thông tin khách, ticket đang mở, ghi chú và tương tác gần nhất. */
 function PopupBody({ context }: { context: CallContext }) {
+  const { tx: i18n } = useLocale();
   const { customer, snapshot } = context;
   const recent = context.recent_interactions ?? [];
 
@@ -91,7 +96,7 @@ function PopupBody({ context }: { context: CallContext }) {
       <RecentActivitySection
         items={recent}
         customerId={customer?.id ?? null}
-        title={customer ? "Tương tác gần nhất" : "Cuộc gọi trước đó của số này"}
+        title={customer ? i18n("Tương tác gần nhất") : i18n("Cuộc gọi trước đó của số này")}
       />
     </div>
   );
@@ -107,6 +112,7 @@ function PopupFooter({
   sipCallId: string | null;
   isOutbound: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const [candidates, setCandidates] = useState<CustomerBrief[]>([]);
@@ -141,7 +147,7 @@ function PopupFooter({
           customerId={customer.id}
           sipCallId={sipCallId}
           rows={1}
-          placeholder="Ghi chú cuộc gọi này vào nhật ký khách hàng..."
+          placeholder={i18n("Ghi chú cuộc gọi này vào nhật ký khách hàng...")}
         />
       )}
 
@@ -150,7 +156,7 @@ function PopupFooter({
           <Button asChild size="sm" variant="outline">
             <Link href={`/customers/${customer.id}`}>
               <UserRound className="size-4" />
-              Mở hồ sơ
+              {i18n("Mở hồ sơ")}
             </Link>
           </Button>
         )}
@@ -161,7 +167,7 @@ function PopupFooter({
             disabled={linkCustomer.isPending || waitingForPbx}
             title={
               waitingForPbx
-                ? "Đang chờ tổng đài đồng bộ cuộc gọi, vài giây nữa là tạo được"
+                ? i18n("Đang chờ tổng đài đồng bộ cuộc gọi, vài giây nữa là tạo được")
                 : undefined
             }
             onClick={() =>
@@ -171,7 +177,7 @@ function PopupFooter({
             }
           >
             <UserRoundPlus className="size-4" />
-            {status === "ambiguous" ? "Chọn khách hàng" : "Tạo khách hàng mới"}
+            {status === "ambiguous" ? i18n("Chọn khách hàng") : i18n("Tạo khách hàng mới")}
           </Button>
         )}
         {canCreateTicket && (
@@ -180,15 +186,15 @@ function PopupFooter({
             size="sm"
             variant={customer ? "default" : "outline"}
             disabled={waitingForPbx}
-            title={waitingForPbx ? "Đang chờ tổng đài đồng bộ cuộc gọi" : undefined}
+            title={waitingForPbx ? i18n("Đang chờ tổng đài đồng bộ cuộc gọi") : undefined}
             onClick={() => setIsTicketOpen(true)}
           >
-            Tạo ticket
+            {i18n("Tạo ticket")}
           </Button>
         )}
         {ticketId && hasPermission(PERMISSIONS.VIEW_TICKETS) && (
           <Button asChild size="sm" variant="outline">
-            <Link href={`/tickets/${ticketId}`}>Xem ticket của cuộc gọi</Link>
+            <Link href={`/tickets/${ticketId}`}>{i18n("Xem ticket của cuộc gọi")}</Link>
           </Button>
         )}
       </div>
@@ -238,6 +244,7 @@ export function CallPopupView({
   sipCallId,
   onDismiss,
 }: CallPopupViewProps) {
+  const { tx: i18n } = useLocale();
   const hideAll = useSoftphoneVisibility((state) => state.hideAll);
   const Icon =
     phase === "ended"
@@ -259,7 +266,7 @@ export function CallPopupView({
   return (
     <div
       role="dialog"
-      aria-label="Thông tin cuộc gọi"
+      aria-label={i18n("Thông tin cuộc gọi")}
       // Mở hồ sơ khách, ticket... từ popup: tạm ẩn webphone và popup cho đỡ che trang
       onClick={(event) => {
         if (isInternalNavigationClick(event)) hideAll();
@@ -297,7 +304,7 @@ export function CallPopupView({
           onClick={onDismiss}
         >
           <X className="size-4" />
-          <span className="sr-only">Đóng</span>
+          <span className="sr-only">{i18n("Đóng")}</span>
         </Button>
       </div>
 

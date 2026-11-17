@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -30,18 +32,19 @@ export function InboxCollaboratorsTab({
   onToggleMember,
   onSave,
 }: InboxCollaboratorsTabProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Card className="gap-0 border-border/70 bg-card py-0 shadow-none">
       <CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <h3 className="text-base font-medium">Cộng tác viên</h3>
+            <h3 className="text-base font-medium">{i18n("Cộng tác viên")}</h3>
             <p className="text-sm text-muted-foreground">
-              Chọn nhân viên được phép xử lý hội thoại trên kênh này.
+              {i18n("Chọn nhân viên được phép xử lý hội thoại trên kênh này.")}
             </p>
           </div>
           <div className="text-sm text-muted-foreground">
-            {selectedMemberIds.length} đã chọn
+            {selectedMemberIds.length} {i18n("đã chọn")}
           </div>
         </div>
 
@@ -60,7 +63,7 @@ export function InboxCollaboratorsTab({
             </div>
           ) : agents.length === 0 ? (
             <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-              Không tìm thấy nhân viên phù hợp.
+              {i18n("Không tìm thấy nhân viên phù hợp.")}
             </div>
           ) : (
             <ul className="divide-y">
@@ -113,10 +116,10 @@ export function InboxCollaboratorsTab({
             {savingMembers ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Đang lưu...
+                {i18n("Đang lưu...")}
               </>
             ) : (
-              "Cập nhật cộng tác viên"
+              i18n("Cập nhật cộng tác viên")
             )}
           </Button>
         </div>

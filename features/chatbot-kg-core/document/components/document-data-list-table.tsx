@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import { PermissionGuard } from "@/components/permission-guard";
 import { PERMISSIONS } from "@/constants/permission";
 import {
@@ -167,6 +171,7 @@ function SortableHeader({
     toggleSorting: (desc?: boolean) => void;
   };
 }) {
+  const { tx: i18n } = useLocale();
   const sorted = column.getIsSorted();
 
   return (
@@ -175,7 +180,7 @@ function SortableHeader({
       className={headerButtonClass}
       onClick={() => column.toggleSorting(sorted === "asc")}
     >
-      {label}
+      {i18n(label)}
       {sorted === "asc" ? (
         <ArrowUp className="ml-1.5 size-3.5 opacity-60" />
       ) : sorted === "desc" ? (
@@ -188,6 +193,7 @@ function SortableHeader({
 }
 
 export function DocumentDataListTable() {
+  const { tx: i18n } = useLocale();
   const graphId = useGraphId();
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -443,7 +449,7 @@ export function DocumentDataListTable() {
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Chọn tất cả"
+            aria-label={i18n("Chọn tất cả")}
             className="rounded-md"
           />
         </div>
@@ -453,7 +459,7 @@ export function DocumentDataListTable() {
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Chọn dòng"
+            aria-label={i18n("Chọn dòng")}
             className="rounded-md"
           />
         </div>
@@ -465,7 +471,7 @@ export function DocumentDataListTable() {
     {
       accessorKey: "filename",
       header: ({ column }) => (
-        <SortableHeader label="Tài liệu" column={column} />
+        <SortableHeader label={i18n("Tài liệu")} column={column} />
       ),
       cell: ({ row }) => {
         const document = row.original;
@@ -490,7 +496,7 @@ export function DocumentDataListTable() {
     {
       accessorKey: "content_type",
       header: ({ column }) => (
-        <SortableHeader label="Định dạng" column={column} />
+        <SortableHeader label={i18n("Định dạng")} column={column} />
       ),
       cell: ({ row }) => (
         <DocumentContentTypeBadge contentType={row.original.content_type} />
@@ -499,13 +505,13 @@ export function DocumentDataListTable() {
     {
       accessorKey: "status",
       header: ({ column }) => (
-        <SortableHeader label="Trạng thái" column={column} />
+        <SortableHeader label={i18n("Trạng thái")} column={column} />
       ),
       cell: ({ row }) => <DocumentStatusCell status={row.original.status} />,
     },
     {
       accessorKey: "source_type",
-      header: ({ column }) => <SortableHeader label="Nguồn" column={column} />,
+      header: ({ column }) => <SortableHeader label={i18n("Nguồn")} column={column} />,
       cell: ({ row }) => (
         <DocumentSourceTypeBadge sourceType={row.original.source_type} />
       ),
@@ -519,7 +525,7 @@ export function DocumentDataListTable() {
             tableHeaderLabelClass,
           )}
         >
-          Tiến trình
+          {i18n("Tiến trình")}
         </span>
       ),
       cell: ({ row }) => {
@@ -535,7 +541,7 @@ export function DocumentDataListTable() {
     {
       accessorKey: "created_at",
       header: ({ column }) => (
-        <SortableHeader label="Thêm lúc" column={column} />
+        <SortableHeader label={i18n("Thêm lúc")} column={column} />
       ),
       cell: ({ row }) => {
         const createdAt = row.original.created_at;
@@ -559,7 +565,7 @@ export function DocumentDataListTable() {
     {
       accessorKey: "quality_score",
       header: ({ column }) => (
-        <SortableHeader label="Chất lượng" column={column} />
+        <SortableHeader label={i18n("Chất lượng")} column={column} />
       ),
       cell: ({ row }) => {
         const score = row.original.quality_score;
@@ -581,7 +587,7 @@ export function DocumentDataListTable() {
         <span
           className={cn(" px-2 text-sm font-medium", tableHeaderLabelClass)}
         >
-          Thao tác
+          {i18n("Thao tác")}
         </span>
       ),
       cell: ({ row }) => {
@@ -596,7 +602,7 @@ export function DocumentDataListTable() {
                   className={tableActionButtonClass}
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Mở thao tác</span>
+                  <span className="sr-only">{i18n("Mở thao tác")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl">
@@ -605,7 +611,7 @@ export function DocumentDataListTable() {
                   onClick={() => handleOpenDetail(document)}
                 >
                   <FileText className="size-4" />
-                  Chi tiết
+                  {i18n("Chi tiết")}
                 </DropdownMenuItem>
                 <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
 <DropdownMenuItem
@@ -614,7 +620,7 @@ export function DocumentDataListTable() {
                   onClick={() => handleDeleteDocument(document.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
 </PermissionGuard>
               </DropdownMenuContent>
@@ -680,8 +686,8 @@ export function DocumentDataListTable() {
             <div className="shrink-0">
               <DocumentDataTableToolbar
                 table={table}
-                title="Tài liệu"
-                description="Theo dõi và quản lý nguồn tri thức của agent"
+                title={i18n("Tài liệu")}
+                description={i18n("Theo dõi và quản lý nguồn tri thức của agent")}
                 onAdd={() => setUploadDialogOpen(true)}
               />
             </div>
@@ -699,7 +705,7 @@ export function DocumentDataListTable() {
                           {item.filename}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Tài liệu vừa tải lên đang được xử lý
+                          {i18n("Tài liệu vừa tải lên đang được xử lý")}
                         </p>
                       </div>
                       <Badge
@@ -743,10 +749,10 @@ export function DocumentDataListTable() {
                               >
                                 {header.isPlaceholder
                                   ? null
-                                  : flexRender(
+                                  : textOrNode(flexRender(
                                       header.column.columnDef.header,
                                       header.getContext(),
-                                    )}
+                                    ), i18n)}
                               </TableHead>
                             ))}
                           </TableRow>
@@ -788,8 +794,8 @@ export function DocumentDataListTable() {
                             <TableCell colSpan={columns.length}>
                               <EmptyData
                                 icon={IconMoodEmpty}
-                                title="Chưa có tài liệu"
-                                description="Tải lên tệp đầu tiên để agent bắt đầu học"
+                                title={i18n("Chưa có tài liệu")}
+                                description={i18n("Tải lên tệp đầu tiên để agent bắt đầu học")}
                                 showButton={false}
                                 buttonText=""
                                 onButtonClick={() => {}}
@@ -822,14 +828,14 @@ export function DocumentDataListTable() {
           contentKey={detailDocument?.id ?? "empty"}
           eyebrow={
             detailDocument && !isTerminalStatus(detailDocument.status)
-              ? "Tiến trình"
-              : "Chi tiết"
+              ? i18n("Tiến trình")
+              : i18n("Chi tiết")
           }
-          title={detailDocument?.filename ?? "Chi tiết tài liệu"}
+          title={detailDocument?.filename ?? i18n("Chi tiết tài liệu")}
           description={
             detailDocument && !isTerminalStatus(detailDocument.status)
-              ? "Theo dõi trạng thái xử lý tài liệu"
-              : "Thông tin mở rộng và metadata của tài liệu"
+              ? i18n("Theo dõi trạng thái xử lý tài liệu")
+              : i18n("Thông tin mở rộng và metadata của tài liệu")
           }
         >
           {detailDocument ? (

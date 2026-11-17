@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -43,6 +47,7 @@ export function TicketKanbanColumn({
   onEditTicket,
   onDeleteTicket,
 }: TicketKanbanColumnProps) {
+  const { tx: i18n } = useLocale();
   // Gắn droppable vào cả cột để thả được vào phần trống và vào cột đang thu gọn
   const { setNodeRef, isOver } = useDroppable({
     id,
@@ -73,8 +78,8 @@ export function TicketKanbanColumn({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label={`Mở cột ${title}`}
-          title={`Mở cột ${title}`}
+          aria-label={i18n("Mở cột {title}", { title: asText(title) })}
+          title={i18n("Mở cột {title}", { title: asText(title) })}
           onClick={() => onToggleCollapsed?.(id)}
         >
           <ChevronsRight className="size-4" />
@@ -109,8 +114,8 @@ export function TicketKanbanColumn({
           variant="ghost"
           size="icon"
           className="text-muted-foreground ml-auto size-7"
-          aria-label={`Thu gọn cột ${title}`}
-          title="Thu gọn cột"
+          aria-label={i18n("Thu gọn cột {title}", { title: asText(title) })}
+          title={i18n("Thu gọn cột")}
           onClick={() => onToggleCollapsed?.(id)}
         >
           <ChevronsLeft className="size-4" />
@@ -140,7 +145,7 @@ export function TicketKanbanColumn({
         </SortableContext>
         {!loading && tickets.length === 0 && (
           <p className="text-muted-foreground rounded-md border border-dashed py-6 text-center text-xs">
-            Không có ticket
+            {i18n("Không có ticket")}
           </p>
         )}
       </div>

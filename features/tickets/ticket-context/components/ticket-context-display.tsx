@@ -1,3 +1,8 @@
+"use client";
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useState } from "react";
 import { MessageSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -77,7 +82,7 @@ function channelLabel(raw: string) {
   if (value.includes("whatsapp")) return "WhatsApp";
   if (value.includes("email")) return "Email";
   if (value.includes("sms")) return "SMS";
-  if (value.includes("api")) return "Kênh API";
+  if (value.includes("api")) return tr("Kênh API");
   return raw;
 }
 
@@ -125,6 +130,7 @@ function initials(name: string) {
 export default function TicketContextDisplay({
   context,
 }: TicketContextDisplayProps) {
+  const { tx: i18n } = useLocale();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const { mutate: deleteContext, isPending: isDeleting } =
     useDeleteTicketContext();
@@ -180,7 +186,7 @@ export default function TicketContextDisplay({
             </div>
           </div>
           <div className="text-xs text-gray-500 dark:text-zinc-400">
-            Nguồn:{" "}
+            {i18n("Nguồn:")}{" "}
             <span className="font-medium text-gray-700 dark:text-zinc-300">
               {SOURCES[context.source_type] ?? context.source_type}
             </span>
@@ -192,7 +198,7 @@ export default function TicketContextDisplay({
         <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-1 rounded-md bg-gray-50 px-3 py-2 text-xs sm:ml-13 dark:bg-zinc-900/40">
           {rows.map(([label, text]) => (
             <div key={label} className="contents">
-              <dt className="text-gray-500 dark:text-zinc-400">{label}</dt>
+              <dt className="text-gray-500 dark:text-zinc-400">{i18n(label)}</dt>
               <dd className="min-w-0 break-words text-gray-800 dark:text-zinc-200">{text}</dd>
             </div>
           ))}
@@ -209,16 +215,16 @@ export default function TicketContextDisplay({
           className="flex items-center gap-1.5 text-gray-500 transition hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400"
         >
           <Trash2 className="h-3.5 w-3.5" />
-          Xóa
+          {i18n("Xóa")}
         </button>
       </div>
 
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Xóa bối cảnh</DialogTitle>
+            <DialogTitle>{i18n("Xóa bối cảnh")}</DialogTitle>
             <DialogDescription>
-              Bỏ bối cảnh này khỏi ticket? Hội thoại hoặc cuộc gọi gốc không bị xóa.
+              {i18n("Bỏ bối cảnh này khỏi ticket? Hội thoại hoặc cuộc gọi gốc không bị xóa.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -227,14 +233,14 @@ export default function TicketContextDisplay({
               onClick={() => setIsDeleteDialogOpen(false)}
               disabled={isDeleting}
             >
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button
               variant="destructive"
               onClick={handleDelete}
               disabled={isDeleting}
             >
-              {isDeleting ? "Đang xóa..." : "Xóa"}
+              {isDeleting ? i18n("Đang xóa...") : i18n("Xóa")}
             </Button>
           </DialogFooter>
         </DialogContent>

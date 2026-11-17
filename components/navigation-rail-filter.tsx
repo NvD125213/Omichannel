@@ -1,5 +1,7 @@
-﻿"use client";
+"use client";
 
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { PAGE_TOOLBAR_SLOT_ID } from "@/components/breadcrumb";
@@ -110,6 +112,7 @@ function Dock({
   panelWidth = DEFAULT_PANEL_WIDTH,
   orientation = "vertical",
 }: DockProps) {
+  const { tx: i18n } = useLocale();
   const mousePos = useMotionValue(Number.POSITIVE_INFINITY);
 
   return (
@@ -133,7 +136,7 @@ function Dock({
         mousePos.set(orientation === "vertical" ? e.pageY : e.pageX);
       }}
       role="toolbar"
-      aria-label="Thanh bộ lọc"
+      aria-label={i18n("Thanh bộ lọc")}
     >
       <DockContext.Provider
         value={{ mousePos, spring, distance, magnification, orientation }}
@@ -511,6 +514,7 @@ export function NavigationRailFilter({
   extraPanelContent,
   extraActiveFilterCount = 0,
 }: NavigationRailFilterProps) {
+  const { tx: i18n } = useLocale();
   const isOverlay = displayMode === "overlay";
   const isControlled = open !== undefined;
   const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
@@ -716,7 +720,7 @@ export function NavigationRailFilter({
             }}
           >
             <Filter className="size-4" />
-            Bộ lọc
+            {i18n("Bộ lọc")}
             {hasActiveFilters && (
               <Badge className="h-5 min-w-5 px-1 tabular-nums">
                 {totalActiveFilters}
@@ -738,7 +742,7 @@ export function NavigationRailFilter({
               ) : (
                 <List className="size-4" />
               )}
-              {viewMode === "list" ? "Kanban" : "Danh sách"}
+              {viewMode === "list" ? "Kanban" : i18n("Danh sách")}
             </Button>
           )}
           {onRefresh && (
@@ -785,7 +789,7 @@ export function NavigationRailFilter({
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Bộ lọc"
+              aria-label={i18n("Bộ lọc")}
               className={cn(
                 "absolute inset-y-0 left-0 flex h-full flex-col overflow-hidden bg-background shadow-[4px_0_24px_rgba(0,0,0,0.12)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.35)]",
                 overlaySurfaceClassName,
@@ -826,7 +830,7 @@ export function NavigationRailFilter({
                           <Filter className="size-5 text-primary" />
                         )}
                       </div>
-                      <h2 className="text-base font-semibold">Bộ lọc</h2>
+                      <h2 className="text-base font-semibold">{i18n("Bộ lọc")}</h2>
                     </div>
                     <Button
                       variant="ghost"
@@ -856,12 +860,12 @@ export function NavigationRailFilter({
                         <div className="space-y-2">
                           <label className="flex items-center gap-2 text-sm font-medium text-foreground">
                             {renderLabelIcon(searchIcon, "search")}
-                            Tìm kiếm
+                            {i18n("Tìm kiếm")}
                           </label>
                           <div className="relative">
                             <Input
                               ref={searchInputRef}
-                              placeholder={searchPlaceholder}
+                              placeholder={i18n(searchPlaceholder)}
                               value={searchValue}
                               onChange={handleSearchChange}
                               className="h-10 border-input bg-background pr-8 focus-visible:ring-2 focus-visible:ring-primary/20"
@@ -899,7 +903,7 @@ export function NavigationRailFilter({
                       onClick={handleClearAll}
                       disabled={!hasActiveFilters}
                     >
-                      Đặt lại
+                      {i18n("Đặt lại")}
                     </Button>
                   )}
                 </div>
@@ -962,7 +966,7 @@ export function NavigationRailFilter({
             isActive={hasActiveFilters}
             badge={hasActiveFilters ? totalActiveFilters : undefined}
           >
-            <DockLabel>Bộ lọc</DockLabel>
+            <DockLabel>{i18n("Bộ lọc")}</DockLabel>
             <DockIcon>
               {filterIcon || <Filter className="size-full" />}
             </DockIcon>
@@ -976,7 +980,7 @@ export function NavigationRailFilter({
               }
             >
               <DockLabel>
-                {viewMode === "list" ? "Chế độ Kanban" : "Chế độ Danh sách"}
+                {viewMode === "list" ? i18n("Chế độ Kanban") : i18n("Chế độ Danh sách")}
               </DockLabel>
               <DockIcon>
                 {viewMode === "list" ? (
@@ -1012,7 +1016,7 @@ export function NavigationRailFilter({
                 )}
               />
               <DockItem onClick={handleClearAll}>
-                <DockLabel>Xóa tất cả</DockLabel>
+                <DockLabel>{i18n("Xóa tất cả")}</DockLabel>
                 <DockIcon>
                   <X className="size-full" />
                 </DockIcon>
@@ -1043,10 +1047,10 @@ export function NavigationRailFilter({
                   {headerIcon}
                 </div>
                 <div>
-                  <h2 className="font-semibold text-base">Bộ lọc</h2>
+                  <h2 className="font-semibold text-base">{i18n("Bộ lọc")}</h2>
                   {hasActiveFilters && (
                     <p className="text-xs text-muted-foreground">
-                      {totalActiveFilters} đang hoạt động
+                      {totalActiveFilters} {i18n("đang hoạt động")}
                     </p>
                   )}
                 </div>
@@ -1083,12 +1087,12 @@ export function NavigationRailFilter({
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground flex items-center gap-2">
                     {renderLabelIcon(searchIcon, "search")}
-                    Tìm kiếm
+                    {i18n("Tìm kiếm")}
                   </label>
                   <div className="relative">
                     <Input
                       ref={searchInputRef}
-                      placeholder={searchPlaceholder}
+                      placeholder={i18n(searchPlaceholder)}
                       value={searchValue}
                       onChange={handleSearchChange}
                       className="h-10 bg-transparent border-input focus-visible:ring-2 focus-visible:ring-primary/20 pr-8"
@@ -1117,20 +1121,20 @@ export function NavigationRailFilter({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(selectIcon, "select")}
-                      {selectLabel}
+                      {i18n(selectLabel)}
                     </label>
                     <Select value={selectValue} onValueChange={onSelectChange}>
                       <SelectTrigger
                         className="w-full h-10 bg-transparent border-input focus:ring-2 focus:ring-primary/20"
                       >
-                        <SelectValue placeholder={selectPlaceholder} />
+                        <SelectValue placeholder={i18n(selectPlaceholder)} />
                       </SelectTrigger>
                       <SelectContent>
                         {selectOptions.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             <div className="flex items-center gap-2">
                               {option.icon}
-                              {option.label}
+                              {i18n(option.label)}
                             </div>
                           </SelectItem>
                         ))}
@@ -1147,7 +1151,7 @@ export function NavigationRailFilter({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(select2Icon, "select2")}
-                      {select2Label}
+                      {i18n(select2Label)}
                     </label>
                     <Select
                       value={select2Value}
@@ -1156,14 +1160,14 @@ export function NavigationRailFilter({
                       <SelectTrigger
                         className="w-full h-10 bg-transparent border-input focus:ring-2 focus:ring-primary/20"
                       >
-                        <SelectValue placeholder={select2Placeholder} />
+                        <SelectValue placeholder={i18n(select2Placeholder)} />
                       </SelectTrigger>
                       <SelectContent>
                         {select2Options.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             <div className="flex items-center gap-2">
                               {option.icon}
-                              {option.label}
+                              {i18n(option.label)}
                             </div>
                           </SelectItem>
                         ))}
@@ -1187,7 +1191,7 @@ export function NavigationRailFilter({
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(comboboxIcon, "combobox")}
-                      {comboboxLabel}
+                      {i18n(comboboxLabel)}
                     </label>
                     <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
                       <PopoverTrigger asChild>
@@ -1198,18 +1202,18 @@ export function NavigationRailFilter({
                           className="w-full justify-between h-10 bg-transparent border-input hover:bg-accent/50"
                         >
                           {comboboxValues.length > 0
-                            ? `${comboboxValues.length} đã chọn`
-                            : `Chọn ${comboboxLabel.toLowerCase()}`}
+                            ? i18n("{length} đã chọn", { length: asText(comboboxValues.length) })
+                            : i18n("Chọn {v0}", { v0: asText(i18n(comboboxLabel).toLowerCase()) })}
                           <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-64 p-0" align="start">
                         <Command>
                           <CommandInput
-                            placeholder={`Tìm ${comboboxLabel.toLowerCase()}...`}
+                            placeholder={i18n("Tìm {v0}...", { v0: asText(i18n(comboboxLabel).toLowerCase()) })}
                           />
                           <CommandList>
-                            <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
+                            <CommandEmpty>{i18n("Không tìm thấy kết quả.")}</CommandEmpty>
                             <CommandGroup>
                               {comboboxOptions.map((option) => (
                                 <CommandItem
@@ -1233,7 +1237,7 @@ export function NavigationRailFilter({
                                   </div>
                                   <div className="flex items-center gap-2">
                                     {option.icon}
-                                    {option.label}
+                                    {i18n(option.label)}
                                   </div>
                                 </CommandItem>
                               ))}
@@ -1255,7 +1259,7 @@ export function NavigationRailFilter({
                               variant="secondary"
                               className="pl-2 pr-1 py-1 gap-1 text-xs bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
                             >
-                              {option?.label || value}
+                              {i18n(option?.label) || value}
                               <button
                                 onClick={() => handleComboboxToggle(value)}
                                 className="ml-1 hover:text-destructive"
@@ -1289,16 +1293,16 @@ export function NavigationRailFilter({
                           className="w-full justify-between h-10 bg-transparent border-input hover:bg-accent/50"
                         >
                           {selectedTags.length > 0
-                            ? `${selectedTags.length} tag đã chọn`
-                            : "Chọn tag..."}
+                            ? i18n("{length} tag đã chọn", { length: asText(selectedTags.length) })
+                            : i18n("Chọn tag...")}
                           <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-64 p-0" align="start">
                         <Command>
-                          <CommandInput placeholder="Tìm tags..." />
+                          <CommandInput placeholder={i18n("Tìm tags...")} />
                           <CommandList>
-                            <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
+                            <CommandEmpty>{i18n("Không tìm thấy kết quả.")}</CommandEmpty>
                             <CommandGroup>
                               {tags.map((tag) => {
                                 const isSelected = selectedTags.includes(
@@ -1333,7 +1337,7 @@ export function NavigationRailFilter({
                                         colorClass,
                                       )}
                                     >
-                                      {tag.label}
+                                      {i18n(tag.label)}
                                     </Badge>
                                   </CommandItem>
                                 );
@@ -1362,7 +1366,7 @@ export function NavigationRailFilter({
                                 colorClass,
                               )}
                             >
-                              {tag.label}
+                              {i18n(tag.label)}
                               <button
                                 onClick={() => onTagRemove?.(tagId)}
                                 className="ml-1 hover:text-destructive"
@@ -1385,7 +1389,7 @@ export function NavigationRailFilter({
                   <div className="space-y-3">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
                       {renderLabelIcon(columnIcon, "columns")}
-                      Hiển thị cột
+                      {i18n("Hiển thị cột")}
                     </label>
                     <div className="space-y-2">
                       {columnOptions.map((column) => {
@@ -1398,7 +1402,7 @@ export function NavigationRailFilter({
                               onColumnVisibilityChange?.(column.id, !isVisible)
                             }
                           >
-                            <span className="text-sm">{column.label}</span>
+                            <span className="text-sm">{i18n(column.label)}</span>
                             <div
                               className={cn(
                                 "flex items-center justify-center w-5 h-5 rounded border transition-colors",
@@ -1454,7 +1458,7 @@ export function NavigationRailFilter({
                         </div>
                         <div className="space-y-2">
                           <span className="text-xs text-muted-foreground">
-                            Số ticket / trang
+                            {i18n("Số ticket / trang")}
                           </span>
                           <Select
                             value={String(kanbanPageSize ?? 100)}
@@ -1476,7 +1480,7 @@ export function NavigationRailFilter({
                         </div>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Tổng {kanbanTotal ?? 0} ticket
+                        {i18n("{n} ticket", { n: asText(kanbanTotal ?? 0) })}
                       </p>
                     </div>
                   </>
@@ -1512,7 +1516,7 @@ export function NavigationRailFilter({
                 onClick={handleClearAll}
                 disabled={!hasActiveFilters}
               >
-                Đặt lại
+                {i18n("Đặt lại")}
               </Button>
               {/* <Button
                   className="flex-1 h-9 bg-primary hover:bg-primary/90"
@@ -1530,6 +1534,7 @@ export function NavigationRailFilter({
 
 // Demo component
 export function NavigationRailFilterDemo() {
+  const { tx: i18n } = useLocale();
   const [selectValue, setSelectValue] = useState<string>();
   const [comboboxValues, setComboboxValues] = useState<string[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -1574,7 +1579,7 @@ export function NavigationRailFilterDemo() {
 
   return (
     <NavigationRailFilter
-      searchPlaceholder="Tìm kiếm ticket..."
+      searchPlaceholder={i18n("Tìm kiếm ticket...")}
       selectLabel="Trạng thái"
       selectOptions={selectOptions}
       selectValue={selectValue}

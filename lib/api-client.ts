@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import axios, {
   AxiosError,
   AxiosResponse,
@@ -52,12 +53,21 @@ function getRefreshErrorMessage(error: unknown): string {
     if (data?.message) return data.message;
   }
 
-  return "Không thể làm mới phiên đăng nhập";
+  return tr("Không thể làm mới phiên đăng nhập");
 }
 
 // Request Interceptor - Automatically attach access token
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Header mặc định là application/json. Axios 1 gặp FormData thì stringify thành
+    // {"file":{}} thay vì multipart, và API trả 422 (thiếu file). Gỡ header để trình
+    // duyệt tự gắn boundary.
+    if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+      const contentType = config.headers.getContentType();
+      if (!contentType || String(contentType).includes("application/json")) {
+        config.headers.setContentType(false);
+      }
+    }
     const token = getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;

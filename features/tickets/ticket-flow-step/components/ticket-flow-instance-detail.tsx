@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { motion } from "framer-motion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -59,11 +62,12 @@ export default function TicketFlowInstanceDetail({
   getStepBadgeStyles,
   getTranslateStatus,
 }: TicketFlowInstanceDetailProps) {
+  const { tx: i18n } = useLocale();
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <Loader2 className="mb-2 h-5 w-5 animate-spin text-muted-foreground" />
-        <p className="text-xs text-muted-foreground">Đang tải chi tiết...</p>
+        <p className="text-xs text-muted-foreground">{i18n("Đang tải chi tiết...")}</p>
       </div>
     );
   }
@@ -75,10 +79,10 @@ export default function TicketFlowInstanceDetail({
           <FileText className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
         </div>
         <p className="text-xs font-medium text-slate-900 dark:text-zinc-100">
-          Chưa chọn bước nào
+          {i18n("Chưa chọn bước nào")}
         </p>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
-          Chọn một bước bên trái để xem chi tiết
+          {i18n("Chọn một bước bên trái để xem chi tiết")}
         </p>
       </div>
     );
@@ -103,7 +107,7 @@ export default function TicketFlowInstanceDetail({
                   variant="outline"
                   className="h-5 border-slate-200 bg-transparent px-1.5 text-xs font-normal text-slate-600 dark:border-zinc-700 dark:text-zinc-300"
                 >
-                  Bước {stepData.step_order}
+                  {i18n("Bước")} {stepData.step_order}
                 </Badge>
                 <Badge
                   className={`${getStepBadgeStyles(instance.status)} h-5 border px-1.5 text-xs font-medium`}
@@ -123,8 +127,8 @@ export default function TicketFlowInstanceDetail({
                 <div className="flex items-center gap-3 border-b border-slate-100 px-2.5 py-2 dark:border-zinc-800">
                   <span className="w-24 shrink-0 text-xs text-slate-500 dark:text-zinc-400">
                     {stepData.assignee_user_id
-                      ? "Người thực hiện"
-                      : "Nhóm thực hiện"}
+                      ? i18n("Người thực hiện")
+                      : i18n("Nhóm thực hiện")}
                   </span>
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     {stepData.assignee_user_id ? (
@@ -152,7 +156,7 @@ export default function TicketFlowInstanceDetail({
               <div className="flex items-center gap-3 border-b border-slate-100 px-2.5 py-2 dark:border-zinc-800">
                 <span className="flex w-24 shrink-0 items-center gap-1 text-xs text-slate-500 dark:text-zinc-400">
                   <Calendar className="h-3 w-3" />
-                  Bắt đầu
+                  {i18n("Bắt đầu")}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-900 dark:text-zinc-100">
                   {instance.started_at
@@ -164,7 +168,7 @@ export default function TicketFlowInstanceDetail({
               <div className="flex items-center gap-3 border-b border-slate-100 px-2.5 py-2 dark:border-zinc-800">
                 <span className="flex w-24 shrink-0 items-center gap-1 text-xs text-slate-500 dark:text-zinc-400">
                   <Calendar className="h-3 w-3" />
-                  Kết thúc
+                  {i18n("Kết thúc")}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-900 dark:text-zinc-100">
                   {instance.finished_at
@@ -176,7 +180,7 @@ export default function TicketFlowInstanceDetail({
               <div className="flex items-center gap-3 border-b border-slate-100 px-2.5 py-2 dark:border-zinc-800">
                 <span className="flex w-24 shrink-0 items-center gap-1 text-xs text-slate-500 dark:text-zinc-400">
                   <IconReportMoney className="h-3 w-3" />
-                  Tiêu đề
+                  {i18n("Tiêu đề")}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-900 dark:text-zinc-100">
                   {instance.ticket.title}
@@ -194,7 +198,7 @@ export default function TicketFlowInstanceDetail({
 
               <div className="flex items-center gap-3 border-b border-slate-100 px-2.5 py-2 dark:border-zinc-800">
                 <span className="w-24 shrink-0 text-xs text-slate-500 dark:text-zinc-400">
-                  Trạng thái
+                  {i18n("Trạng thái")}
                 </span>
                 <Badge
                   className={`${getStepBadgeStyles(instance.ticket.status)} h-5 rounded-full px-1.5 text-xs font-medium`}
@@ -206,7 +210,7 @@ export default function TicketFlowInstanceDetail({
               <div className="flex items-center gap-3 border-b border-slate-100 px-2.5 py-2 dark:border-zinc-800">
                 <span className="flex w-24 shrink-0 items-center gap-1 text-xs text-slate-500 dark:text-zinc-400">
                   <Hash className="h-3 w-3" />
-                  Luồng
+                  {i18n("Luồng")}
                 </span>
                 <Badge className="h-5 max-w-[70%] truncate rounded-full border border-indigo-100 bg-indigo-50 px-1.5 text-xs font-medium text-indigo-600 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400">
                   {instance.flow.name}
@@ -216,7 +220,7 @@ export default function TicketFlowInstanceDetail({
               {instance.flow.description && (
                 <div className="flex items-start gap-3 px-2.5 py-2">
                   <span className="w-24 shrink-0 pt-0.5 text-xs text-slate-500 dark:text-zinc-400">
-                    Mô tả
+                    {i18n("Mô tả")}
                   </span>
                   <p className="min-w-0 flex-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-300">
                     {instance.flow.description}
@@ -232,10 +236,10 @@ export default function TicketFlowInstanceDetail({
             <FileText className="h-4 w-4 text-slate-400 dark:text-zinc-500" />
           </div>
           <p className="text-xs font-medium text-slate-900 dark:text-zinc-100">
-            Chưa thực hiện đến bước này
+            {i18n("Chưa thực hiện đến bước này")}
           </p>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
-            Luồng được xử lý trên màn hình chi tiết ticket
+            {i18n("Luồng được xử lý trên màn hình chi tiết ticket")}
           </p>
         </div>
       )}

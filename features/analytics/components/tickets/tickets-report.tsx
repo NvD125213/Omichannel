@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { ReportShell } from "@/features/analytics/components/kit/analytics-page";
 import { DataTable } from "@/features/analytics/components/kit/data-table";
 import {
@@ -49,10 +53,11 @@ function DistributionPanel({
   items: RankedItem[];
   color?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Panel title={title} description={description}>
       {items.length === 0 ? (
-        <p className="text-muted-foreground py-6 text-center text-sm">Chưa có dữ liệu.</p>
+        <p className="text-muted-foreground py-6 text-center text-sm">{i18n("Chưa có dữ liệu.")}</p>
       ) : (
         <RankedBars items={items} color={color} />
       )}
@@ -61,6 +66,7 @@ function DistributionPanel({
 }
 
 function PriorityPanel({ rows }: { rows: KeyCount[] }) {
+  const { tx: i18n } = useLocale();
   // Mức ưu tiên có thứ tự nên đi theo thang thứ tự, thấp -> nghiêm trọng
   const items: RankedItem[] = PRIORITY_ORDER.map((key, index) => ({
     key,
@@ -69,11 +75,12 @@ function PriorityPanel({ rows }: { rows: KeyCount[] }) {
     color: `var(--viz-ord-${index + 1})`,
   })).filter((item) => item.value > 0);
   return (
-    <DistributionPanel title="Theo mức ưu tiên" description="Đậm dần theo mức khẩn" items={items} />
+    <DistributionPanel title={i18n("Theo mức ưu tiên")} description={i18n("Đậm dần theo mức khẩn")} items={items} />
   );
 }
 
 function TicketsBody({ report }: { report: TicketsReport }) {
+  const { tx: i18n } = useLocale();
   const { kpis, backlog, daily } = report;
   const mode = singleMode(daily.length);
   const aging: RankedItem[] = backlog.aging.map((bucket, index) => ({
@@ -85,71 +92,71 @@ function TicketsBody({ report }: { report: TicketsReport }) {
 
   return (
     <>
-      <Section title="Chỉ số trong kỳ">
+      <Section title={i18n("Chỉ số trong kỳ")}>
         <TileGrid>
           <MetricTile
-            label="Ticket mới"
+            label={i18n("Ticket mới")}
             hint={SCORECARD_HINTS.tickets_created}
             metric={kpis.created}
             spark={daily.map((day) => day.created)}
             sparkColor="var(--viz-1)"
           />
           <MetricTile
-            label="Ticket đã xử lý"
+            label={i18n("Ticket đã xử lý")}
             hint={SCORECARD_HINTS.tickets_resolved}
             metric={kpis.resolved}
             spark={daily.map((day) => day.resolved)}
             sparkColor="var(--viz-3)"
           />
           <MetricTile
-            label="Tuân thủ SLA"
+            label={i18n("Tuân thủ SLA")}
             hint={SCORECARD_HINTS.sla_compliance}
             metric={kpis.sla_compliance}
             unit="%"
             status={statusOf("sla_compliance", kpis.sla_compliance.value)}
             target={targetText("sla_compliance")}
-            footnote={`${formatNumber(kpis.sla_breached)} trễ trên ${formatNumber(kpis.sla_tracked)} ticket có SLA`}
+            footnote={i18n("{v0} trễ trên {v1} ticket có SLA", { v0: asText(formatNumber(kpis.sla_breached)), v1: asText(formatNumber(kpis.sla_tracked)) })}
           />
           <MetricTile
-            label="Thời gian xử lý TB"
+            label={i18n("Thời gian xử lý TB")}
             hint={SCORECARD_HINTS.resolution_avg_min}
             metric={kpis.resolution_avg_min}
             unit="min"
-            footnote={`Trung vị ${formatMinutes(kpis.resolution_p50_min.value)} · P90 ${formatMinutes(kpis.resolution_p90_min.value)}`}
+            footnote={i18n("Trung vị {v0} · P90 {v1}", { v0: asText(formatMinutes(kpis.resolution_p50_min.value)), v1: asText(formatMinutes(kpis.resolution_p90_min.value)) })}
           />
           <MetricTile
-            label="Phản hồi đầu TB"
-            hint="Từ lúc tạo ticket đến lần phản hồi đầu tiên, trung bình các ticket đã được phản hồi."
+            label={i18n("Phản hồi đầu TB")}
+            hint={i18n("Từ lúc tạo ticket đến lần phản hồi đầu tiên, trung bình các ticket đã được phản hồi.")}
             metric={kpis.response_avg_min}
             unit="min"
-            footnote={`P90 ${formatMinutes(kpis.response_p90_min.value)}: 9/10 ticket nhanh hơn mức này`}
+            footnote={i18n("P90 {v0}: 9/10 ticket nhanh hơn mức này", { v0: asText(formatMinutes(kpis.response_p90_min.value)) })}
           />
           <MetricTile
-            label="Đạt hạn phản hồi đầu"
-            hint="Ticket có hạn phản hồi đầu được phản hồi đúng hạn."
+            label={i18n("Đạt hạn phản hồi đầu")}
+            hint={i18n("Ticket có hạn phản hồi đầu được phản hồi đúng hạn.")}
             metric={kpis.response_compliance}
             unit="%"
           />
           <MetricTile
-            label="Đạt hạn xử lý"
-            hint="Ticket có hạn xử lý được giải quyết đúng hạn (hoặc còn trong hạn)."
+            label={i18n("Đạt hạn xử lý")}
+            hint={i18n("Ticket có hạn xử lý được giải quyết đúng hạn (hoặc còn trong hạn).")}
             metric={kpis.resolution_compliance}
             unit="%"
           />
           <MetricTile
-            label="Tỷ lệ mở lại"
-            hint="Ticket bị mở lại trong kỳ trên số ticket đã xử lý trong kỳ."
+            label={i18n("Tỷ lệ mở lại")}
+            hint={i18n("Ticket bị mở lại trong kỳ trên số ticket đã xử lý trong kỳ.")}
             metric={kpis.reopen_rate}
             unit="%"
-            footnote={`${formatNumber(kpis.reopened.value)} ticket được mở lại`}
+            footnote={i18n("{v0} ticket được mở lại", { v0: asText(formatNumber(kpis.reopened.value)) })}
           />
         </TileGrid>
       </Section>
 
-      <Section title="Xu hướng theo ngày">
+      <Section title={i18n("Xu hướng theo ngày")}>
         <div className="grid gap-4 lg:grid-cols-2">
           <TrendChart
-            title="Ticket mới và đã xử lý"
+            title={i18n("Ticket mới và đã xử lý")}
             data={daily}
             series={[
               { key: "created", label: "Ticket mới", color: "var(--viz-1)", type: mode },
@@ -157,8 +164,8 @@ function TicketsBody({ report }: { report: TicketsReport }) {
             ]}
           />
           <TrendChart
-            title="Tồn đọng cuối ngày"
-            description="Tồn đầu kỳ cộng ticket mới trừ ticket đã xử lý, tích lũy theo ngày"
+            title={i18n("Tồn đọng cuối ngày")}
+            description={i18n("Tồn đầu kỳ cộng ticket mới trừ ticket đã xử lý, tích lũy theo ngày")}
             data={daily}
             series={[{ key: "backlog", label: "Tồn đọng", color: "var(--viz-1)", type: "area" }]}
           />
@@ -166,33 +173,33 @@ function TicketsBody({ report }: { report: TicketsReport }) {
       </Section>
 
       <Section
-        title="Tồn đọng hiện tại"
-        description="Ảnh chụp lúc xem, không phụ thuộc khoảng ngày đã chọn."
+        title={i18n("Tồn đọng hiện tại")}
+        description={i18n("Ảnh chụp lúc xem, không phụ thuộc khoảng ngày đã chọn.")}
       >
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <StatTile label="Đang mở" value={formatNumber(backlog.open)} hideDelta />
+          <StatTile label={i18n("Đang mở")} value={formatNumber(backlog.open)} hideDelta />
           <StatTile
-            label="Quá hạn xử lý"
+            label={i18n("Quá hạn xử lý")}
             value={formatNumber(backlog.overdue)}
             hideDelta
             attention={backlog.overdue > 0}
           />
           <StatTile
-            label="Chưa giao"
-            hint="Ticket đang mở nhưng chưa có người phụ trách."
+            label={i18n("Chưa giao")}
+            hint={i18n("Ticket đang mở nhưng chưa có người phụ trách.")}
             value={formatNumber(backlog.unassigned)}
             hideDelta
             attention={backlog.unassigned > 0}
           />
           <StatTile
-            label="Đã trễ SLA"
+            label={i18n("Đã trễ SLA")}
             value={formatNumber(backlog.breached)}
             hideDelta
             attention={backlog.breached > 0}
           />
           <StatTile
-            label="Sắp trễ SLA"
-            hint="Còn trong hạn nhưng đã vào khoảng cảnh báo trước hạn."
+            label={i18n("Sắp trễ SLA")}
+            hint={i18n("Còn trong hạn nhưng đã vào khoảng cảnh báo trước hạn.")}
             value={formatNumber(backlog.at_risk)}
             hideDelta
             attention={backlog.at_risk > 0}
@@ -200,30 +207,30 @@ function TicketsBody({ report }: { report: TicketsReport }) {
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel
-            title="Tuổi của ticket tồn đọng"
-            description="Tính từ lúc tạo. Ticket càng cũ càng cần ưu tiên."
+            title={i18n("Tuổi của ticket tồn đọng")}
+            description={i18n("Tính từ lúc tạo. Ticket càng cũ càng cần ưu tiên.")}
           >
             {backlog.open === 0 ? (
               <p className="text-muted-foreground py-10 text-center text-sm">
-                Không còn ticket tồn đọng.
+                {i18n("Không còn ticket tồn đọng.")}
               </p>
             ) : (
               <RankedBars items={aging} />
             )}
           </Panel>
           <Panel
-            title="Ticket đang mở theo người xử lý"
-            description="Số ticket chưa giải quyết đang giao cho từng người"
+            title={i18n("Ticket đang mở theo người xử lý")}
+            description={i18n("Số ticket chưa giải quyết đang giao cho từng người")}
           >
             {report.workload.length === 0 ? (
-              <p className="text-muted-foreground py-10 text-center text-sm">Chưa có ticket đang mở.</p>
+              <p className="text-muted-foreground py-10 text-center text-sm">{i18n("Chưa có ticket đang mở.")}</p>
             ) : (
               <RankedBars
                 items={report.workload.map((row) => ({
                   key: row.user_id ?? "none",
                   label: row.name ?? "Chưa giao",
                   value: row.open,
-                  note: row.overdue > 0 ? `${row.overdue} quá hạn` : undefined,
+                  note: row.overdue > 0 ? i18n("{n} quá hạn", { n: asText(row.overdue) }) : undefined,
                 }))}
               />
             )}
@@ -231,38 +238,38 @@ function TicketsBody({ report }: { report: TicketsReport }) {
         </div>
       </Section>
 
-      <Section title="Cơ cấu ticket tạo trong kỳ">
+      <Section title={i18n("Cơ cấu ticket tạo trong kỳ")}>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <DistributionPanel
-            title="Theo trạng thái hiện tại"
+            title={i18n("Theo trạng thái hiện tại")}
             items={toItems(report.by_status, (key) => plainLabel(TICKET_STATUS, key))}
           />
           <PriorityPanel rows={report.by_priority} />
           <DistributionPanel
-            title="Theo nguồn tạo"
-            description="Ticket tạo từ cuộc trò chuyện, từ cuộc gọi hay nhập tay"
+            title={i18n("Theo nguồn tạo")}
+            description={i18n("Ticket tạo từ cuộc trò chuyện, từ cuộc gọi hay nhập tay")}
             items={toItems(report.by_source, (key) => plainLabel(TICKET_SOURCE, key))}
           />
           <DistributionPanel
-            title="Theo kênh trò chuyện"
-            description="Chỉ ticket tạo từ trò chuyện"
+            title={i18n("Theo kênh trò chuyện")}
+            description={i18n("Chỉ ticket tạo từ trò chuyện")}
             items={toItems(report.by_channel, channelLabel)}
           />
-          <DistributionPanel title="Theo mẫu ticket" items={toItems(report.by_template, (key) => key)} />
-          <DistributionPanel title="Theo thẻ" items={toItems(report.by_tag, (key) => key)} />
+          <DistributionPanel title={i18n("Theo mẫu ticket")} items={toItems(report.by_template, (key) => key)} />
+          <DistributionPanel title={i18n("Theo thẻ")} items={toItems(report.by_tag, (key) => key)} />
         </div>
       </Section>
 
-      <Section title="Nút thắt quy trình và khách nổi bật">
+      <Section title={i18n("Nút thắt quy trình và khách nổi bật")}>
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel
-            title="Chỗ nghẽn của quy trình"
-            description="Ticket đang dừng ở từng bước của luồng xử lý"
+            title={i18n("Chỗ nghẽn của quy trình")}
+            description={i18n("Ticket đang dừng ở từng bước của luồng xử lý")}
           >
             <DataTable
               rows={report.flow_wip}
               rowKey={(row) => `${row.flow}-${row.step}`}
-              emptyText="Chưa có ticket nào đang chạy theo luồng."
+              emptyText={i18n("Chưa có ticket nào đang chạy theo luồng.")}
               columns={[
                 {
                   key: "step",
@@ -281,11 +288,11 @@ function TicketsBody({ report }: { report: TicketsReport }) {
           </Panel>
 
           <Panel
-            title="Khách có nhiều ticket nhất"
-            description="Trong các ticket tạo trong kỳ"
+            title={i18n("Khách có nhiều ticket nhất")}
+            description={i18n("Trong các ticket tạo trong kỳ")}
           >
             {report.top_customers.length === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">Chưa có dữ liệu.</p>
+              <p className="text-muted-foreground py-6 text-center text-sm">{i18n("Chưa có dữ liệu.")}</p>
             ) : (
               <RankedBars
                 items={report.top_customers.map((row) => ({

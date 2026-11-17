@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   TenantOffboardingCard,
   TenantPlanCard,
@@ -50,16 +54,17 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{i18n(label)}</span>
       <span className="min-w-0 truncate text-right">{children}</span>
     </div>
   );
 }
 
 function formatDateTime(value: string | null) {
-  return value ? new Date(value).toLocaleString("vi-VN") : "Chưa có";
+  return value ? new Date(value).toLocaleString("vi-VN") : tr("Chưa có");
 }
 
 function SwitchRow({
@@ -73,11 +78,12 @@ function SwitchRow({
   disabled: boolean;
   onChange: (enabled: boolean) => void;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <Label htmlFor={id}>{item.label}</Label>
-        <p className="text-muted-foreground text-xs">{item.description}</p>
+        <Label htmlFor={id}>{i18n(item.label)}</Label>
+        <p className="text-muted-foreground text-xs">{i18n(item.description)}</p>
       </div>
       <Switch
         id={id}
@@ -90,15 +96,17 @@ function SwitchRow({
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="rounded-lg border p-3">
-      <p className="text-muted-foreground text-xs">{label}</p>
+      <p className="text-muted-foreground text-xs">{i18n(label)}</p>
       <p className="text-xl font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
 
 export function TenantDetail({ tenantId }: { tenantId: string }) {
+  const { tx: i18n } = useLocale();
   const { data: tenant, isLoading } = usePlatformTenant(tenantId);
   const { data: editableTenant } = useGetTenants({ id: tenantId });
   const updateSettings = useUpdateTenantSettings(tenantId);
@@ -112,7 +120,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
   if (!tenant) {
     return (
       <p className="text-muted-foreground p-6 text-sm">
-        Không tìm thấy doanh nghiệp.
+        {i18n("Không tìm thấy doanh nghiệp.")}
       </p>
     );
   }
@@ -127,7 +135,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
         className="text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline"
       >
         <ArrowLeft className="size-4" />
-        Tất cả doanh nghiệp
+        {i18n("Tất cả doanh nghiệp")}
       </Link>
 
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -137,7 +145,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
               {tenant.name}
             </h1>
             <Badge variant={isActive ? "secondary" : "outline"}>
-              {isActive ? "Hoạt động" : "Tạm ngưng"}
+              {isActive ? i18n("Hoạt động") : i18n("Tạm ngưng")}
             </Badge>
           </div>
           {tenant.description && (
@@ -155,7 +163,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
             }
           >
             <Eye className="size-4" />
-            Xem tenant này
+            {i18n("Xem tenant này")}
           </Button>
           <Button
             type="button"
@@ -164,7 +172,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
             onClick={() => setIsEditOpen(true)}
           >
             <Pencil className="size-4" />
-            Sửa thông tin
+            {i18n("Sửa thông tin")}
           </Button>
           {isActive ? (
             <Button
@@ -172,7 +180,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
               variant="outline"
               onClick={() => setIsSuspendOpen(true)}
             >
-              Tạm ngưng
+              {i18n("Tạm ngưng")}
             </Button>
           ) : (
             <Button
@@ -181,22 +189,22 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
               disabled={updateStatus.isPending}
               onClick={() => updateStatus.mutate(true)}
             >
-              Kích hoạt lại
+              {i18n("Kích hoạt lại")}
             </Button>
           )}
         </div>
       </header>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Metric label="Người dùng" value={tenant.stats.users} />
-        <Metric label="Khách hàng" value={tenant.stats.customers} />
+        <Metric label={i18n("Người dùng")} value={tenant.stats.users} />
+        <Metric label={i18n("Khách hàng")} value={tenant.stats.customers} />
         <Metric label="Ticket" value={tenant.stats.tickets} />
-        <Metric label="Ticket đang mở" value={tenant.stats.open_tickets} />
-        <Metric label="Cuộc gọi 30 ngày" value={tenant.stats.calls_30d} />
+        <Metric label={i18n("Ticket đang mở")} value={tenant.stats.open_tickets} />
+        <Metric label={i18n("Cuộc gọi 30 ngày")} value={tenant.stats.calls_30d} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Cấu hình vận hành">
+        <Card title={i18n("Cấu hình vận hành")}>
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="tenant-chatbot">Chatbot AI</Label>
             <Switch
@@ -209,7 +217,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
             />
           </div>
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="tenant-rating">Gửi đánh giá CSAT</Label>
+            <Label htmlFor="tenant-rating">{i18n("Gửi đánh giá CSAT")}</Label>
             <Switch
               id="tenant-rating"
               checked={tenant.conversation_rating_enabled}
@@ -220,7 +228,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Trả lời mặc định</Label>
+            <Label>{i18n("Trả lời mặc định")}</Label>
             <Select
               value={tenant.default_responder ?? undefined}
               disabled={updateSettings.isPending}
@@ -231,32 +239,31 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
               }
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Chưa chọn" />
+                <SelectValue placeholder={i18n("Chưa chọn")} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="bot">Bot AI</SelectItem>
-                <SelectItem value="agent">Nhân viên</SelectItem>
+                <SelectItem value="agent">{i18n("Nhân viên")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </Card>
 
-        <Card title="Kênh messaging">
-          <Row label="Tài khoản">
-            {messaging.account_id ? `#${messaging.account_id}` : "Chưa có"}
+        <Card title={i18n("Kênh messaging")}>
+          <Row label={i18n("Tài khoản")}>
+            {messaging.account_id ? `#${messaging.account_id}` : i18n("Chưa có")}
           </Row>
-          <Row label="Kết nối messaging">
-            {messaging.reachable ? "Bình thường" : "Không kết nối được"}
+          <Row label={i18n("Kết nối messaging")}>
+            {messaging.reachable ? i18n("Bình thường") : i18n("Không kết nối được")}
           </Row>
-          <Row label="Số inbox">{messaging.inbox_count ?? "—"}</Row>
-          <Row label="Webhook về OmniHub">
-            {messaging.webhook_connected ? "Đã kết nối" : "Chưa kết nối"}
+          <Row label={i18n("Số inbox")}>{messaging.inbox_count ?? "—"}</Row>
+          <Row label={i18n("Webhook về OmniHub")}>
+            {messaging.webhook_connected ? i18n("Đã kết nối") : i18n("Chưa kết nối")}
           </Row>
           {messaging.account_id && !messaging.webhook_connected && (
             <div className="space-y-2">
               <p className="text-muted-foreground text-xs">
-                Chưa có webhook thì tenant không nhận tin mới theo thời gian
-                thực và bot sẽ không trả lời.
+                {i18n("Chưa có webhook thì tenant không nhận tin mới theo thời gian thực và bot sẽ không trả lời.")}
               </p>
               <Button
                 type="button"
@@ -266,29 +273,28 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
                 onClick={() => connectWebhook.mutate(undefined)}
               >
                 <Plug className="size-4" />
-                Kết nối webhook
+                {i18n("Kết nối webhook")}
               </Button>
             </div>
           )}
         </Card>
 
-        <Card title="AI và tổng đài">
+        <Card title={i18n("AI và tổng đài")}>
           <Row label="Graph">
-            {tenant.graph_activated ? "Đã kích hoạt" : "Chưa kích hoạt"}
+            {tenant.graph_activated ? i18n("Đã kích hoạt") : i18n("Chưa kích hoạt")}
           </Row>
           <Row label="Agent KG">{tenant.kg_agents.length}</Row>
           <Row label="Bot messaging">{tenant.messaging_bot_count}</Row>
-          <Row label="Tổng đài">
-            {tenant.webcall_configured ? "Đã cấu hình" : "Chưa cấu hình"}
+          <Row label={i18n("Tổng đài")}>
+            {tenant.webcall_configured ? i18n("Đã cấu hình") : i18n("Chưa cấu hình")}
           </Row>
         </Card>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Hệ thống được sử dụng">
+        <Card title={i18n("Hệ thống được sử dụng")}>
           <p className="text-muted-foreground text-xs">
-            Tắt một hệ thống thì menu bị ẩn và API trả lỗi 403 cho người dùng
-            của doanh nghiệp này. Dữ liệu vẫn được giữ nguyên.
+            {i18n("Tắt một hệ thống thì menu bị ẩn và API trả lỗi 403 cho người dùng của doanh nghiệp này. Dữ liệu vẫn được giữ nguyên.")}
           </p>
           {tenant.modules.map((item) => (
             <SwitchRow
@@ -303,7 +309,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
           ))}
         </Card>
         <div className="space-y-4">
-          <Card title="Hành vi AI Bot">
+          <Card title={i18n("Hành vi AI Bot")}>
             {tenant.bot_flags.map((item) => (
               <SwitchRow
                 key={item.key}
@@ -316,16 +322,16 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
               />
             ))}
           </Card>
-          <Card title="Hoạt động gần đây">
-            <Row label="Ticket mới 30 ngày">{tenant.activity.tickets_30d}</Row>
-            <Row label="Khách hàng mới 30 ngày">
+          <Card title={i18n("Hoạt động gần đây")}>
+            <Row label={i18n("Ticket mới 30 ngày")}>{tenant.activity.tickets_30d}</Row>
+            <Row label={i18n("Khách hàng mới 30 ngày")}>
               {tenant.activity.customers_30d}
             </Row>
-            <Row label="Tổng cuộc gọi">{tenant.activity.calls_total}</Row>
-            <Row label="Ticket gần nhất">
+            <Row label={i18n("Tổng cuộc gọi")}>{tenant.activity.calls_total}</Row>
+            <Row label={i18n("Ticket gần nhất")}>
               {formatDateTime(tenant.activity.last_ticket_at)}
             </Row>
-            <Row label="Cuộc gọi gần nhất">
+            <Row label={i18n("Cuộc gọi gần nhất")}>
               {formatDateTime(tenant.activity.last_call_at)}
             </Row>
           </Card>
@@ -337,12 +343,12 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
         <TenantOffboardingCard tenant={tenant} />
       </div>
 
-      <Card title={`Người dùng (${tenant.users.length})`}>
+      <Card title={i18n("Người dùng ({length})", { length: asText(tenant.users.length) })}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted-foreground text-sm">
             {tenant.users.length === 0
-              ? "Doanh nghiệp chưa có tài khoản nào. Tạo tài khoản quản trị đầu tiên để họ đăng nhập và tự thêm nhân viên."
-              : "Thêm quản trị viên cho doanh nghiệp này. Nhân viên thường do quản trị viên của doanh nghiệp tự thêm."}
+              ? i18n("Doanh nghiệp chưa có tài khoản nào. Tạo tài khoản quản trị đầu tiên để họ đăng nhập và tự thêm nhân viên.")
+              : i18n("Thêm quản trị viên cho doanh nghiệp này. Nhân viên thường do quản trị viên của doanh nghiệp tự thêm.")}
           </p>
           <AddTenantAdminDialog tenantId={tenant.id} tenantName={tenant.name} />
         </div>
@@ -350,11 +356,11 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Tài khoản</TableHead>
-                <TableHead>Họ tên</TableHead>
+                <TableHead>{i18n("Tài khoản")}</TableHead>
+                <TableHead>{i18n("Họ tên")}</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Vai trò</TableHead>
-                <TableHead>Trạng thái</TableHead>
+                <TableHead>{i18n("Vai trò")}</TableHead>
+                <TableHead>{i18n("Trạng thái")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -365,7 +371,7 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
                   <TableCell>{user.email}</TableCell>
                   <TableCell>{user.role}</TableCell>
                   <TableCell>
-                    {user.is_active === 1 ? "Hoạt động" : "Đã khóa"}
+                    {user.is_active === 1 ? i18n("Hoạt động") : i18n("Đã khóa")}
                   </TableCell>
                 </TableRow>
               ))}
@@ -387,16 +393,15 @@ export function TenantDetail({ tenantId }: { tenantId: string }) {
       <ConfirmDialog
         open={isSuspendOpen}
         onOpenChange={setIsSuspendOpen}
-        title="Tạm ngưng doanh nghiệp"
+        title={i18n("Tạm ngưng doanh nghiệp")}
         description={
           <span>
-            Toàn bộ người dùng của{" "}
-            <span className="font-semibold">{tenant.name}</span> sẽ bị đăng xuất
-            và không đăng nhập được cho tới khi kích hoạt lại.
+            {i18n("Toàn bộ người dùng của")}{" "}
+            <span className="font-semibold">{tenant.name}</span> {i18n("sẽ bị đăng xuất và không đăng nhập được cho tới khi kích hoạt lại.")}
           </span>
         }
-        confirmText="Tạm ngưng"
-        cancelText="Hủy"
+        confirmText={i18n("Tạm ngưng")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={() => {
           updateStatus.mutate(false);

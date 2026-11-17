@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   HeartHandshake,
   MessageSquare,
@@ -88,6 +92,7 @@ function dot(parts: (string | null | undefined | false)[]) {
 }
 
 function TicketBody({ item }: { item: Extract<TimelineItem, { kind: "ticket" }> }) {
+  const { tx: i18n } = useLocale();
   const { data } = item;
   return (
     <div className="min-w-0 space-y-1">
@@ -109,7 +114,7 @@ function TicketBody({ item }: { item: Extract<TimelineItem, { kind: "ticket" }> 
           compact
         />
       </div>
-      <Meta>{dot([data.assigned_to_name && `Phụ trách: ${data.assigned_to_name}`])}</Meta>
+      <Meta>{dot([data.assigned_to_name && i18n("Phụ trách: {name}", { name: asText(data.assigned_to_name) })])}</Meta>
     </div>
   );
 }
@@ -121,6 +126,7 @@ function CallBody({
   item: Extract<TimelineItem, { kind: "call" }>;
   compact?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const { data } = item;
   const inbound = data.direction === "inbound";
   const status = data.status ?? "";
@@ -130,7 +136,7 @@ function CallBody({
     <div className="min-w-0 space-y-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-sm font-medium">
-          {inbound ? "Cuộc gọi đến" : "Cuộc gọi đi"}
+          {inbound ? i18n("Cuộc gọi đến") : i18n("Cuộc gọi đi")}
           <span className="text-muted-foreground font-normal tabular-nums">
             {" "}
             · {data.phone_number}
@@ -144,15 +150,15 @@ function CallBody({
               "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300",
           )}
         >
-          {CALL_STATUS_LABELS[status] ?? status ?? "—"}
+          {i18n(CALL_STATUS_LABELS[status]) ?? status ?? "—"}
         </Badge>
       </div>
       <Meta>
         {dot([
-          seconds ? `Đàm thoại ${formatCallDuration(seconds)}` : null,
-          data.agent_name && `Nhân viên: ${data.agent_name}`,
-          !compact && data.hotline && `Hotline ${data.hotline}`,
-        ]) || "Chưa đàm thoại"}
+          seconds ? i18n("Đàm thoại {duration}", { duration: asText(formatCallDuration(seconds)) }) : null,
+          data.agent_name && i18n("Nhân viên: {name}", { name: asText(data.agent_name) }),
+          !compact && data.hotline && i18n("Hotline {hotline}", { hotline: asText(data.hotline) }),
+        ]) || i18n("Chưa đàm thoại")}
       </Meta>
       {data.ticket_id && data.ticket_code && (
         <Link
@@ -170,7 +176,7 @@ function CallBody({
           src={data.recording_url}
           className="mt-1 h-8 w-full max-w-sm"
         >
-          Trình duyệt không hỗ trợ phát audio.
+          {i18n("Trình duyệt không hỗ trợ phát audio.")}
         </audio>
       )}
     </div>
@@ -178,11 +184,12 @@ function CallBody({
 }
 
 function CareBody({ item }: { item: Extract<TimelineItem, { kind: "care" }> }) {
+  const { tx: i18n } = useLocale();
   const { data } = item;
   return (
     <div className="min-w-0 space-y-0.5">
       <p className="text-sm break-words">{data.text}</p>
-      <Meta>{data.by_name ? `Bởi ${data.by_name}` : "Hệ thống tự ghi"}</Meta>
+      <Meta>{data.by_name ? i18n("Bởi {by_name}", { by_name: asText(data.by_name) }) : i18n("Hệ thống tự ghi")}</Meta>
     </div>
   );
 }
@@ -192,6 +199,7 @@ function ConversationBody({
 }: {
   item: Extract<TimelineItem, { kind: "conversation" }>;
 }) {
+  const { tx: i18n } = useLocale();
   const { data } = item;
   return (
     <div className="min-w-0 space-y-1">
@@ -200,7 +208,7 @@ function ConversationBody({
           href={`/chats?conversation_id=${data.conversation_id}`}
           className="text-sm font-medium hover:underline"
         >
-          Hội thoại #{data.conversation_id}
+          {i18n("Hội thoại #")}{data.conversation_id}
         </Link>
         <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
           {channelLabel(data.channel)}
@@ -212,7 +220,7 @@ function ConversationBody({
         )}
       </div>
       <Meta>
-        {dot([data.contact_name, data.ticket_code]) || "Chưa gắn ticket"}
+        {dot([data.contact_name, data.ticket_code]) || i18n("Chưa gắn ticket")}
       </Meta>
     </div>
   );
@@ -231,6 +239,7 @@ export function ActivityItem({
   /** Hồ sơ công ty: tên đầu mối theo id, để mỗi dòng cho biết của ai */
   memberNames?: Record<string, string>;
 }) {
+  const { tx: i18n } = useLocale();
   const ownerId = "customer_id" in item.data ? item.data.customer_id : null;
   const owner = memberNames && ownerId ? memberNames[ownerId] : null;
   const { Icon, tone } = iconFor(item);
@@ -250,7 +259,7 @@ export function ActivityItem({
       <div className="min-w-0 flex-1">
         {owner && (
           <p className="text-muted-foreground mb-0.5 text-[11px]">
-            Đầu mối: <span className="font-medium">{owner}</span>
+            {i18n("Đầu mối:")} <span className="font-medium">{owner}</span>
           </p>
         )}
         {item.kind === "note" ? (
@@ -324,23 +333,24 @@ export function ActivityTimeline({
   emptyText?: string;
   memberNames?: Record<string, string>;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="space-y-5">
       {partial && (
         <p className="text-muted-foreground flex items-center gap-2 text-sm">
           <TriangleAlert className="size-4 shrink-0" />
-          Chưa tải đủ hội thoại từ kênh chat, danh sách có thể thiếu.
+          {i18n("Chưa tải đủ hội thoại từ kênh chat, danh sách có thể thiếu.")}
         </p>
       )}
       {items.length === 0 ? (
         <p className="text-muted-foreground py-10 text-center text-sm">
-          {emptyText}
+          {i18n(emptyText)}
         </p>
       ) : (
         groupByDay(items).map((group) => (
           <section key={group.key} className="space-y-3">
             <h4 className="text-muted-foreground text-xs font-medium first-letter:uppercase">
-              {group.label}
+              {i18n(group.label)}
             </h4>
             <ol className="space-y-4">
               {group.items.map((item) => (

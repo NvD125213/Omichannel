@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { DataTable } from "@/features/departments/components/department-data-table";
 import { DepartmentFormDialog } from "@/features/departments/components/department-form-modal";
 import type { Department } from "@/features/departments/utils/schema";
@@ -60,6 +62,7 @@ const columnOptions: ColumnOption[] = [
  * Chỉ được render khi đã qua lớp bảo mật
  */
 function DepartmentsPageContent() {
+  const { tx: i18n } = useLocale();
   // State để quản lý edit dialog
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(
     null,
@@ -156,7 +159,7 @@ function DepartmentsPageContent() {
     <div className="flex h-full bg-transparent">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm phòng ban..."
+        searchPlaceholder={i18n("Tìm kiếm phòng ban...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -212,15 +215,15 @@ function DepartmentsPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa phòng ban"
+          title={i18n("Xóa phòng ban")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa phòng ban{" "}
+              {i18n("Bạn có chắc chắn muốn xóa phòng ban")}{" "}
               <span className="font-semibold">{deletingDepartment?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

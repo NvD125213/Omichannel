@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   CheckSquare,
   ChevronLeft,
@@ -63,6 +65,7 @@ export function FaqDataPagination({
   onPageChange,
   onPageSizeChange,
 }: FaqDataPaginationProps) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination.total_pages;
   const canPreviousPage = currentPage > 1;
   const canNextPage = currentPage < totalPages;
@@ -100,16 +103,16 @@ export function FaqDataPagination({
           <>
             <CheckSquare className="size-4 text-primary/70" />
             <span>
-              Đã chọn{" "}
+              {i18n("Đã chọn")}{" "}
               <span className={cn(paginationCountClass)}>{selectedCount}</span>{" "}
-              mục
+              {i18n("mục")}
             </span>
           </>
         ) : pagination.total != null ? (
           <>
             <MessageCircleQuestion className="size-4 text-primary/60 dark:text-primary/70" />
             <span>
-              Hiện có{" "}
+              {i18n("Hiện có")}{" "}
               <span className={paginationCountClass}>{pagination.total}</span>{" "}
               FAQ
             </span>
@@ -119,7 +122,7 @@ export function FaqDataPagination({
       <div className="flex flex-wrap items-center gap-2">
         <div className="hidden items-center gap-2 lg:flex">
           <Label htmlFor="faq-rows-per-page" className="text-sm font-medium">
-            Hiển thị
+            {i18n("Hiển thị")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -155,7 +158,7 @@ export function FaqDataPagination({
           onClick={handleFirstPage}
           disabled={!canPreviousPage}
         >
-          <span className="sr-only">Về đầu</span>
+          <span className="sr-only">{i18n("Về đầu")}</span>
           <ChevronsLeft className="size-4" />
         </Button>
         <Button
@@ -165,7 +168,7 @@ export function FaqDataPagination({
           onClick={handlePreviousPage}
           disabled={!canPreviousPage}
         >
-          <span className="sr-only">Trang trước</span>
+          <span className="sr-only">{i18n("Trang trước")}</span>
           <ChevronLeft className="size-4" />
         </Button>
         <Button
@@ -185,7 +188,7 @@ export function FaqDataPagination({
           onClick={handleLastPage}
           disabled={!canNextPage}
         >
-          <span className="sr-only">Về cuối</span>
+          <span className="sr-only">{i18n("Về cuối")}</span>
           <ChevronsRight className="size-4" />
         </Button>
       </div>

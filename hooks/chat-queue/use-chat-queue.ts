@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -93,7 +94,7 @@ export function useClaimChat() {
             }
           : current,
       );
-      toast.success("Đã nhận chat");
+      toast.success(tr("Đã nhận chat"));
       refresh();
     },
     onError: (error) => {
@@ -118,7 +119,7 @@ export function useReleaseChat() {
     mutationFn: (conversationId: number) =>
       chatQueueService.release(conversationId),
     onSuccess: () => {
-      toast.success("Đã trả chat về hàng chờ");
+      toast.success(tr("Đã trả chat về hàng chờ"));
       refresh();
     },
     onError: (error) =>

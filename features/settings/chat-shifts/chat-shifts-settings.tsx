@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   CalendarOff,
   CalendarPlus,
@@ -83,6 +87,7 @@ function WeekGrid({
   shifts: ChatShift[];
   onEdit: (shift: ChatShift) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const now = useNow();
   const scroller = useRef<HTMLDivElement>(null);
   const today = now ? weekdayOf(now) : -1;
@@ -103,7 +108,7 @@ function WeekGrid({
       ref={scroller}
       className="bg-card h-[min(36rem,70dvh)] overflow-auto rounded-xl border"
       role="grid"
-      aria-label="Lịch ca trực theo tuần"
+      aria-label={i18n("Lịch ca trực theo tuần")}
     >
       <div className="min-w-[44rem]">
         <div
@@ -124,7 +129,7 @@ function WeekGrid({
                   "text-[color:var(--viz-bad-text)]",
               )}
             >
-              {label}
+              {i18n(label)}
             </div>
           ))}
         </div>
@@ -166,7 +171,7 @@ function WeekGrid({
                     key={`${segment.shift.id}:${segment.weekday}:${segment.continued}`}
                     type="button"
                     onClick={() => onEdit(segment.shift)}
-                    title={`${segment.shift.name} ${segment.shift.start_time} – ${segment.shift.end_time}${segment.shift.is_active ? "" : " (tạm dừng)"}`}
+                    title={`${segment.shift.name} ${segment.shift.start_time} – ${segment.shift.end_time}${segment.shift.is_active ? "" : i18n(" (tạm dừng)")}`}
                     className={cn(
                       "focus-visible:ring-ring/60 absolute overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left text-[11px] leading-tight outline-none focus-visible:ring-2",
                       !segment.shift.is_active && "opacity-50",
@@ -195,7 +200,7 @@ function WeekGrid({
                       <span className="text-muted-foreground block truncate">
                         {primary.length
                           ? primary.map((m) => m.name).join(", ")
-                          : "Chưa có người"}
+                          : i18n("Chưa có người")}
                       </span>
                     )}
                   </button>
@@ -233,6 +238,7 @@ function ShiftDialog({
   shift: ChatShift | null;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { data: people = [] } = useTaskAssignees();
   const save = useSaveShift();
   const remove = useDeleteShift();
@@ -284,9 +290,9 @@ function ShiftDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{shift ? "Sửa ca trực" : "Thêm ca trực"}</DialogTitle>
+          <DialogTitle>{shift ? i18n("Sửa ca trực") : i18n("Thêm ca trực")}</DialogTitle>
           <DialogDescription>
-            Ca lặp lại hằng tuần, giờ theo múi giờ của doanh nghiệp.
+            {i18n("Ca lặp lại hằng tuần, giờ theo múi giờ của doanh nghiệp.")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -297,20 +303,20 @@ function ShiftDialog({
           }}
         >
           <div className="space-y-2">
-            <Label htmlFor="shift-name">Tên ca</Label>
+            <Label htmlFor="shift-name">{i18n("Tên ca")}</Label>
             <Input
               id="shift-name"
               autoFocus
               value={name}
               maxLength={60}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Ví dụ: Ca sáng, Ca đêm"
+              placeholder={i18n("Ví dụ: Ca sáng, Ca đêm")}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="shift-start">Bắt đầu</Label>
+              <Label htmlFor="shift-start">{i18n("Bắt đầu")}</Label>
               <Input
                 id="shift-start"
                 type="time"
@@ -319,7 +325,7 @@ function ShiftDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="shift-end">Kết thúc</Label>
+              <Label htmlFor="shift-end">{i18n("Kết thúc")}</Label>
               <Input
                 id="shift-end"
                 type="time"
@@ -330,16 +336,16 @@ function ShiftDialog({
           </div>
           {overnight && (
             <p className="text-muted-foreground text-xs">
-              Ca xuyên đêm: phần sau nửa đêm tính vào ca của ngày bắt đầu.
+              {i18n("Ca xuyên đêm: phần sau nửa đêm tính vào ca của ngày bắt đầu.")}
             </p>
           )}
 
           <div className="space-y-2">
-            <Label>Các ngày trong tuần</Label>
+            <Label>{i18n("Các ngày trong tuần")}</Label>
             <div
               className="flex flex-wrap gap-1.5"
               role="group"
-              aria-label="Các ngày trong tuần"
+              aria-label={i18n("Các ngày trong tuần")}
             >
               {SHIFT_WEEKDAYS.map((label, index) => (
                 <button
@@ -354,22 +360,22 @@ function ShiftDialog({
                       : "hover:bg-muted",
                   )}
                 >
-                  {label}
+                  {i18n(label)}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Màu hiển thị</Label>
-            <div className="flex gap-2" role="radiogroup" aria-label="Màu ca">
+            <Label>{i18n("Màu hiển thị")}</Label>
+            <div className="flex gap-2" role="radiogroup" aria-label={i18n("Màu ca")}>
               {SHIFT_COLORS.map((item) => (
                 <button
                   key={item}
                   type="button"
                   role="radio"
                   aria-checked={color === item}
-                  aria-label={`Màu ${item}`}
+                  aria-label={i18n("Màu {item}", { item: asText(item) })}
                   onClick={() => setColor(item)}
                   className={cn(
                     "focus-visible:ring-ring/60 size-7 rounded-full border-2 outline-none focus-visible:ring-2",
@@ -382,15 +388,14 @@ function ShiftDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Người trực</Label>
+            <Label>{i18n("Người trực")}</Label>
             <p className="text-muted-foreground text-xs">
-              Người chính nhận chat trước. Người dự phòng nhận khi không còn
-              người chính rảnh.
+              {i18n("Người chính nhận chat trước. Người dự phòng nhận khi không còn người chính rảnh.")}
             </p>
             <ul className="max-h-52 divide-y overflow-y-auto rounded-lg border">
               {people.length === 0 && (
                 <li className="text-muted-foreground p-3 text-sm">
-                  Chưa có nhân viên.
+                  {i18n("Chưa có nhân viên.")}
                 </li>
               )}
               {people.map((person) => {
@@ -430,13 +435,13 @@ function ShiftDialog({
                       >
                         <SelectTrigger
                           className="h-8 w-32"
-                          aria-label={`Vai trò của ${person.name}`}
+                          aria-label={i18n("Vai trò của {name}", { name: asText(person.name) })}
                         >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="primary">Chính</SelectItem>
-                          <SelectItem value="backup">Dự phòng</SelectItem>
+                          <SelectItem value="primary">{i18n("Chính")}</SelectItem>
+                          <SelectItem value="backup">{i18n("Dự phòng")}</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
@@ -448,15 +453,15 @@ function ShiftDialog({
 
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
             <span>
-              Đang áp dụng
+              {i18n("Đang áp dụng")}
               <span className="text-muted-foreground block text-xs">
-                Tắt để tạm dừng ca mà không xóa.
+                {i18n("Tắt để tạm dừng ca mà không xóa.")}
               </span>
             </span>
             <Switch
               checked={active}
               onCheckedChange={setActive}
-              aria-label="Đang áp dụng"
+              aria-label={i18n("Đang áp dụng")}
             />
           </label>
 
@@ -469,20 +474,20 @@ function ShiftDialog({
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(shift.id, { onSuccess: onClose })}
               >
-                <Trash2 className="size-4" aria-hidden /> Xóa ca
+                <Trash2 className="size-4" aria-hidden /> {i18n("Xóa ca")}
               </Button>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={onClose}>
-                Hủy
+                {i18n("Hủy")}
               </Button>
               <Button type="submit" disabled={invalid || save.isPending}>
                 {save.isPending && (
                   <LoaderCircle className="size-4 animate-spin" aria-hidden />
                 )}
-                Lưu
+                {i18n("Lưu")}
               </Button>
             </div>
           </DialogFooter>
@@ -501,6 +506,7 @@ function OverrideDialog({
   shifts: ChatShift[];
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { data: people = [] } = useTaskAssignees();
   const add = useAddOverride();
   const [user, setUser] = useState("");
@@ -514,10 +520,9 @@ function OverrideDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Thêm ngoại lệ</DialogTitle>
+          <DialogTitle>{i18n("Thêm ngoại lệ")}</DialogTitle>
           <DialogDescription>
-            Nghỉ phép bỏ người khỏi ca của ngày đó. Trực thêm thêm người vào một
-            ca trong ngày đó.
+            {i18n("Nghỉ phép bỏ người khỏi ca của ngày đó. Trực thêm thêm người vào một ca trong ngày đó.")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -544,21 +549,21 @@ function OverrideDialog({
             onValueChange={(value) =>
               value && setKind(value as "leave" | "extra")
             }
-            aria-label="Loại ngoại lệ"
+            aria-label={i18n("Loại ngoại lệ")}
             className="w-full"
           >
             <ToggleGroupItem value="leave" className="flex-1 gap-1.5">
-              <CalendarOff className="size-4" aria-hidden /> Nghỉ phép
+              <CalendarOff className="size-4" aria-hidden /> {i18n("Nghỉ phép")}
             </ToggleGroupItem>
             <ToggleGroupItem value="extra" className="flex-1 gap-1.5">
-              <CalendarPlus className="size-4" aria-hidden /> Trực thêm
+              <CalendarPlus className="size-4" aria-hidden /> {i18n("Trực thêm")}
             </ToggleGroupItem>
           </ToggleGroup>
           <div className="space-y-2">
-            <Label>Nhân viên</Label>
+            <Label>{i18n("Nhân viên")}</Label>
             <Select value={user} onValueChange={setUser}>
-              <SelectTrigger className="w-full" aria-label="Nhân viên">
-                <SelectValue placeholder="Chọn nhân viên" />
+              <SelectTrigger className="w-full" aria-label={i18n("Nhân viên")}>
+                <SelectValue placeholder={i18n("Chọn nhân viên")} />
               </SelectTrigger>
               <SelectContent>
                 {people.map((person) => (
@@ -571,7 +576,7 @@ function OverrideDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="override-day">Ngày</Label>
+              <Label htmlFor="override-day">{i18n("Ngày")}</Label>
               <Input
                 id="override-day"
                 type="date"
@@ -588,7 +593,7 @@ function OverrideDialog({
                 <SelectContent>
                   {kind === "leave" && (
                     <SelectItem value={ALL_SHIFTS}>
-                      Mọi ca trong ngày
+                      {i18n("Mọi ca trong ngày")}
                     </SelectItem>
                   )}
                   {shifts.map((shift) => (
@@ -601,24 +606,24 @@ function OverrideDialog({
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="override-note">Ghi chú</Label>
+            <Label htmlFor="override-note">{i18n("Ghi chú")}</Label>
             <Input
               id="override-note"
               value={note}
               maxLength={255}
               onChange={(event) => setNote(event.target.value)}
-              placeholder="Không bắt buộc"
+              placeholder={i18n("Không bắt buộc")}
             />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button type="submit" disabled={invalid || add.isPending}>
               {add.isPending && (
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />
               )}
-              Thêm
+              {i18n("Thêm")}
             </Button>
           </DialogFooter>
         </form>
@@ -636,6 +641,7 @@ function formatDay(value: string) {
 // ─── Trang ─────────────────────────────────────────────────────────────────────
 
 export function ChatShiftsSettings() {
+  const { tx: i18n } = useLocale();
   const range = useMemo(() => {
     const from = new Date();
     const to = new Date();
@@ -660,7 +666,7 @@ export function ChatShiftsSettings() {
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
         <p className="text-muted-foreground text-sm">
-          Chưa tải được lịch trực.
+          {i18n("Chưa tải được lịch trực.")}
         </p>
         <Button
           type="button"
@@ -668,7 +674,7 @@ export function ChatShiftsSettings() {
           size="sm"
           onClick={() => void refetch()}
         >
-          Thử lại
+          {i18n("Thử lại")}
         </Button>
       </div>
     );
@@ -686,7 +692,7 @@ export function ChatShiftsSettings() {
       <Panel
         title={
           <span className="flex items-center gap-2">
-            <UserCheck className="size-4" aria-hidden /> Đang trực bây giờ
+            <UserCheck className="size-4" aria-hidden /> {i18n("Đang trực bây giờ")}
           </span>
         }
         actions={
@@ -699,7 +705,7 @@ export function ChatShiftsSettings() {
               onClick={() => setAdding(true)}
               disabled={data.shifts.length === 0}
             >
-              <CalendarOff className="size-4" aria-hidden /> Ngoại lệ
+              <CalendarOff className="size-4" aria-hidden /> {i18n("Ngoại lệ")}
             </Button>
             <Button
               type="button"
@@ -707,15 +713,14 @@ export function ChatShiftsSettings() {
               className="gap-1.5"
               onClick={() => setCreating(true)}
             >
-              <Plus className="size-4" aria-hidden /> Thêm ca
+              <Plus className="size-4" aria-hidden /> {i18n("Thêm ca")}
             </Button>
           </div>
         }
       >
         {duty.shifts.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--viz-warn-text)" }}>
-            Lúc này không có ca nào chạy. Kênh dùng chế độ Ca trực sẽ để mọi
-            người tự nhận chat và báo quản trị viên.
+            {i18n("Lúc này không có ca nào chạy. Kênh dùng chế độ Ca trực sẽ để mọi người tự nhận chat và báo quản trị viên.")}
           </p>
         ) : (
           <div className="space-y-2 text-sm">
@@ -737,18 +742,18 @@ export function ChatShiftsSettings() {
               ))}
             </p>
             <p>
-              <span className="text-muted-foreground">Chính: </span>
+              <span className="text-muted-foreground">{i18n("Chính:")} </span>
               {duty.primary.length ? (
                 duty.primary.map((person) => person.name).join(", ")
               ) : (
                 <span className="text-muted-foreground">
-                  chưa có ai (nghỉ phép hoặc chưa xếp)
+                  {i18n("chưa có ai (nghỉ phép hoặc chưa xếp)")}
                 </span>
               )}
             </p>
             {duty.backup.length > 0 && (
               <p>
-                <span className="text-muted-foreground">Dự phòng: </span>
+                <span className="text-muted-foreground">{i18n("Dự phòng:")} </span>
                 {duty.backup.map((person) => person.name).join(", ")}
               </p>
             )}
@@ -758,12 +763,12 @@ export function ChatShiftsSettings() {
 
       {data.shifts.length === 0 ? (
         <div className="bg-card flex flex-col items-center gap-3 rounded-xl border px-4 py-14 text-center">
-          <p className="text-sm font-medium">Chưa có ca trực nào</p>
+          <p className="text-sm font-medium">{i18n("Chưa có ca trực nào")}</p>
           <p className="text-muted-foreground max-w-sm text-xs">
-            Thêm ca để chế độ Ca trực biết ai nhận chat vào giờ nào.
+            {i18n("Thêm ca để chế độ Ca trực biết ai nhận chat vào giờ nào.")}
           </p>
           <Button type="button" size="sm" onClick={() => setCreating(true)}>
-            <Plus className="size-4" aria-hidden /> Thêm ca đầu tiên
+            <Plus className="size-4" aria-hidden /> {i18n("Thêm ca đầu tiên")}
           </Button>
         </div>
       ) : (
@@ -771,11 +776,11 @@ export function ChatShiftsSettings() {
       )}
 
       <Panel
-        title="Ngoại lệ 14 ngày tới"
-        description="Nghỉ phép và trực thêm theo ngày, không đổi lịch tuần."
+        title={i18n("Ngoại lệ 14 ngày tới")}
+        description={i18n("Nghỉ phép và trực thêm theo ngày, không đổi lịch tuần.")}
       >
         {data.overrides.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Chưa có ngoại lệ nào.</p>
+          <p className="text-muted-foreground text-sm">{i18n("Chưa có ngoại lệ nào.")}</p>
         ) : (
           <ul className="divide-y">
             {data.overrides.map((item: ShiftOverride) => (
@@ -787,11 +792,11 @@ export function ChatShiftsSettings() {
                   variant={item.kind === "leave" ? "secondary" : "outline"}
                   className="shrink-0"
                 >
-                  {item.kind === "leave" ? "Nghỉ phép" : "Trực thêm"}
+                  {item.kind === "leave" ? i18n("Nghỉ phép") : i18n("Trực thêm")}
                 </Badge>
                 <span className="min-w-0 flex-1 truncate">
                   <span className="font-medium">
-                    {item.name ?? "Nhân viên"}
+                    {item.name ?? i18n("Nhân viên")}
                   </span>
                   <span className="text-muted-foreground">
                     {" "}
@@ -809,7 +814,7 @@ export function ChatShiftsSettings() {
                   variant="ghost"
                   size="icon"
                   className="size-8 shrink-0"
-                  aria-label="Xóa ngoại lệ"
+                  aria-label={i18n("Xóa ngoại lệ")}
                   disabled={removeOverride.isPending}
                   onClick={() => removeOverride.mutate(item.id)}
                 >

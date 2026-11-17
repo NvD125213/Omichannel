@@ -126,6 +126,51 @@ export const PERMISSIONS = {
   MANAGE_KG_RESOURCES: "manage_kg_resources",
   SEND_BROADCAST: "send_broadcast",
   MANAGE_CUSTOMER_CARE: "manage_customer_care",
+  // ZBS và ZCC
+  VIEW_ZALO_CAMPAIGNS: "view_zalo_campaigns",
+  MANAGE_ZALO_CAMPAIGNS: "manage_zalo_campaigns",
+  RUN_ZALO_CAMPAIGNS: "run_zalo_campaigns",
+  SEND_ZALO_TEMPLATE: "send_zalo_template",
+  VIEW_ZALO_WALLET: "view_zalo_wallet",
+  MANAGE_ZALO_TEMPLATES: "manage_zalo_templates",
+  // ZCC: gửi yêu cầu cấp quyền gọi và gọi ra qua Zalo OA; cấu hình prefix gọi ra
+  SEND_ZALO_CALL_REQUEST: "send_zalo_call_request",
+  MANAGE_ZALO_CALL: "manage_zalo_call",
+  // Kênh Zalo cá nhân: nối, quét lại QR, gỡ tài khoản
+  MANAGE_ZALO_PERSONAL_CHANNEL: "manage_zalo_personal_channel",
+  MANAGE_ZALO_GROUP_MEMBERS: "manage_zalo_group_members",
+  ADMIN_ZALO_GROUP: "admin_zalo_group",
+  USE_ZALO_PRIVATE: "use_zalo_private",
+
+  // Công việc và chăm sóc khách hàng
+  VIEW_TASKS: "view_tasks",
+  MANAGE_TASKS: "manage_tasks",
+  VIEW_CUSTOMER_CARE: "view_customer_care",
+
+  // Chia chat, ca trực, SLA
+  MANAGE_CHAT_DISTRIBUTION: "manage_chat_distribution",
+  MANAGE_CHAT_SHIFTS: "manage_chat_shifts",
+  MANAGE_TICKET_SLAS: "manage_ticket_slas",
+
+  // Từng mục Thiết lập
+  MANAGE_CANNED_RESPONSES: "manage_canned_responses",
+  MANAGE_AUTOMATION: "manage_automation",
+  MANAGE_CUSTOM_ATTRIBUTES: "manage_custom_attributes",
+  MANAGE_WEBHOOKS: "manage_webhooks",
+  MANAGE_CALL_SETTINGS: "manage_call_settings",
+  MANAGE_TICKET_DISTRIBUTION: "manage_ticket_distribution",
+  MANAGE_OBJECT_SCHEMAS: "manage_object_schemas",
+
+  // Báo cáo theo loại (VIEW_MESSAGING_REPORTS còn lại cho báo cáo hội thoại, hiệu suất, chia chat, AI)
+  VIEW_EXECUTIVE_REPORTS: "view_executive_reports",
+  VIEW_TICKET_REPORTS: "view_ticket_reports",
+  VIEW_CALL_REPORTS: "view_call_reports",
+  VIEW_CUSTOMER_REPORTS: "view_customer_reports",
+  VIEW_AGENT_REPORTS: "view_agent_reports",
+  VIEW_CSAT_REPORTS: "view_csat_reports",
+  VIEW_BROADCASTS: "view_broadcasts",
+  // Che số điện thoại, email, địa chỉ khi gửi nội dung chat cho AI
+  MANAGE_AI_PRIVACY: "manage_ai_privacy",
 
   // Logs
   VIEW_LOGS: "view_logs",

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { PhoneIncoming, PhoneOff, PhoneOutgoing } from "lucide-react";
 import { EmptyData } from "@/components/empty-data";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +28,7 @@ function formatDuration(seconds?: number | null) {
 }
 
 function CallRow({ call, ticketId }: { call: CallLog; ticketId: string }) {
+  const { tx: i18n } = useLocale();
   const started = call.started_at ? convertDateTime(call.started_at) : null;
   const Icon = call.direction === "inbound" ? PhoneIncoming : PhoneOutgoing;
 
@@ -40,10 +43,10 @@ function CallRow({ call, ticketId }: { call: CallLog; ticketId: string }) {
         </p>
       </div>
       {call.ticket_id !== ticketId && (
-        <Badge variant="outline">Từ khách hàng</Badge>
+        <Badge variant="outline">{i18n("Từ khách hàng")}</Badge>
       )}
       <Badge variant="secondary">
-        {STATUS_LABELS[call.status ?? ""] ?? call.status ?? "—"}
+        {i18n(STATUS_LABELS[call.status ?? ""]) ?? call.status ?? "—"}
       </Badge>
       <span className="text-muted-foreground w-12 text-right text-xs tabular-nums">
         {formatDuration(call.billsec || call.duration)}
@@ -61,6 +64,7 @@ function CallRow({ call, ticketId }: { call: CallLog; ticketId: string }) {
 }
 
 export function TicketCallsPanel({ ticketId }: { ticketId: string }) {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = useTicketCalls(ticketId, true);
   const calls = data?.items ?? [];
 
@@ -69,8 +73,8 @@ export function TicketCallsPanel({ ticketId }: { ticketId: string }) {
     return (
       <EmptyData
         icon={PhoneOff}
-        title="Chưa có cuộc gọi"
-        description="Cuộc gọi của ticket và của khách hàng trên ticket sẽ hiện ở đây."
+        title={i18n("Chưa có cuộc gọi")}
+        description={i18n("Cuộc gọi của ticket và của khách hàng trên ticket sẽ hiện ở đây.")}
         showButton={false}
         buttonText=""
         onButtonClick={() => null}

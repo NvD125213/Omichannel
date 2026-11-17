@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { format, isValid, parse } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
@@ -68,6 +72,7 @@ export function ObjectFieldInput({
   className,
   disabled,
 }: ObjectFieldInputProps) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const selectedValues = Array.isArray(value) ? value : value ? [value] : [];
   const textValue = typeof value === "string" ? value : "";
@@ -84,15 +89,15 @@ export function ObjectFieldInput({
         onValueChange={(next) => onChange(next === NO_SELECTION ? "" : next)}
       >
         <SelectTrigger className={`w-full ${className ?? ""}`}>
-          <SelectValue placeholder="Chọn" />
+          <SelectValue placeholder={i18n("Chọn")} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NO_SELECTION} disabled={field.required}>
-            Chưa chọn
+            {i18n("Chưa chọn")}
           </SelectItem>
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
-              {option.label}
+              {i18n(option.label)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -102,7 +107,7 @@ export function ObjectFieldInput({
 
   if (field.type === "radio") {
     return (
-      <div role="radiogroup" aria-label={field.label} className="space-y-2">
+      <div role="radiogroup" aria-label={i18n(field.label)} className="space-y-2">
         {options.map((option) => (
           <label
             key={option.value}
@@ -115,7 +120,7 @@ export function ObjectFieldInput({
               disabled={disabled}
               onChange={() => onChange(option.value)}
             />
-            {option.label}
+            {i18n(option.label)}
           </label>
         ))}
         {textValue && !field.required && !disabled && (
@@ -126,7 +131,7 @@ export function ObjectFieldInput({
             className="h-auto p-0 text-xs"
             onClick={() => onChange("")}
           >
-            Bỏ chọn
+            {i18n("Bỏ chọn")}
           </Button>
         )}
       </div>
@@ -152,7 +157,7 @@ export function ObjectFieldInput({
                 )
               }
             />
-            {option.label}
+            {i18n(option.label)}
           </label>
         ))}
       </div>
@@ -170,7 +175,7 @@ export function ObjectFieldInput({
             disabled={disabled}
             className={`w-full justify-between font-normal ${className ?? ""}`}
           >
-            {selected ? format(selected, DISPLAY_DATE) : "Chọn ngày"}
+            {selected ? format(selected, DISPLAY_DATE) : i18n("Chọn ngày")}
             <CalendarIcon className="size-4 opacity-50" />
           </Button>
         </PopoverTrigger>
@@ -198,7 +203,7 @@ export function ObjectFieldInput({
       type={inputType}
       value={textValue}
       disabled={disabled}
-      placeholder={`Nhập ${field.label.toLowerCase()}`}
+      placeholder={i18n("Nhập {v0}", { v0: asText(field.label.toLowerCase()) })}
       className={className}
       onChange={(event) => onChange(event.target.value)}
       onBlur={onBlur}

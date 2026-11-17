@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +34,7 @@ const infoCardClass =
   "flex items-start gap-3 rounded-lg border border-border/60 bg-muted/30 p-3 transition-colors hover:bg-muted/50 dark:bg-muted/20 dark:hover:bg-muted/30";
 
 export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
+  const { tx: i18n } = useLocale();
   const [openEdit, setOpenEdit] = useState(false);
   const {
     data: templateResponse,
@@ -83,10 +86,10 @@ export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
         </div>
         <div className="text-center">
           <h3 className="mb-2 text-base font-medium text-foreground">
-            Không tìm thấy Template
+            {i18n("Không tìm thấy Template")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Dữ liệu template chưa có dành cho ticket này. Hãy tạo template mới.
+            {i18n("Dữ liệu template chưa có dành cho ticket này. Hãy tạo template mới.")}
           </p>
         </div>
         <TemplateFormDialog ticketId={ticketId} />
@@ -105,7 +108,7 @@ export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
             variant="outline"
             className={cn("shrink-0", getStatusColor(template.is_active))}
           >
-            {template.is_active ? "Hoạt động" : "Ngừng hoạt động"}
+            {template.is_active ? i18n("Hoạt động") : i18n("Ngừng hoạt động")}
           </Badge>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -117,7 +120,7 @@ export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
           >
             <Pencil className="size-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Sửa
+              {i18n("Sửa")}
             </span>
           </Button>
           <TemplateFormDialog
@@ -133,10 +136,10 @@ export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
         <div className="rounded-lg border border-border/60 bg-muted/20 p-4 dark:bg-muted/10">
           <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground">
             <Plus className="size-3.5 text-primary" />
-            Mô tả
+            {i18n("Mô tả")}
           </h4>
           <p className="text-sm leading-relaxed text-muted-foreground italic">
-            {template.description || "Không có mô tả"}
+            {template.description || i18n("Không có mô tả")}
           </p>
         </div>
 
@@ -147,7 +150,7 @@ export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                Luồng xử lý
+                {i18n("Luồng xử lý")}
               </p>
               <p className="truncate text-xs font-semibold text-foreground uppercase">
                 {flowName}
@@ -174,7 +177,7 @@ export function TemplateDetail({ templateId, ticketId }: TemplateDetailProps) {
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <CalendarDays className="size-3.5" />
             <span>
-              Tạo ngày: {convertDateTime(template.created_at, "short").datetime}
+              {i18n("Tạo ngày:")} {convertDateTime(template.created_at, "short").datetime}
             </span>
           </div>
         </div>

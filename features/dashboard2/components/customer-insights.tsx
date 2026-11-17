@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -134,13 +136,14 @@ const regionsData = [
 ];
 
 export function CustomerInsights() {
+  const { tx: i18n } = useLocale();
   const [activeTab, setActiveTab] = useState("growth");
 
   return (
     <Card className="h-fit bg-linear-to-br from-violet-500/5 border-border/50 shadow-sm">
       <CardHeader>
-        <CardTitle>Phân tích khách hàng</CardTitle>
-        <CardDescription>Xu hướng tăng trưởng và nhân khẩu học</CardDescription>
+        <CardTitle>{i18n("Phân tích khách hàng")}</CardTitle>
+        <CardDescription>{i18n("Xu hướng tăng trưởng và nhân khẩu học")}</CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -150,21 +153,21 @@ export function CustomerInsights() {
               className="cursor-pointer flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground"
             >
               <TrendingUp className="size-4" />
-              <span className="hidden sm:inline">Tăng trưởng</span>
+              <span className="hidden sm:inline">{i18n("Tăng trưởng")}</span>
             </TabsTrigger>
             <TabsTrigger
               value="demographics"
               className="cursor-pointer flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground"
             >
               <UserIcon className="size-4" />
-              <span className="hidden sm:inline">Nhân khẩu học</span>
+              <span className="hidden sm:inline">{i18n("Nhân khẩu học")}</span>
             </TabsTrigger>
             <TabsTrigger
               value="regions"
               className="cursor-pointer flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground"
             >
               <MapPin className="size-4" />
-              <span className="hidden sm:inline">Khu vực</span>
+              <span className="hidden sm:inline">{i18n("Khu vực")}</span>
             </TabsTrigger>
           </TabsList>
 
@@ -175,7 +178,7 @@ export function CustomerInsights() {
                 {/* Chart Area - 70% */}
                 <div className="col-span-10 xl:col-span-7">
                   <h3 className="text-sm font-medium text-muted-foreground mb-6">
-                    Xu hướng tăng trưởng khách hàng
+                    {i18n("Xu hướng tăng trưởng khách hàng")}
                   </h3>
                   <ChartContainer
                     config={chartConfig}
@@ -226,20 +229,20 @@ export function CustomerInsights() {
                 {/* Key Metrics - 30% */}
                 <div className="col-span-10 xl:col-span-3 space-y-5">
                   <h3 className="text-sm font-medium text-muted-foreground mb-6">
-                    Chỉ số chính
+                    {i18n("Chỉ số chính")}
                   </h3>
                   <div className="grid grid-cols-3 gap-5">
                     <div className="p-4 rounded-lg max-lg:col-span-3 xl:col-span-3 border">
                       <div className="flex items-center gap-2 mb-2">
                         <TrendingUp className="size-4 text-primary" />
                         <span className="text-sm font-medium">
-                          Tổng khách hàng
+                          {i18n("Tổng khách hàng")}
                         </span>
                       </div>
                       <div className="text-2xl font-bold">15,847</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
                         <ArrowUpIcon className="size-3" />
-                        +12.5% so với tháng trước
+                        {i18n("+12.5% so với tháng trước")}
                       </div>
                     </div>
 
@@ -247,13 +250,13 @@ export function CustomerInsights() {
                       <div className="flex items-center gap-2 mb-2">
                         <Users className="size-4 text-muted-foreground" />
                         <span className="text-sm font-medium">
-                          Tỷ lệ giữ chân
+                          {i18n("Tỷ lệ giữ chân")}
                         </span>
                       </div>
                       <div className="text-2xl font-bold">92.4%</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
                         <ArrowUpIcon className="size-3" />
-                        +2.1% cải thiện
+                        {i18n("+2.1% cải thiện")}
                       </div>
                     </div>
 
@@ -261,13 +264,13 @@ export function CustomerInsights() {
                       <div className="flex items-center gap-2 mb-2">
                         <Target className="size-4 text-muted-foreground" />
                         <span className="text-sm font-medium">
-                          LTV trung bình
+                          {i18n("LTV trung bình")}
                         </span>
                       </div>
                       <div className="text-2xl font-bold">$2,847</div>
                       <div className="text-xs text-green-600 flex items-center gap-1 mt-1">
                         <ArrowUpIcon className="size-3" />
-                        +8.3% tăng trưởng
+                        {i18n("+8.3% tăng trưởng")}
                       </div>
                     </div>
                   </div>
@@ -282,16 +285,16 @@ export function CustomerInsights() {
                 <TableHeader>
                   <TableRow className="border-b">
                     <TableHead className="py-5 px-6 font-semibold">
-                      Nhóm tuổi
+                      {i18n("Nhóm tuổi")}
                     </TableHead>
                     <TableHead className="text-right py-5 px-6 font-semibold">
-                      Khách hàng
+                      {i18n("Khách hàng")}
                     </TableHead>
                     <TableHead className="text-right py-5 px-6 font-semibold">
-                      Tỷ lệ
+                      {i18n("Tỷ lệ")}
                     </TableHead>
                     <TableHead className="text-right py-5 px-6 font-semibold">
-                      Tăng trưởng
+                      {i18n("Tăng trưởng")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -322,11 +325,11 @@ export function CustomerInsights() {
             </div>
             <div className="flex items-center justify-end space-x-2 py-6">
               <div className="text-muted-foreground text-sm hidden sm:block">
-                Đã chọn 0 / {demographicsData.length} dòng.
+                {i18n("Đã chọn 0 /")} {demographicsData.length} {i18n("dòng.")}
               </div>
               <div className="space-x-2 space-y-2">
                 <Button variant="outline" size="sm" disabled>
-                  Trước
+                  {i18n("Trước")}
                 </Button>
                 <Button variant="outline" size="sm" disabled>
                   Sau
@@ -341,16 +344,16 @@ export function CustomerInsights() {
                 <TableHeader>
                   <TableRow className="border-b">
                     <TableHead className="py-5 px-6 font-semibold">
-                      Khu vực
+                      {i18n("Khu vực")}
                     </TableHead>
                     <TableHead className="text-right py-5 px-6 font-semibold">
-                      Khách hàng
+                      {i18n("Khách hàng")}
                     </TableHead>
                     <TableHead className="text-right py-5 px-6 font-semibold">
                       Doanh thu
                     </TableHead>
                     <TableHead className="text-right py-5 px-6 font-semibold">
-                      Tăng trưởng
+                      {i18n("Tăng trưởng")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -381,11 +384,11 @@ export function CustomerInsights() {
             </div>
             <div className="flex items-center justify-end space-x-2 py-6">
               <div className="text-muted-foreground text-sm hidden sm:block">
-                Đã chọn 0 / {regionsData.length} dòng.
+                {i18n("Đã chọn 0 /")} {regionsData.length} {i18n("dòng.")}
               </div>
               <div className="space-x-2 space-y-2">
                 <Button variant="outline" size="sm" disabled>
-                  Trước
+                  {i18n("Trước")}
                 </Button>
                 <Button variant="outline" size="sm" disabled>
                   Sau

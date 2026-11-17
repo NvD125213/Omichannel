@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Bot,
   ChevronLeft,
@@ -60,6 +62,7 @@ export function AgentDataPagination({
   onPageChange,
   onPageSizeChange,
 }: AgentDataPaginationProps) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination.total_pages;
   const canPreviousPage = currentPage > 1;
   const canNextPage = currentPage < totalPages;
@@ -69,14 +72,14 @@ export function AgentDataPagination({
       <p className={paginationSummaryClass}>
         <Bot className="size-4 text-primary/60 dark:text-primary/70" />
         <span>
-          Hiện có{" "}
+          {i18n("Hiện có")}{" "}
           <span className={paginationCountClass}>{pagination.total}</span> agent
         </span>
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <div className="hidden items-center gap-2 lg:flex">
           <Label htmlFor="agent-rows-per-page" className="text-sm font-medium">
-            Hiển thị
+            {i18n("Hiển thị")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -112,7 +115,7 @@ export function AgentDataPagination({
           onClick={() => onPageChange?.(1)}
           disabled={!canPreviousPage}
         >
-          <span className="sr-only">Về đầu</span>
+          <span className="sr-only">{i18n("Về đầu")}</span>
           <ChevronsLeft className="size-4" />
         </Button>
         <Button
@@ -122,7 +125,7 @@ export function AgentDataPagination({
           onClick={() => onPageChange?.(currentPage - 1)}
           disabled={!canPreviousPage}
         >
-          <span className="sr-only">Trang trước</span>
+          <span className="sr-only">{i18n("Trang trước")}</span>
           <ChevronLeft className="size-4" />
         </Button>
         <Button
@@ -142,7 +145,7 @@ export function AgentDataPagination({
           onClick={() => onPageChange?.(totalPages)}
           disabled={!canNextPage}
         >
-          <span className="sr-only">Về cuối</span>
+          <span className="sr-only">{i18n("Về cuối")}</span>
           <ChevronsRight className="size-4" />
         </Button>
       </div>

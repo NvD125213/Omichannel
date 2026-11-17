@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -25,6 +27,7 @@ import {
 import { AuthCard } from "./auth-card";
 
 export default function ResetPassword2() {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const token = useSearchParams().get("token");
   const [isLoading, setIsLoading] = useState(false);
@@ -53,11 +56,11 @@ export default function ResetPassword2() {
   if (!token) {
     return (
       <AuthCard
-        title="Liên kết không hợp lệ"
-        description="Hãy mở đúng liên kết trong email hoặc gửi lại yêu cầu."
+        title={i18n("Liên kết không hợp lệ")}
+        description={i18n("Hãy mở đúng liên kết trong email hoặc gửi lại yêu cầu.")}
       >
         <Button asChild className="w-full">
-          <Link href="/reset-password-1">Gửi lại yêu cầu</Link>
+          <Link href="/reset-password-1">{i18n("Gửi lại yêu cầu")}</Link>
         </Button>
       </AuthCard>
     );
@@ -65,8 +68,8 @@ export default function ResetPassword2() {
 
   return (
     <AuthCard
-      title="Đặt mật khẩu mới"
-      description="Mật khẩu có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số. Mọi phiên đăng nhập cũ sẽ bị đăng xuất."
+      title={i18n("Đặt mật khẩu mới")}
+      description={i18n("Mật khẩu có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số. Mọi phiên đăng nhập cũ sẽ bị đăng xuất.")}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
@@ -75,7 +78,7 @@ export default function ResetPassword2() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Mật khẩu mới</FormLabel>
+                <FormLabel>{i18n("Mật khẩu mới")}</FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -93,7 +96,7 @@ export default function ResetPassword2() {
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Nhập lại mật khẩu</FormLabel>
+                <FormLabel>{i18n("Nhập lại mật khẩu")}</FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -110,7 +113,7 @@ export default function ResetPassword2() {
             {isLoading ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
-              "Đặt lại mật khẩu"
+              i18n("Đặt lại mật khẩu")
             )}
           </Button>
         </form>

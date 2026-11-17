@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -304,6 +308,7 @@ function ChatConversationListBase({
   onSelectConversation,
   onConversationDeleted,
 }: ConversationListProps) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const { data: currentUser } = useMe();
   // Đăng ký đúng ba mục cần dùng: đăng ký cả store sẽ vẽ lại danh sách mỗi lần có tin nhắn hay đổi hội thoại
@@ -659,7 +664,7 @@ function ChatConversationListBase({
             toast.error(response.message);
             return;
           }
-          toast.success(`Đã đổi trạng thái ${checkedIds.size} hội thoại`);
+          toast.success(i18n("Đã đổi trạng thái {size} hội thoại", { size: asText(checkedIds.size) }));
           exitSelection();
         },
       },
@@ -833,7 +838,7 @@ function ChatConversationListBase({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Giải thích tab phân công"
+              aria-label={i18n("Giải thích tab phân công")}
               className="absolute top-2 right-1 z-10 inline-flex items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
             >
               <CircleHelp
@@ -862,7 +867,7 @@ function ChatConversationListBase({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    aria-label={TAB_LABELS[tab]}
+                    aria-label={i18n(TAB_LABELS[tab])}
                     aria-pressed={isActive}
                     onClick={() => setActiveTab(tab)}
                     className={cn(
@@ -885,7 +890,7 @@ function ChatConversationListBase({
                   >
                     <span className="inline-flex max-w-full min-w-0 items-center justify-center gap-1 sm:gap-1.5">
                       <span className="min-w-0 truncate py-1 text-[11px] leading-none font-bold whitespace-nowrap">
-                        {TAB_LABELS[tab]}
+                        {i18n(TAB_LABELS[tab])}
                       </span>
                       <span
                         className={cn(
@@ -899,7 +904,7 @@ function ChatConversationListBase({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6}>
-                  {TAB_LABELS[tab]}
+                  {i18n(TAB_LABELS[tab])}
                 </TooltipContent>
               </Tooltip>
             );
@@ -915,11 +920,11 @@ function ChatConversationListBase({
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground sm:left-3" />
         <Input
           type="search"
-          placeholder="Tìm cuộc trò chuyện..."
+          placeholder={i18n("Tìm cuộc trò chuyện...")}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="min-w-0 cursor-text pr-9 pl-8 text-sm sm:pl-9"
-          aria-label="Tìm kiếm cuộc trò chuyện"
+          aria-label={i18n("Tìm kiếm cuộc trò chuyện")}
         />
         {searchInput.trim() ? (
           <Button
@@ -931,7 +936,7 @@ function ChatConversationListBase({
               setSearchInput("");
               setSearchQuery("");
             }}
-            aria-label="Xóa tìm kiếm"
+            aria-label={i18n("Xóa tìm kiếm")}
           >
             <X className="size-3.5" />
           </Button>
@@ -962,7 +967,7 @@ function ChatConversationListBase({
           <div className="flex items-center justify-between gap-0.5 border-b px-1 py-1.5">
             <button
               type="button"
-              aria-label="Tab trước"
+              aria-label={i18n("Tab trước")}
               onClick={() => {
                 const idx = TAB_CYCLE.indexOf(activeTab);
                 setActiveTab(
@@ -992,14 +997,14 @@ function ChatConversationListBase({
                   {tabCounts[activeTab]}
                 </span>
                 <span className="truncate text-center text-[9px] leading-none text-muted-foreground">
-                  {TAB_LABELS[activeTab]}
+                  {i18n(TAB_LABELS[activeTab])}
                 </span>
               </motion.div>
             </AnimatePresence>
 
             <button
               type="button"
-              aria-label="Tab tiếp theo"
+              aria-label={i18n("Tab tiếp theo")}
               onClick={() => {
                 const idx = TAB_CYCLE.indexOf(activeTab);
                 setActiveTab(TAB_CYCLE[(idx + 1) % TAB_CYCLE.length]);
@@ -1088,8 +1093,8 @@ function ChatConversationListBase({
         <div className="flex-1 p-3">
           <EmptyData
             icon={Inbox}
-            title="Không có cuộc trò chuyện"
-            description="Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn."
+            title={i18n("Không có cuộc trò chuyện")}
+            description={i18n("Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn.")}
             showButton={false}
             className="h-full"
           />
@@ -1114,7 +1119,7 @@ function ChatConversationListBase({
                   sortedConversations.length > 0 &&
                   checkedIds.size === sortedConversations.length
                 }
-                aria-label="Chọn tất cả"
+                aria-label={i18n("Chọn tất cả")}
                 onCheckedChange={(checked) =>
                   setCheckedIds(
                     new Set(
@@ -1123,19 +1128,19 @@ function ChatConversationListBase({
                   )
                 }
               />
-              <span className="font-medium">Đã chọn {checkedIds.size}</span>
+              <span className="font-medium">{i18n("Đã chọn")} {checkedIds.size}</span>
               <Select
                 value=""
                 disabled={checkedIds.size === 0 || isBulkActionPending}
                 onValueChange={handleBulkStatus}
               >
-                <SelectTrigger className="h-7 w-32 text-xs" aria-label="Đổi trạng thái">
-                  <SelectValue placeholder="Đổi trạng thái" />
+                <SelectTrigger className="h-7 w-32 text-xs" aria-label={i18n("Đổi trạng thái")}>
+                  <SelectValue placeholder={i18n("Đổi trạng thái")} />
                 </SelectTrigger>
                 <SelectContent>
                   {CHAT_CONVERSATION_STATUS_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {i18n(option.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1149,7 +1154,7 @@ function ChatConversationListBase({
                   disabled={checkedIds.size === 0}
                   onClick={() => setIsBroadcastOpen(true)}
                 >
-                  Nhắn hàng loạt
+                  {i18n("Nhắn hàng loạt")}
                 </Button>
               )}
               <Button
@@ -1171,7 +1176,7 @@ function ChatConversationListBase({
               onClick={() => setSelectionMode(true)}
             >
               <ListChecks className="size-3.5" />
-              Chọn nhiều
+              {i18n("Chọn nhiều")}
             </Button>
           )}
         </div>
@@ -1224,8 +1229,8 @@ function ChatConversationListBase({
           >
             <EmptyData
               icon={Inbox}
-              title="Không thể tìm kiếm"
-              description="Đã xảy ra lỗi khi tìm kiếm hội thoại. Vui lòng thử lại."
+              title={i18n("Không thể tìm kiếm")}
+              description={i18n("Đã xảy ra lỗi khi tìm kiếm hội thoại. Vui lòng thử lại.")}
               showButton={false}
               className="h-full"
             />
@@ -1247,13 +1252,13 @@ function ChatConversationListBase({
               icon={Inbox}
               title={
                 isSearchMode
-                  ? "Không tìm thấy cuộc trò chuyện"
-                  : "Không có cuộc trò chuyện"
+                  ? i18n("Không tìm thấy cuộc trò chuyện")
+                  : i18n("Không có cuộc trò chuyện")
               }
               description={
                 isSearchMode
-                  ? "Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc tìm kiếm."
-                  : "Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn."
+                  ? i18n("Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc tìm kiếm.")
+                  : i18n("Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn.")
               }
               showButton={false}
               className="h-full"

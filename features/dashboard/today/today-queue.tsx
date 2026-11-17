@@ -24,6 +24,7 @@ import {
 import { Panel } from "@/features/analytics/components/kit/panel";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
 import { useUpdateWorkTask } from "@/hooks/work-task/use-work-tasks";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 import type {
   TodayData,
@@ -36,8 +37,13 @@ import {
   KIND_ORDER,
   TIERS,
   TIER_ORDER,
+  localizeReason,
   snoozeTarget,
 } from "./today-meta";
+import {
+  ZccCallButton,
+  ZccScope,
+} from "@/features/zalo-zbs/components/zcc-call-button";
 
 /** Mỗi mức hiện trước chừng này dòng, phần còn lại nằm sau nút "Hiện thêm" để trang không dài lê thê */
 const VISIBLE_PER_TIER = 6;
@@ -54,30 +60,41 @@ function PhoneAction({
   /** Điện thoại: chỉ hiện biểu tượng để cả hàng thao tác nằm gọn một dòng */
   compact?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const { makeCall, ready } = useCGVCallSDK();
+  const { t } = useLocale();
   const phone = item.data.phone?.trim();
   if (!phone) return null;
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="h-8 gap-1.5"
-      disabled={!ready}
-      title={ready ? `Gọi ${phone}` : "Tổng đài chưa sẵn sàng"}
-      onClick={() =>
-        makeCall(phone, {
-          customer_id: item.data.customer_id ?? null,
-          user_id: meId,
-          display_name: item.subtitle ?? item.title,
-        })
-      }
-    >
-      <Phone className="size-3.5" aria-hidden />
-      <span className={compact ? "sr-only sm:not-sr-only" : undefined}>
-        {label}
-      </span>
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-8 gap-1.5"
+        disabled={!ready}
+        title={ready ? t("Gọi {phone}", { phone }) : t("Tổng đài chưa sẵn sàng")}
+        onClick={() =>
+          makeCall(phone, {
+            customer_id: item.data.customer_id ?? null,
+            user_id: meId,
+            display_name: item.subtitle ?? item.title,
+          })
+        }
+      >
+        <Phone className="size-3.5" aria-hidden />
+        <span className={compact ? "sr-only sm:not-sr-only" : undefined}>
+          {i18n(label)}
+        </span>
+      </Button>
+      {/* Khách đã đồng ý nhận cuộc gọi từ OA: gọi qua Zalo ngay cạnh nút gọi thường */}
+      <ZccCallButton
+        phone={phone}
+        customerId={item.data.customer_id ?? null}
+        displayName={item.subtitle ?? item.title}
+        size={compact ? "icon" : "sm"}
+      />
+    </>
   );
 }
 
@@ -93,6 +110,7 @@ function TaskActions({
   onEdit: (item: TodayItem) => void;
 }) {
   const update = useUpdateWorkTask();
+  const { t } = useLocale();
   const task = item.data.task;
   if (!task || !canEdit) return null;
 
@@ -101,9 +119,9 @@ function TaskActions({
       { id: task.id, payload: { status: "done" } },
       {
         onSuccess: () =>
-          toast.success("Đã xong việc", {
+          toast.success(t("Đã xong việc"), {
             action: {
-              label: "Hoàn tác",
+              label: t("Hoàn tác"),
               onClick: () =>
                 update.mutate({ id: task.id, payload: { status: "open" } }),
             },
@@ -118,9 +136,9 @@ function TaskActions({
       },
       {
         onSuccess: () =>
-          toast.success(`Đã hoãn tới ${text}`, {
+          toast.success(t("Đã hoãn tới {when}", { when: text }), {
             action: {
-              label: "Hoàn tác",
+              label: t("Hoàn tác"),
               onClick: () =>
                 update.mutate({
                   id: task.id,
@@ -143,14 +161,14 @@ function TaskActions({
           onClick={() =>
             update.mutate(
               { id: task.id, payload: { assigned_to: meId } },
-              { onSuccess: () => toast.success("Đã nhận việc") },
+              { onSuccess: () => toast.success(t("Đã nhận việc")) },
             )
           }
         >
-          <UserCheck className="size-3.5" aria-hidden /> Nhận việc
+          <UserCheck className="size-3.5" aria-hidden /> {t("Nhận việc")}
         </Button>
       )}
-      <PhoneAction item={item} label="Gọi" meId={meId} compact />
+      <PhoneAction item={item} label={t("Gọi")} meId={meId} compact />
       <Button
         type="button"
         size="sm"
@@ -158,7 +176,7 @@ function TaskActions({
         disabled={update.isPending}
         onClick={complete}
       >
-        <Check className="size-3.5" aria-hidden /> Xong
+        <Check className="size-3.5" aria-hidden /> {t("Xong")}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -167,28 +185,28 @@ function TaskActions({
             size="sm"
             variant="ghost"
             className="h-8 gap-1.5 px-2"
-            aria-label="Hoãn việc"
+            aria-label={t("Hoãn việc")}
             disabled={update.isPending}
           >
-            <Clock className="size-3.5" aria-hidden /> Hoãn
+            <Clock className="size-3.5" aria-hidden /> {t("Hoãn")}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => snooze("hour", "1 giờ nữa")}>
-            Thêm 1 giờ
+          <DropdownMenuItem onClick={() => snooze("hour", t("1 giờ nữa"))}>
+            {t("Thêm 1 giờ")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => snooze("three-hours", "3 giờ nữa")}>
-            Thêm 3 giờ
+          <DropdownMenuItem onClick={() => snooze("three-hours", t("3 giờ nữa"))}>
+            {t("Thêm 3 giờ")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => snooze("tomorrow", "9:00 sáng mai")}>
-            Sáng mai (9:00)
+          <DropdownMenuItem onClick={() => snooze("tomorrow", t("9:00 sáng mai"))}>
+            {t("Sáng mai (9:00)")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => snooze("monday", "9:00 thứ Hai")}>
-            Thứ Hai tuần sau (9:00)
+          <DropdownMenuItem onClick={() => snooze("monday", t("9:00 thứ Hai"))}>
+            {t("Thứ Hai tuần sau (9:00)")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => onEdit(item)}>
-            Chọn thời gian khác…
+            {t("Chọn thời gian khác…")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -207,6 +225,7 @@ function Actions({
   meId: string;
   onEdit: (item: TodayItem) => void;
 }) {
+  const { t } = useLocale();
   if (item.kind === "task")
     return (
       <TaskActions item={item} canEdit={canEdit} meId={meId} onEdit={onEdit} />
@@ -214,9 +233,9 @@ function Actions({
   if (item.kind === "call") {
     return (
       <>
-        <PhoneAction item={item} label="Gọi lại" meId={meId} />
+        <PhoneAction item={item} label={t("Gọi lại")} meId={meId} />
         <Button asChild size="sm" variant="ghost" className="h-8 px-2">
-          <Link href={item.url}>Lịch sử</Link>
+          <Link href={item.url}>{t("Lịch sử")}</Link>
         </Button>
       </>
     );
@@ -224,9 +243,9 @@ function Actions({
   if (item.kind === "lead") {
     return (
       <>
-        <PhoneAction item={item} label="Gọi" meId={meId} />
+        <PhoneAction item={item} label={t("Gọi")} meId={meId} />
         <Button asChild size="sm" variant="ghost" className="h-8 px-2">
-          <Link href={item.url}>Mở</Link>
+          <Link href={item.url}>{t("Mở")}</Link>
         </Button>
       </>
     );
@@ -239,7 +258,7 @@ function Actions({
       className="h-8"
     >
       <Link href={item.url}>
-        {item.kind === "conversation" ? "Trả lời" : "Mở"}
+        {item.kind === "conversation" ? t("Trả lời") : t("Mở")}
       </Link>
     </Button>
   );
@@ -256,6 +275,8 @@ function QueueRow({
   meId: string;
   onEdit: (item: TodayItem) => void;
 }) {
+  const { tx: i18n } = useLocale();
+  const { t, locale } = useLocale();
   const tier = TIERS[item.tier];
   const kind = KINDS[item.kind];
   const KindIcon = kind.icon;
@@ -267,12 +288,12 @@ function QueueRow({
           style={{
             backgroundColor: `color-mix(in oklab, ${tier.accent} 14%, transparent)`,
           }}
-          title={kind.label}
+          title={t(kind.label)}
         >
           <KindIcon
             className="size-4"
             style={{ color: tier.text }}
-            aria-label={kind.label}
+            aria-label={t(kind.label)}
           />
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
@@ -285,12 +306,12 @@ function QueueRow({
             </Link>
             {item.priority === "high" && (
               <Badge variant="destructive" className="text-[11px]">
-                Gấp
+                {t("Gấp")}
               </Badge>
             )}
             {item.data.task_type_label && (
               <Badge variant="secondary" className="text-[11px]">
-                {item.data.task_type_label}
+                {t(item.data.task_type_label)}
               </Badge>
             )}
           </div>
@@ -300,11 +321,11 @@ function QueueRow({
             </p>
           )}
           <p className="text-xs font-medium" style={{ color: tier.text }}>
-            {item.reason}
+            <span className="break-words">{localizeReason(locale, item.reason)}</span>
             {item.assignee && (
               <span className="text-muted-foreground font-normal">
                 {" "}
-                · {item.assignee}
+                · {t(item.assignee)}
               </span>
             )}
           </p>
@@ -328,6 +349,7 @@ export function TodayQueue({
   onClearTier: () => void;
   canEdit: boolean;
 }) {
+  const { t } = useLocale();
   const [kindFilter, setKindFilter] = useState<TodayKind | null>(null);
   const [expanded, setExpanded] = useState<Set<TodayTier>>(new Set());
   const [editing, setEditing] = useState<TodayItem | null>(null);
@@ -355,124 +377,132 @@ export function TodayQueue({
   const filtering = !!kindFilter || !!tierFilter;
 
   return (
-    <Panel
-      title="Việc cần xử lý"
-      description="Xếp theo độ gấp: khách đang chờ, quá hạn, sắp đến hạn, rồi phần còn lại của hôm nay."
-      bodyClassName="p-0"
-      actions={
-        filtering && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setKindFilter(null);
-              onClearTier();
-            }}
+    <ZccScope phones={data.queue.map((item) => item.data.phone)}>
+      <Panel
+        title={t("Việc cần xử lý")}
+        description={t(
+          "Xếp theo độ gấp: khách đang chờ, quá hạn, sắp đến hạn, rồi phần còn lại của hôm nay.",
+        )}
+        bodyClassName="p-0"
+        actions={
+          filtering && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setKindFilter(null);
+                onClearTier();
+              }}
+            >
+              {t("Bỏ lọc")}
+            </Button>
+          )
+        }
+      >
+        {total > 0 && (
+          <div
+            className="flex flex-wrap gap-1.5 border-b px-4 py-2.5"
+            role="group"
+            aria-label={t("Lọc theo loại")}
           >
-            Bỏ lọc
-          </Button>
-        )
-      }
-    >
-      {total > 0 && (
-        <div
-          className="flex flex-wrap gap-1.5 border-b px-4 py-2.5"
-          role="group"
-          aria-label="Lọc theo loại"
-        >
-          <FilterChip
-            active={!kindFilter}
-            onClick={() => setKindFilter(null)}
-            label="Tất cả"
-            count={total}
-          />
-          {KIND_ORDER.filter((kind) => kindCounts.has(kind)).map((kind) => (
             <FilterChip
-              key={kind}
-              active={kindFilter === kind}
-              onClick={() => setKindFilter(kindFilter === kind ? null : kind)}
-              label={KINDS[kind].label}
-              count={kindCounts.get(kind) ?? 0}
+              active={!kindFilter}
+              onClick={() => setKindFilter(null)}
+              label={t("Tất cả")}
+              count={total}
             />
-          ))}
-        </div>
-      )}
+            {KIND_ORDER.filter((kind) => kindCounts.has(kind)).map((kind) => (
+              <FilterChip
+                key={kind}
+                active={kindFilter === kind}
+                onClick={() => setKindFilter(kindFilter === kind ? null : kind)}
+                label={t(KINDS[kind].label)}
+                count={kindCounts.get(kind) ?? 0}
+              />
+            ))}
+          </div>
+        )}
 
-      {total === 0 ? (
-        <EmptyToday data={data} />
-      ) : visible.length === 0 ? (
-        <p className="text-muted-foreground py-10 text-center text-sm">
-          Không có việc nào khớp bộ lọc.
-        </p>
-      ) : (
-        <div className="divide-y">
-          {tiers.map((tier) => {
-            const meta = TIERS[tier];
-            const rows = visible.filter((item) => item.tier === tier);
-            const open = expanded.has(tier) || !!tierFilter || !!kindFilter;
-            const shown = open ? rows : rows.slice(0, VISIBLE_PER_TIER);
-            const Icon = meta.icon;
-            const hiddenByLimit = data.tiers[tier] - rows.length;
-            return (
-              <section key={tier} aria-label={meta.label}>
-                <h3 className="bg-muted/40 flex items-center gap-2 px-4 py-2 text-xs font-semibold">
-                  <Icon
-                    className="size-3.5"
-                    style={{ color: meta.text }}
-                    aria-hidden
-                  />
-                  {meta.label}
-                  <span className="text-muted-foreground font-normal tabular-nums">
-                    {filtering ? rows.length : data.tiers[tier]}
-                  </span>
-                </h3>
-                <ul className="divide-y">
-                  {shown.map((item) => (
-                    <QueueRow
-                      key={item.key}
-                      item={item}
-                      canEdit={canEdit}
-                      meId={data.user.id}
-                      onEdit={setEditing}
+        {total === 0 ? (
+          <EmptyToday data={data} />
+        ) : visible.length === 0 ? (
+          <p className="text-muted-foreground py-10 text-center text-sm">
+            {t("Không có việc nào khớp bộ lọc.")}
+          </p>
+        ) : (
+          <div className="divide-y">
+            {tiers.map((tier) => {
+              const meta = TIERS[tier];
+              const rows = visible.filter((item) => item.tier === tier);
+              const open = expanded.has(tier) || !!tierFilter || !!kindFilter;
+              const shown = open ? rows : rows.slice(0, VISIBLE_PER_TIER);
+              const Icon = meta.icon;
+              const hiddenByLimit = data.tiers[tier] - rows.length;
+              return (
+                <section key={tier} aria-label={t(meta.label)}>
+                  <h3 className="bg-muted/40 flex items-center gap-2 px-4 py-2 text-xs font-semibold">
+                    <Icon
+                      className="size-3.5 shrink-0"
+                      style={{ color: meta.text }}
+                      aria-hidden
                     />
-                  ))}
-                </ul>
-                {(rows.length > shown.length ||
-                  (hiddenByLimit > 0 && !filtering)) && (
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs">
-                    {rows.length > shown.length && (
-                      <button
-                        type="button"
-                        className="text-primary font-medium hover:underline"
-                        onClick={() =>
-                          setExpanded((current) => new Set(current).add(tier))
-                        }
-                      >
-                        Hiện thêm {rows.length - shown.length} việc
-                      </button>
-                    )}
-                    {hiddenByLimit > 0 && !filtering && (
-                      <span>
-                        Đang hiện {rows.length} việc gấp nhất trong{" "}
-                        {data.tiers[tier]}.
-                      </span>
-                    )}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      )}
+                    <span className="min-w-0 break-words">{t(meta.label)}</span>
+                    <span className="text-muted-foreground font-normal tabular-nums">
+                      {filtering ? rows.length : data.tiers[tier]}
+                    </span>
+                  </h3>
+                  <ul className="divide-y">
+                    {shown.map((item) => (
+                      <QueueRow
+                        key={item.key}
+                        item={item}
+                        canEdit={canEdit}
+                        meId={data.user.id}
+                        onEdit={setEditing}
+                      />
+                    ))}
+                  </ul>
+                  {(rows.length > shown.length ||
+                    (hiddenByLimit > 0 && !filtering)) && (
+                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs">
+                      {rows.length > shown.length && (
+                        <button
+                          type="button"
+                          className="text-primary font-medium hover:underline"
+                          onClick={() =>
+                            setExpanded((current) => new Set(current).add(tier))
+                          }
+                        >
+                          {t("Hiện thêm {n} việc", {
+                            n: String(rows.length - shown.length),
+                          })}
+                        </button>
+                      )}
+                      {hiddenByLimit > 0 && !filtering && (
+                        <span className="min-w-0 break-words">
+                          {t("Đang hiện {shown} việc gấp nhất trong {total}.", {
+                            shown: String(rows.length),
+                            total: String(data.tiers[tier]),
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
 
-      {editing?.data.task && (
-        <TaskFormDialog
-          task={editing.data.task}
-          onClose={() => setEditing(null)}
-        />
-      )}
-    </Panel>
+        {editing?.data.task && (
+          <TaskFormDialog
+            task={editing.data.task}
+            onClose={() => setEditing(null)}
+          />
+        )}
+      </Panel>
+    </ZccScope>
   );
 }
 
@@ -487,6 +517,7 @@ function FilterChip({
   label: string;
   count: number;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <button
       type="button"
@@ -499,7 +530,7 @@ function FilterChip({
           : "hover:bg-muted",
       )}
     >
-      {label}
+      {i18n(label)}
       <span
         className={cn(
           "tabular-nums",
@@ -513,6 +544,7 @@ function FilterChip({
 }
 
 function EmptyToday({ data }: { data: TodayData }) {
+  const { t } = useLocale();
   const upcoming = data.counts.tasks?.upcoming ?? 0;
   const noDue = data.counts.tasks?.no_due ?? 0;
   const tomorrow = data.week?.[1];
@@ -524,12 +556,13 @@ function EmptyToday({ data }: { data: TodayData }) {
       {nothingAvailable ? (
         <>
           <BellOff className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">
-            Tài khoản chưa được cấp quyền xem việc nào
+          <p className="text-sm font-medium text-balance">
+            {t("Tài khoản chưa được cấp quyền xem việc nào")}
           </p>
-          <p className="text-muted-foreground max-w-sm text-xs">
-            Liên hệ quản trị viên để được cấp quyền xem công việc, ticket hoặc
-            hội thoại.
+          <p className="text-muted-foreground max-w-sm text-xs text-pretty">
+            {t(
+              "Liên hệ quản trị viên để được cấp quyền xem công việc, ticket hoặc hội thoại.",
+            )}
           </p>
         </>
       ) : (
@@ -539,16 +572,19 @@ function EmptyToday({ data }: { data: TodayData }) {
             style={{ color: "var(--viz-status-good)" }}
             aria-hidden
           />
-          <p className="text-sm font-medium">
-            Không còn việc nào cần xử lý lúc này
+          <p className="text-sm font-medium text-balance">
+            {t("Không còn việc nào cần xử lý lúc này")}
           </p>
-          <p className="text-muted-foreground max-w-sm text-xs">
+          <p className="text-muted-foreground max-w-sm text-xs text-pretty">
             {tomorrow && tomorrow.tasks + tomorrow.tickets > 0
-              ? `Ngày mai có ${tomorrow.tasks + tomorrow.tickets} việc đến hạn.`
+              ? t("Ngày mai có {n} việc đến hạn.", {
+                  n: String(tomorrow.tasks + tomorrow.tickets),
+                })
               : upcoming > 0
-                ? `${upcoming} việc đến hạn trong 7 ngày tới.`
-                : "Khi có khách chờ, việc đến hạn hay lead mới, chúng sẽ hiện ở đây."}
-            {noDue > 0 && ` ${noDue} việc đang mở chưa đặt hạn.`}
+                ? t("{n} việc đến hạn trong 7 ngày tới.", { n: String(upcoming) })
+                : t("Khi có khách chờ, việc đến hạn hay lead mới, chúng sẽ hiện ở đây.")}
+            {noDue > 0 &&
+              ` ${t("{n} việc đang mở chưa đặt hạn.", { n: String(noDue) })}`}
           </p>
         </>
       )}

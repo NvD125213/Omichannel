@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -29,6 +31,7 @@ export function TicketCreateSheet({
   open: controlledOpen,
   onOpenChange,
 }: TicketCreateSheetProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const [showExtended, setShowExtended] = useState(true);
   const [selectedFlowId, setSelectedFlowId] = useState<string>("");
@@ -70,7 +73,7 @@ export function TicketCreateSheet({
           <Button size="sm" className="h-8 gap-1">
             <PlusCircle className="size-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Thêm mới
+              {i18n("Thêm mới")}
             </span>
           </Button>
         </SheetTrigger>
@@ -87,12 +90,12 @@ export function TicketCreateSheet({
               <div className="p-1.5 rounded-md bg-primary/10">
                 <IconCreditCard className="size-5 text-primary" />
               </div>
-              {isEditMode ? "Chỉnh sửa Ticket" : "Tạo Ticket Mới"}
+              {isEditMode ? i18n("Chỉnh sửa Ticket") : i18n("Tạo Ticket Mới")}
             </SheetTitle>
             <SheetDescription>
               {isEditMode
-                ? "Cập nhật thông tin ticket. Nhấn lưu khi hoàn tất."
-                : "Tạo ticket mới. Nhấn lưu khi hoàn tất."}
+                ? i18n("Cập nhật thông tin ticket. Nhấn lưu khi hoàn tất.")
+                : i18n("Tạo ticket mới. Nhấn lưu khi hoàn tất.")}
             </SheetDescription>
           </SheetHeader>
 

@@ -22,9 +22,9 @@ export function Panel({
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4">
           <div className="min-w-[8rem] flex-1">
-            {title && <h3 className="text-sm font-semibold">{title}</h3>}
+            {title && <h3 className="text-sm font-semibold text-balance break-words">{title}</h3>}
             {description && (
-              <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+              <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed text-pretty">
                 {description}
               </p>
             )}
@@ -52,9 +52,9 @@ export function Section({
   return (
     <section className={cn("space-y-3", className)}>
       <div>
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-base font-semibold tracking-tight text-balance break-words">{title}</h2>
         {description && (
-          <p className="text-muted-foreground text-sm">{description}</p>
+          <p className="text-muted-foreground text-sm text-pretty">{description}</p>
         )}
       </div>
       {children}

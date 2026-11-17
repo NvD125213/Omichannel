@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { IconReportMoney } from "@tabler/icons-react";
 import { Home } from "lucide-react";
 import { AppBreadcrumb } from "@/components/breadcrumb";
@@ -8,6 +10,7 @@ import { PERMISSIONS } from "@/constants/permission";
 import { SlaList } from "@/features/tickets/ticket-sla/components/sla-list";
 
 export default function TicketSlasPage() {
+  const { tx: i18n } = useLocale();
   return (
     <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_TICKETS]}>
       <div className="space-y-4 px-4 py-4 lg:px-6">
@@ -23,10 +26,9 @@ export default function TicketSlasPage() {
           ]}
         />
         <div>
-          <h1 className="text-lg font-semibold">Quản lý SLA</h1>
+          <h1 className="text-lg font-semibold">{i18n("Quản lý SLA")}</h1>
           <p className="text-muted-foreground text-sm">
-            Thời gian phản hồi và xử lý theo mức ưu tiên. Mỗi mức nên có một SLA
-            đang áp dụng; nếu có nhiều, ticket dùng SLA tạo sớm nhất.
+            {i18n("Thời gian phản hồi và xử lý theo mức ưu tiên. Mỗi mức nên có một SLA đang áp dụng; nếu có nhiều, ticket dùng SLA tạo sớm nhất.")}
           </p>
         </div>
         <SlaList />

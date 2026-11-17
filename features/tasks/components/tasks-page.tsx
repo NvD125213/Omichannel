@@ -1,10 +1,15 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Bell,
   CalendarDays,
   Check,
   Circle,
+  CalendarHeart,
   EllipsisVertical,
   HeartHandshake,
   MessageSquare,
@@ -65,6 +70,7 @@ import type {
 import { IconChecklist } from "@tabler/icons-react";
 import { TaskCalendar } from "./task-calendar";
 import { TaskFormDialog, remindLabel } from "./task-form-dialog";
+import { ZccCallButton, ZccScope } from "@/features/zalo-zbs/components/zcc-call-button";
 
 type View = "mine" | "group" | "unassigned" | "overdue" | "open" | "done";
 
@@ -118,12 +124,13 @@ function relative(iso: string) {
       : minutes < 60 * 24
         ? `${Math.round(minutes / 60)} giờ`
         : `${Math.round(minutes / (60 * 24))} ngày`;
-  return diff >= 0 ? `còn ${text}` : `quá ${text}`;
+  return diff >= 0 ? tr("còn {text}", { text: asText(text) }) : tr("quá {text}", { text: asText(text) });
 }
 
 function DueCell({ task }: { task: WorkTask }) {
+  const { tx: i18n } = useLocale();
   if (!task.due_at)
-    return <span className="text-muted-foreground text-xs">Không đặt hạn</span>;
+    return <span className="text-muted-foreground text-xs">{i18n("Không đặt hạn")}</span>;
   const open = task.status === "open";
   return (
     <div className="text-sm leading-tight">
@@ -149,10 +156,10 @@ function DueCell({ task }: { task: WorkTask }) {
       {open && !task.overdue && task.remind_before_minutes > 0 && (
         <div
           className="text-muted-foreground mt-0.5 flex items-center gap-1 text-[11px]"
-          title={`Thông báo nhắc trước hạn ${remindLabel(task.remind_before_minutes)}`}
+          title={i18n("Thông báo nhắc trước hạn {v0}", { v0: asText(remindLabel(task.remind_before_minutes)) })}
         >
           <Bell className="size-3" aria-hidden />
-          Nhắc trước {remindLabel(task.remind_before_minutes)}
+          {i18n("Nhắc trước")} {remindLabel(task.remind_before_minutes)}
         </div>
       )}
     </div>
@@ -160,12 +167,13 @@ function DueCell({ task }: { task: WorkTask }) {
 }
 
 function ContactCell({ task }: { task: WorkTask }) {
+  const { tx: i18n } = useLocale();
   const name = task.lead?.name || task.customer?.name;
   const phone = task.lead?.phone || task.customer?.phone;
   const channel = task.lead?.channel ?? task.source_detail?.channel;
   return (
     <div className="min-w-0 space-y-0.5 text-sm">
-      <div className="truncate font-medium">{name || "Chưa có tên"}</div>
+      <div className="truncate font-medium">{name || i18n("Chưa có tên")}</div>
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
         {phone && (
           <a
@@ -175,6 +183,15 @@ function ContactCell({ task }: { task: WorkTask }) {
             <Phone className="size-3" aria-hidden />
             {phone}
           </a>
+        )}
+        {phone && (
+          <ZccCallButton
+            phone={phone}
+            customerId={task.customer?.id ?? null}
+            displayName={name}
+            size="icon"
+            className="size-6 [&_svg]:size-3"
+          />
         )}
         {channel && <span>{labelOf(LEAD_CHANNELS, channel)}</span>}
         {task.conversation_id && (
@@ -202,6 +219,7 @@ function TaskRow({
   meId: string | undefined;
   onEdit: (task: WorkTask) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const update = useUpdateWorkTask();
   const claim = useClaimWorkTask();
   const setStatus = (status: WorkTask["status"]) =>
@@ -210,9 +228,9 @@ function TaskRow({
       {
         onSuccess: () => {
           if (status === "done") {
-            toast.success("Đã xong việc", {
+            toast.success(i18n("Đã xong việc"), {
               action: {
-                label: "Hoàn tác",
+                label: i18n("Hoàn tác"),
                 onClick: () =>
                   update.mutate({ id: task.id, payload: { status: "open" } }),
               },
@@ -232,8 +250,8 @@ function TaskRow({
         className="mt-0.5 size-7 shrink-0 rounded-full"
         disabled={!canEdit || task.status === "cancelled" || update.isPending}
         onClick={() => setStatus(done ? "open" : "done")}
-        aria-label={done ? "Mở lại việc" : "Đánh dấu đã xong"}
-        title={done ? "Mở lại" : "Đánh dấu đã xong"}
+        aria-label={done ? i18n("Mở lại việc") : i18n("Đánh dấu đã xong")}
+        title={done ? i18n("Mở lại") : i18n("Đánh dấu đã xong")}
       >
         {done ? (
           <Check className="size-4 text-emerald-600" />
@@ -260,28 +278,32 @@ function TaskRow({
             </Badge>
             {task.priority === "high" && (
               <Badge variant="destructive" className="text-[11px]">
-                Gấp
+                {i18n("Gấp")}
               </Badge>
             )}
             {task.source === "ai_agent" && (
               <Badge variant="outline" className="gap-1 text-[11px]">
-                <Sparkles className="size-3" aria-hidden /> AI tạo
+                <Sparkles className="size-3" aria-hidden /> {i18n("AI tạo")}
               </Badge>
             )}
             {task.source === "care_rule" && (
               <Badge variant="outline" className="gap-1 text-[11px]">
-                <HeartHandshake className="size-3" aria-hidden /> Chăm sóc
-                định kỳ
+                <HeartHandshake className="size-3" aria-hidden /> {i18n("Chăm sóc định kỳ")}
+              </Badge>
+            )}
+            {task.source === "care_occasion" && (
+              <Badge variant="outline" className="gap-1 text-[11px]">
+                <CalendarHeart className="size-3" aria-hidden /> {i18n("Dịp chăm sóc")}
               </Badge>
             )}
             {task.source === "csat_low" && (
               <Badge variant="outline" className="gap-1 text-[11px]">
-                <ThumbsDown className="size-3" aria-hidden /> Đánh giá thấp
+                <ThumbsDown className="size-3" aria-hidden /> {i18n("Đánh giá thấp")}
               </Badge>
             )}
             {task.status === "cancelled" && (
               <Badge variant="outline" className="text-[11px]">
-                Đã hủy
+                {i18n("Đã hủy")}
               </Badge>
             )}
           </div>
@@ -296,7 +318,7 @@ function TaskRow({
         <div className="text-sm">
           {task.assignee ? (
             <span className="text-sm">
-              {task.assignee.id === meId ? "Tôi" : task.assignee.name}
+              {task.assignee.id === meId ? i18n("Tôi") : task.assignee.name}
             </span>
           ) : canEdit && meId && task.status === "open" ? (
             <Button
@@ -307,15 +329,15 @@ function TaskRow({
               disabled={claim.isPending}
               onClick={() => claim.mutate(task.id)}
             >
-              Nhận việc
+              {i18n("Nhận việc")}
             </Button>
           ) : (
-            <span className="text-muted-foreground text-xs">Chưa giao</span>
+            <span className="text-muted-foreground text-xs">{i18n("Chưa giao")}</span>
           )}
           {task.group && (
             <div
               className="text-muted-foreground mt-1 flex items-center gap-1 text-[11px]"
-              title="Việc thuộc hàng chờ của nhóm này"
+              title={i18n("Việc thuộc hàng chờ của nhóm này")}
             >
               <UsersRound className="size-3 shrink-0" aria-hidden />
               <span className="truncate">{task.group.name}</span>
@@ -332,22 +354,22 @@ function TaskRow({
               variant="ghost"
               size="icon"
               className="size-7 shrink-0"
-              aria-label="Thao tác"
+              aria-label={i18n("Thao tác")}
             >
               <EllipsisVertical className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onEdit(task)}>
-              <Pencil className="size-4" /> Sửa
+              <Pencil className="size-4" /> {i18n("Sửa")}
             </DropdownMenuItem>
             {task.status === "open" ? (
               <DropdownMenuItem onClick={() => setStatus("cancelled")}>
-                <X className="size-4" /> Hủy việc
+                <X className="size-4" /> {i18n("Hủy việc")}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onClick={() => setStatus("open")}>
-                <RotateCcw className="size-4" /> Mở lại
+                <RotateCcw className="size-4" /> {i18n("Mở lại")}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -358,8 +380,9 @@ function TaskRow({
 }
 
 export function TasksPage() {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_CUSTOMER);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_TASKS);
   const { data: me } = useMe();
   const [query, setQuery] = useQueryParams({
     view: withDefault(StringParam, "mine"),
@@ -403,10 +426,9 @@ export function TasksPage() {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Công việc</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{i18n("Công việc")}</h1>
           <p className="text-muted-foreground text-sm">
-            Việc cần làm với khách: gọi lại, gửi báo giá, hẹn lịch. AI agent tự
-            tạo việc khi khách yêu cầu trong chat.
+            {i18n("Việc cần làm với khách: gọi lại, gửi báo giá, hẹn lịch. AI agent tự tạo việc khi khách yêu cầu trong chat.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -420,18 +442,18 @@ export function TasksPage() {
                 layout: value === "calendar" ? "calendar" : undefined,
               })
             }
-            aria-label="Cách hiển thị công việc"
+            aria-label={i18n("Cách hiển thị công việc")}
           >
             <ToggleGroupItem value="list" className="gap-1.5 px-3">
-              <List className="size-4" aria-hidden /> Danh sách
+              <List className="size-4" aria-hidden /> {i18n("Danh sách")}
             </ToggleGroupItem>
             <ToggleGroupItem value="calendar" className="gap-1.5 px-3">
-              <CalendarDays className="size-4" aria-hidden /> Lịch
+              <CalendarDays className="size-4" aria-hidden /> {i18n("Lịch")}
             </ToggleGroupItem>
           </ToggleGroup>
           {canEdit && (
             <Button type="button" onClick={() => setCreating(true)}>
-              <Plus className="size-4" /> Tạo công việc
+              <Plus className="size-4" /> {i18n("Tạo công việc")}
             </Button>
           )}
         </div>
@@ -458,7 +480,7 @@ export function TasksPage() {
                     value={item.key}
                     className="gap-1.5"
                   >
-                    {item.label}
+                    {i18n(item.label)}
                     {item.count && counts && counts[item.count] > 0 && (
                       <span
                         className={cn(
@@ -491,7 +513,7 @@ export function TasksPage() {
                 onBlur={() =>
                   setQuery({ search: searchText.trim() || undefined, page: 1 })
                 }
-                placeholder="Tìm theo việc, tên hoặc SĐT khách"
+                placeholder={i18n("Tìm theo việc, tên hoặc SĐT khách")}
               />
             </form>
             <Select
@@ -504,10 +526,10 @@ export function TasksPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>Mọi loại việc</SelectItem>
+                <SelectItem value={ALL}>{i18n("Mọi loại việc")}</SelectItem>
                 {Object.entries(TASK_TYPES).map(([key, label]) => (
                   <SelectItem key={key} value={key}>
-                    {label}
+                    {i18n(label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -522,21 +544,22 @@ export function TasksPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>Mọi nguồn</SelectItem>
-                <SelectItem value="ai_agent">AI tạo</SelectItem>
-                <SelectItem value="staff">Nhân viên tạo</SelectItem>
-                <SelectItem value="care_rule">Chăm sóc định kỳ</SelectItem>
-                <SelectItem value="csat_low">Đánh giá thấp</SelectItem>
+                <SelectItem value={ALL}>{i18n("Mọi nguồn")}</SelectItem>
+                <SelectItem value="ai_agent">{i18n("AI tạo")}</SelectItem>
+                <SelectItem value="staff">{i18n("Nhân viên tạo")}</SelectItem>
+                <SelectItem value="care_rule">{i18n("Chăm sóc định kỳ")}</SelectItem>
+                <SelectItem value="care_occasion">{i18n("Dịp chăm sóc")}</SelectItem>
+                <SelectItem value="csat_low">{i18n("Đánh giá thấp")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="bg-card overflow-hidden rounded-xl border">
             <div className="text-muted-foreground hidden gap-3 border-b px-4 py-2 pl-14 pr-14 text-xs font-medium md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_8rem_9rem]">
-              <span>Việc</span>
-              <span>Khách</span>
-              <span>Hạn</span>
-              <span>Người phụ trách</span>
+              <span>{i18n("Việc")}</span>
+              <span>{i18n("Khách")}</span>
+              <span>{i18n("Hạn")}</span>
+              <span>{i18n("Người phụ trách")}</span>
             </div>
             {isLoading ? (
               <div className="space-y-3 p-4">
@@ -546,7 +569,7 @@ export function TasksPage() {
               </div>
             ) : isError ? (
               <p className="text-muted-foreground py-12 text-center text-sm">
-                Chưa tải được danh sách công việc.
+                {i18n("Chưa tải được danh sách công việc.")}
               </p>
             ) : tasks.length === 0 ? (
               <div className="py-10">
@@ -554,17 +577,17 @@ export function TasksPage() {
                   icon={IconChecklist}
                   title={
                     view === "mine"
-                      ? "Bạn chưa có việc nào cần làm"
+                      ? i18n("Bạn chưa có việc nào cần làm")
                       : view === "group"
-                        ? "Nhóm bạn không có việc nào đang chờ nhận"
-                        : "Không có công việc nào"
+                        ? i18n("Nhóm bạn không có việc nào đang chờ nhận")
+                        : i18n("Không có công việc nào")
                   }
                   description={
                     view === "mine"
-                      ? "Xem tab Chờ nhóm nhận hoặc Chưa giao để nhận việc mới."
+                      ? i18n("Xem tab Chờ nhóm nhận hoặc Chưa giao để nhận việc mới.")
                       : view === "group"
-                        ? "Khách của nhóm đến hạn chăm sóc sẽ hiện ở đây."
-                        : "Thử đổi bộ lọc hoặc tạo công việc mới."
+                        ? i18n("Khách của nhóm đến hạn chăm sóc sẽ hiện ở đây.")
+                        : i18n("Thử đổi bộ lọc hoặc tạo công việc mới.")
                   }
                   showButton={false}
                   buttonText=""
@@ -572,6 +595,7 @@ export function TasksPage() {
                 />
               </div>
             ) : (
+              <ZccScope phones={tasks.map((task) => task.lead?.phone || task.customer?.phone)}>
               <ul className="divide-y">
                 {tasks.map((task) => (
                   <TaskRow
@@ -583,6 +607,7 @@ export function TasksPage() {
                   />
                 ))}
               </ul>
+              </ZccScope>
             )}
           </div>
 
@@ -598,7 +623,7 @@ export function TasksPage() {
                 disabled={query.page <= 1}
                 onClick={() => setQuery({ page: query.page - 1 })}
               >
-                Trước
+                {i18n("Trước")}
               </Button>
               <Button
                 type="button"

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -57,6 +59,7 @@ export function TenantFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: TenantFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -143,19 +146,19 @@ export function TenantFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm doanh nghiệp
+            {i18n("Thêm doanh nghiệp")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? "Sửa doanh nghiệp" : "Thêm doanh nghiệp"}
+            {isEditMode ? i18n("Sửa doanh nghiệp") : i18n("Thêm doanh nghiệp")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin doanh nghiệp. Nhấn lưu khi hoàn tất."
-              : "Tạo doanh nghiệp mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin doanh nghiệp. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo doanh nghiệp mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -166,9 +169,9 @@ export function TenantFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên doanh nghiệp</FormLabel>
+                    <FormLabel>{i18n("Tên doanh nghiệp")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên doanh nghiệp" {...field} />
+                      <Input placeholder={i18n("Nhập tên doanh nghiệp")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -179,9 +182,9 @@ export function TenantFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mô tả</FormLabel>
+                    <FormLabel>{i18n("Mô tả")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập mô tả" {...field} />
+                      <Input placeholder={i18n("Nhập mô tả")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -192,14 +195,14 @@ export function TenantFormDialog({
                 name="default_responder"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Người phản hồi mặc định</FormLabel>
+                    <FormLabel>{i18n("Người phản hồi mặc định")}</FormLabel>
                     <Select
                       value={field.value}
                       onValueChange={field.onChange}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full cursor-pointer">
-                          <SelectValue placeholder="Chọn người phản hồi" />
+                          <SelectValue placeholder={i18n("Chọn người phản hồi")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -232,7 +235,7 @@ export function TenantFormDialog({
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <FormLabel className="text-sm font-semibold leading-none">
-                          Kích hoạt chatbot
+                          {i18n("Kích hoạt chatbot")}
                         </FormLabel>
                         <Badge
                           variant="outline"
@@ -243,11 +246,11 @@ export function TenantFormDialog({
                               : "border-border bg-background text-muted-foreground",
                           )}
                         >
-                          {field.value ? "Đang bật" : "Đã tắt"}
+                          {field.value ? i18n("Đang bật") : i18n("Đã tắt")}
                         </Badge>
                       </div>
                       <FormDescription className="text-xs leading-relaxed">
-                        Bật hoặc tắt chatbot cho doanh nghiệp này.
+                        {i18n("Bật hoặc tắt chatbot cho doanh nghiệp này.")}
                       </FormDescription>
                     </div>
                   </div>
@@ -271,12 +274,10 @@ export function TenantFormDialog({
                     <FormItem className="flex items-start justify-between gap-4">
                       <div className="min-w-0 space-y-1.5">
                         <FormLabel className="text-sm font-semibold leading-none">
-                          Tạo luôn tài khoản quản trị đầu tiên
+                          {i18n("Tạo luôn tài khoản quản trị đầu tiên")}
                         </FormLabel>
                         <FormDescription className="text-xs leading-relaxed">
-                          Vai trò admin-partner của doanh nghiệp. Tắt thì thêm
-                          sau ở trang Người dùng. Lỗi tạo tài khoản không làm
-                          mất doanh nghiệp vừa tạo.
+                          {i18n("Vai trò admin-partner của doanh nghiệp. Tắt thì thêm sau ở trang Người dùng. Lỗi tạo tài khoản không làm mất doanh nghiệp vừa tạo.")}
                         </FormDescription>
                       </div>
                       <FormControl>
@@ -296,7 +297,7 @@ export function TenantFormDialog({
                       name="admin_username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Tên đăng nhập</FormLabel>
+                          <FormLabel>{i18n("Tên đăng nhập")}</FormLabel>
                           <FormControl>
                             <Input
                               autoComplete="off"
@@ -313,9 +314,9 @@ export function TenantFormDialog({
                       name="admin_fullname"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Họ tên</FormLabel>
+                          <FormLabel>{i18n("Họ tên")}</FormLabel>
                           <FormControl>
-                            <Input placeholder="Nhập họ tên" {...field} />
+                            <Input placeholder={i18n("Nhập họ tên")} {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -344,12 +345,12 @@ export function TenantFormDialog({
                       name="admin_password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Mật khẩu</FormLabel>
+                          <FormLabel>{i18n("Mật khẩu")}</FormLabel>
                           <FormControl>
                             <Input
                               type="password"
                               autoComplete="new-password"
-                              placeholder="Tối thiểu 6 ký tự"
+                              placeholder={i18n("Tối thiểu 6 ký tự")}
                               {...field}
                             />
                           </FormControl>
@@ -374,11 +375,11 @@ export function TenantFormDialog({
               >
                 {isEditMode
                   ? updateTenantMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật doanh nghiệp"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật doanh nghiệp")
                   : createTenantMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu doanh nghiệp"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu doanh nghiệp")}
               </Button>
             </DialogFooter>
           </form>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
@@ -129,6 +131,7 @@ function ChartTooltipContent({
     nameKey?: string;
     labelKey?: string;
   }) {
+  const { tx: i18n } = useLocale();
   const { config } = useChart();
 
   const tooltipLabel = React.useMemo(() => {
@@ -234,7 +237,7 @@ function ChartTooltipContent({
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
                         <span className="text-muted-foreground">
-                          {itemConfig?.label || item.name}
+                          {i18n(itemConfig?.label) || item.name}
                         </span>
                       </div>
                       {item.value && (
@@ -266,6 +269,7 @@ function ChartLegendContent({
     hideIcon?: boolean;
     nameKey?: string;
   }) {
+  const { tx: i18n } = useLocale();
   const { config } = useChart();
 
   if (!payload?.length) {
@@ -303,7 +307,7 @@ function ChartLegendContent({
                   }}
                 />
               )}
-              {itemConfig?.label}
+              {i18n(itemConfig?.label)}
             </div>
           );
         })}

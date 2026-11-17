@@ -1,3 +1,8 @@
+"use client";
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { DeltaInfo } from "@/features/analytics/lib/format";
@@ -54,6 +59,7 @@ export function StatTile({
   attention,
   className,
 }: StatTileProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div
       className={cn(
@@ -63,12 +69,12 @@ export function StatTile({
       )}
     >
       <div className="text-muted-foreground flex items-start gap-1 text-sm leading-snug">
-        <span className="line-clamp-2 min-w-0" title={label}>
-          {label}
+        <span className="line-clamp-2 min-w-0" title={i18n(label)}>
+          {i18n(label)}
         </span>
-        {hint && (
-          <InfoHint label={`Cách tính: ${label}`} className="mt-0.5">
-            {hint}
+        {i18n(hint) && (
+          <InfoHint label={i18n("Cách tính: {label}", { label: asText(label) })} className="mt-0.5">
+            {i18n(hint)}
           </InfoHint>
         )}
       </div>
@@ -76,20 +82,24 @@ export function StatTile({
       <div className="text-foreground flex flex-wrap items-baseline gap-x-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
         <span className="min-w-0">{value}</span>
         {suffix && (
-          <span className="text-muted-foreground text-sm font-medium">{suffix}</span>
+          <span className="text-muted-foreground text-sm font-medium">{i18n(suffix)}</span>
         )}
       </div>
 
       {!hideDelta && (
-        <Delta delta={delta ?? null} suffix={deltaLabel ?? undefined} />
+        <Delta delta={delta ?? null} suffix={deltaLabel ? i18n(deltaLabel) : undefined} />
       )}
       {(status || target) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {status && <StatusChip status={status} labels={statusLabels} />}
-          {target && <p className="text-muted-foreground text-xs">{target}</p>}
+          {target && <p className="text-muted-foreground text-xs">{i18n(target)}</p>}
         </div>
       )}
-      {footnote && <div className="text-muted-foreground text-xs">{footnote}</div>}
+      {footnote && (
+        <div className="text-muted-foreground text-xs">
+          {typeof footnote === "string" ? i18n(footnote) : footnote}
+        </div>
+      )}
 
       {spark && spark.length > 1 && (
         <div className="mt-auto pt-1">
@@ -97,7 +107,7 @@ export function StatTile({
             values={spark}
             color={sparkColor}
             reduce={sparkReduce}
-            label={`Xu hướng ${label}`}
+            label={i18n("Xu hướng {label}", { label: asText(label) })}
           />
         </div>
       )}

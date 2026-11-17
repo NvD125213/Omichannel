@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Mail, Phone, UserRoundPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -33,6 +35,7 @@ import {
   useTicketCustomer,
 } from "@/hooks/ticket/ticket-list/use-ticket-workflow";
 import { useMe } from "@/hooks/user/use-me";
+import { ZccCallButton } from "@/features/zalo-zbs/components/zcc-call-button";
 
 function CustomerPicker({
   ticketId,
@@ -41,6 +44,7 @@ function CustomerPicker({
   ticketId: string;
   label: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const setCustomer = useSetTicketCustomer(ticketId);
@@ -55,13 +59,13 @@ function CustomerPicker({
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" size="sm">
           <UserRoundPlus className="size-4" />
-          {label}
+          {i18n(label)}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-2 p-2">
         <Input
           value={search}
-          placeholder="Tìm khách hàng"
+          placeholder={i18n("Tìm khách hàng")}
           onChange={(event) => setSearch(event.target.value)}
         />
         <div className="max-h-56 overflow-y-auto">
@@ -84,7 +88,7 @@ function CustomerPicker({
           ))}
           {customers.length === 0 && (
             <p className="text-muted-foreground py-3 text-center text-sm">
-              Không tìm thấy khách hàng
+              {i18n("Không tìm thấy khách hàng")}
             </p>
           )}
         </div>
@@ -100,6 +104,7 @@ function TicketContactFallback({
   ticketId: string;
   canEdit: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const { data: links } = useTicketConversationLinks(
     ticketId,
@@ -116,8 +121,7 @@ function TicketContactFallback({
   if (!meta?.contact_name && !meta?.contact_phone && !meta?.contact_email) {
     return (
       <p className="text-muted-foreground text-sm">
-        Chưa có khách hàng. Hệ thống tự gắn khi ticket có hội thoại kèm số điện
-        thoại hoặc email.
+        {i18n("Chưa có khách hàng. Hệ thống tự gắn khi ticket có hội thoại kèm số điện thoại hoặc email.")}
       </p>
     );
   }
@@ -135,7 +139,7 @@ function TicketContactFallback({
 
   return (
     <div className="space-y-2 text-sm">
-      <p className="text-muted-foreground text-xs">Thông tin từ hội thoại</p>
+      <p className="text-muted-foreground text-xs">{i18n("Thông tin từ hội thoại")}</p>
       {meta.contact_name && <p className="font-medium">{meta.contact_name}</p>}
       {meta.contact_phone && (
         <p className="text-muted-foreground flex items-center gap-2">
@@ -158,7 +162,7 @@ function TicketContactFallback({
           onClick={createAndLink}
         >
           <UserRoundPlus className="size-4" />
-          Tạo khách hàng
+          {i18n("Tạo khách hàng")}
         </Button>
       )}
     </div>
@@ -172,6 +176,7 @@ export function TicketCustomerCard({
   ticketId: string;
   tenantId: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const canView = hasPermission(PERMISSIONS.VIEW_CUSTOMERS);
   const canEdit = hasPermission(PERMISSIONS.EDIT_TICKET);
@@ -190,11 +195,11 @@ export function TicketCustomerCard({
   return (
     <section className="space-y-4 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Khách hàng</h3>
+        <h3 className="text-sm font-semibold">{i18n("Khách hàng")}</h3>
         {canEdit && (
           <CustomerPicker
             ticketId={ticketId}
-            label={customer ? "Đổi" : "Chọn"}
+            label={customer ? i18n("Đổi") : i18n("Chọn")}
           />
         )}
       </div>
@@ -212,7 +217,7 @@ export function TicketCustomerCard({
                 <Link
                   href={`/customers/${customer.id}`}
                   className="truncate text-sm font-semibold hover:underline"
-                  title="Mở hồ sơ khách hàng"
+                  title={i18n("Mở hồ sơ khách hàng")}
                 >
                   {customer.name}
                 </Link>
@@ -222,7 +227,7 @@ export function TicketCustomerCard({
                     variant="ghost"
                     size="icon"
                     className="-mt-1 -mr-1 size-7 shrink-0"
-                    aria-label="Gỡ khách hàng"
+                    aria-label={i18n("Gỡ khách hàng")}
                     onClick={() => setCustomer.mutate(null)}
                   >
                     <X className="size-3.5" />
@@ -238,7 +243,7 @@ export function TicketCustomerCard({
               <div className="flex items-center justify-between gap-2">
                 <CopyValue
                   value={customer.phone}
-                  label="số điện thoại"
+                  label={i18n("số điện thoại")}
                   className="text-muted-foreground"
                   icon={<Phone className="size-3.5 shrink-0" />}
                 />
@@ -248,7 +253,7 @@ export function TicketCustomerCard({
                   size="sm"
                   className="h-7"
                   disabled={!ready}
-                  title={ready ? "Gọi khách hàng" : "Web call chưa sẵn sàng"}
+                  title={ready ? i18n("Gọi khách hàng") : i18n("Web call chưa sẵn sàng")}
                   onClick={() =>
                     makeCall(customer.phone ?? "", {
                       customer_id: customer.id,
@@ -259,8 +264,15 @@ export function TicketCustomerCard({
                     })
                   }
                 >
-                  Gọi
+                  {i18n("Gọi")}
                 </Button>
+                <ZccCallButton
+                  phone={customer.phone}
+                  customerId={customer.id}
+                  ticketId={ticketId}
+                  displayName={customer.name}
+                  className="h-7"
+                />
               </div>
             )}
             {customer.email && (
@@ -281,19 +293,19 @@ export function TicketCustomerCard({
                   {summary.tickets ?? "—"}
                   {(summary.open_tickets ?? 0) > 0 && (
                     <span className="ml-1 text-[11px] font-normal text-amber-600 dark:text-amber-400">
-                      ({summary.open_tickets} mở)
+                      ({summary.open_tickets} {i18n("mở)")}
                     </span>
                   )}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-[11px]">Cuộc gọi</dt>
+                <dt className="text-muted-foreground text-[11px]">{i18n("Cuộc gọi")}</dt>
                 <dd className="text-sm font-semibold tabular-nums">
                   {summary.calls ?? "—"}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground text-[11px]">Liên hệ cuối</dt>
+                <dt className="text-muted-foreground text-[11px]">{i18n("Liên hệ cuối")}</dt>
                 <dd className="text-sm font-semibold">
                   {summary.last_interaction_at
                     ? timeAgo(summary.last_interaction_at).replace(" trước", "")
@@ -307,7 +319,7 @@ export function TicketCustomerCard({
             <dl className="space-y-1.5 border-t pt-3">
               {snapshot?.highlights.map(({ field, value }) => (
                 <div key={field.key} className="text-sm">
-                  <dt className="text-muted-foreground text-xs">{field.label}</dt>
+                  <dt className="text-muted-foreground text-xs">{i18n(field.label)}</dt>
                   <dd className="break-words">
                     {formatObjectFieldValue(field, value)}
                   </dd>
@@ -319,12 +331,12 @@ export function TicketCustomerCard({
           {(canNote || notes.length > 0) && (
             <div className="space-y-2 border-t pt-3">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-semibold">Ghi chú về khách</h4>
+                <h4 className="text-xs font-semibold">{i18n("Ghi chú về khách")}</h4>
                 <Link
                   href={`/customers/${customer.id}?tab=notes`}
                   className="text-muted-foreground hover:text-foreground text-xs hover:underline"
                 >
-                  Xem tất cả{summary?.notes ? ` (${summary.notes})` : ""}
+                  {i18n("Xem tất cả")}{summary?.notes ? ` (${summary.notes})` : ""}
                 </Link>
               </div>
               {canNote && (
@@ -332,7 +344,7 @@ export function TicketCustomerCard({
                   customerId={customer.id}
                   ticketId={ticketId}
                   rows={2}
-                  placeholder="Ghi chú cho khách, gắn với ticket này..."
+                  placeholder={i18n("Ghi chú cho khách, gắn với ticket này...")}
                 />
               )}
               {notes.map((note) => (

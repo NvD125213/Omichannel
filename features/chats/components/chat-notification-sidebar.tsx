@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { FocusEvent, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -381,6 +383,7 @@ function CustomFilterSidebarItem({
   onClick: () => void;
   compact?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const conditionCount = filter.query?.payload?.length ?? 0;
 
   return (
@@ -436,7 +439,7 @@ function CustomFilterSidebarItem({
                   : "text-muted-foreground group-hover:text-accent-foreground/80",
               )}
             >
-              {conditionCount} điều kiện lọc
+              {conditionCount} {i18n("điều kiện lọc")}
             </p>
           )}
         </div>
@@ -592,6 +595,7 @@ export function ChatNotificationSidebar({
   onSidebarLabelChange,
   onSidebarCustomFilterSelect,
 }: ChatNotificationSidebarProps) {
+  const { tx: i18n } = useLocale();
   const unreadByInboxId = useUnreadByInboxId();
   const { data: inboxData } = useListTenantInboxes(tenantId);
   const { data: labelData } = useListTenantLabels(tenantId);
@@ -645,7 +649,7 @@ export function ChatNotificationSidebar({
       >
         <div className="flex-1 space-y-2 overflow-x-hidden overflow-y-auto chat-sidebar-scroll p-2">
           <section className="space-y-2" aria-label="Main Chat Menu">
-            <SidebarTooltip title={menuItems[0].title}>
+            <SidebarTooltip title={i18n(menuItems[0].title)}>
               <a
                 href={menuItems[0].url}
                 className="flex h-9 items-center justify-center rounded-md bg-accent text-sm font-medium text-accent-foreground transition-colors"
@@ -655,7 +659,7 @@ export function ChatNotificationSidebar({
             </SidebarTooltip>
 
             <CollapsedSidebarHoverMenu
-              title="Cuộc trò chuyện"
+              title={i18n("Cuộc trò chuyện")}
               isActive={isConversationSelectionMode}
               icon={
                 <MessageCircle
@@ -697,7 +701,7 @@ export function ChatNotificationSidebar({
             </CollapsedSidebarHoverMenu>
 
             <CollapsedSidebarHoverMenu
-              title="Kênh"
+              title={i18n("Kênh")}
               isActive={hasInboxSelection}
               icon={
                 <FolderKanban className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -763,13 +767,13 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có kênh
+                  {i18n("Chưa có kênh")}
                 </span>
               )}
             </CollapsedSidebarHoverMenu>
 
             <CollapsedSidebarHoverMenu
-              title="Theo nhãn"
+              title={i18n("Theo nhãn")}
               isActive={hasLabelSelection}
               icon={<Tag className="h-4 w-4 shrink-0" aria-hidden="true" />}
             >
@@ -808,13 +812,13 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có nhãn
+                  {i18n("Chưa có nhãn")}
                 </span>
               )}
             </CollapsedSidebarHoverMenu>
 
             <CollapsedSidebarHoverMenu
-              title="Bộ lọc"
+              title={i18n("Bộ lọc")}
               isActive={hasCustomFilterSelection}
               icon={
                 <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -822,7 +826,7 @@ export function ChatNotificationSidebar({
             >
               {isCustomFiltersLoading ? (
                 <span className="block px-2 py-1 text-xs text-muted-foreground">
-                  Đang tải...
+                  {i18n("Đang tải...")}
                 </span>
               ) : customFilters.length > 0 ? (
                 <div className="space-y-1.5">
@@ -855,19 +859,19 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có bộ lọc
+                  {i18n("Chưa có bộ lọc")}
                 </span>
               )}
             </CollapsedSidebarHoverMenu>
 
             <CollapsedSidebarHoverMenu
-              title="Nhóm tham gia"
+              title={i18n("Nhóm tham gia")}
               isActive={hasTeamSelection}
               icon={<Users className="h-4 w-4 shrink-0" aria-hidden="true" />}
             >
               {isTeamsLoading ? (
                 <span className="block px-2 py-1 text-xs text-muted-foreground">
-                  Đang tải...
+                  {i18n("Đang tải...")}
                 </span>
               ) : teams.length > 0 ? (
                 teams.map((team) => {
@@ -905,7 +909,7 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có team
+                  {i18n("Chưa có team")}
                 </span>
               )}
             </CollapsedSidebarHoverMenu>
@@ -923,7 +927,7 @@ export function ChatNotificationSidebar({
     >
       <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto chat-sidebar-scroll p-2 border-r">
         <section className="space-y-1" aria-label="Main Chat Menu">
-          <SidebarTooltip title={menuItems[0].title}>
+          <SidebarTooltip title={i18n(menuItems[0].title)}>
             <a
               href={menuItems[0].url}
               className={cn(
@@ -932,12 +936,12 @@ export function ChatNotificationSidebar({
               )}
             >
               <Inbox className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!isCollapsed && <span className="truncate">Hộp thư</span>}
+              {!isCollapsed && <span className="truncate">{i18n("Hộp thư")}</span>}
             </a>
           </SidebarTooltip>
 
           <Collapsible defaultOpen>
-            <SidebarTooltip title="Cuộc trò chuyện">
+            <SidebarTooltip title={i18n("Cuộc trò chuyện")}>
               <CollapsibleTrigger
                 className={cn(
                   "group flex h-9 w-full items-center rounded-md text-sm text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -954,7 +958,7 @@ export function ChatNotificationSidebar({
                     className="h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
-                  {!isCollapsed && "Cuộc trò chuyện"}
+                  {!isCollapsed && i18n("Cuộc trò chuyện")}
                 </span>
                 {!isCollapsed && (
                   <ChevronDown
@@ -1023,7 +1027,7 @@ export function ChatNotificationSidebar({
           </Collapsible>
 
           <Collapsible defaultOpen>
-            <SidebarTooltip title="Bộ lọc">
+            <SidebarTooltip title={i18n("Bộ lọc")}>
               <CollapsibleTrigger
                 className={cn(
                   "group flex h-9 w-full items-center rounded-md px-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -1037,7 +1041,7 @@ export function ChatNotificationSidebar({
                   )}
                 >
                   <ListFilter className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!isCollapsed && "Bộ lọc"}
+                  {!isCollapsed && i18n("Bộ lọc")}
                 </span>
                 {!isCollapsed && (
                   <ChevronDown
@@ -1061,7 +1065,7 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Đang tải...
+                  {i18n("Đang tải...")}
                 </span>
               )}
 
@@ -1096,14 +1100,14 @@ export function ChatNotificationSidebar({
                       isSwitchingMenu && "opacity-80",
                     )}
                   >
-                    Chưa có bộ lọc
+                    {i18n("Chưa có bộ lọc")}
                   </span>
                 )}
             </CollapsibleContent>
           </Collapsible>
 
           <Collapsible defaultOpen>
-            <SidebarTooltip title="Nhóm tham gia">
+            <SidebarTooltip title={i18n("Nhóm tham gia")}>
               <CollapsibleTrigger
                 className={cn(
                   "group flex h-9 w-full items-center rounded-md px-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -1117,7 +1121,7 @@ export function ChatNotificationSidebar({
                   )}
                 >
                   <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!isCollapsed && "Nhóm tham gia"}
+                  {!isCollapsed && i18n("Nhóm tham gia")}
                 </span>
                 {!isCollapsed && (
                   <ChevronDown
@@ -1141,7 +1145,7 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Đang tải...
+                  {i18n("Đang tải...")}
                 </span>
               )}
 
@@ -1203,14 +1207,14 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có team
+                  {i18n("Chưa có team")}
                 </span>
               )}
             </CollapsibleContent>
           </Collapsible>
 
           <Collapsible defaultOpen>
-            <SidebarTooltip title="Kênh">
+            <SidebarTooltip title={i18n("Kênh")}>
               <CollapsibleTrigger
                 className={cn(
                   "group flex h-9 w-full items-center rounded-md px-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -1227,7 +1231,7 @@ export function ChatNotificationSidebar({
                     className="h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
-                  {!isCollapsed && "Kênh"}
+                  {!isCollapsed && i18n("Kênh")}
                 </span>
                 {!isCollapsed && (
                   <ChevronDown
@@ -1329,14 +1333,14 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có kênh
+                  {i18n("Chưa có kênh")}
                 </span>
               )}
             </CollapsibleContent>
           </Collapsible>
 
           <Collapsible defaultOpen>
-            <SidebarTooltip title="Theo nhãn">
+            <SidebarTooltip title={i18n("Theo nhãn")}>
               <CollapsibleTrigger
                 className={cn(
                   "group flex h-9 w-full items-center rounded-md px-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground",
@@ -1350,7 +1354,7 @@ export function ChatNotificationSidebar({
                   )}
                 >
                   <Tag className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {!isCollapsed && "Theo nhãn"}
+                  {!isCollapsed && i18n("Theo nhãn")}
                 </span>
                 {!isCollapsed && (
                   <ChevronDown
@@ -1421,7 +1425,7 @@ export function ChatNotificationSidebar({
                     isSwitchingMenu && "opacity-80",
                   )}
                 >
-                  Chưa có nhãn
+                  {i18n("Chưa có nhãn")}
                 </span>
               )}
             </CollapsibleContent>

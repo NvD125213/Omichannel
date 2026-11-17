@@ -1,5 +1,8 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
+import { asText } from "@/lib/i18n/translate";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,10 +65,11 @@ function OverviewBadgeCell({
   label: string;
   children: React.ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="min-w-0 space-y-2.5 px-4 py-3.5">
       <Label className="block text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
-        {label}
+        {i18n(label)}
       </Label>
       <div className="flex min-h-7 items-center">{children}</div>
     </div>
@@ -83,6 +87,7 @@ function OverviewMetaItem({
   icon?: React.ComponentType<{ className?: string }>;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex min-w-0 items-start gap-3 px-4 py-3.5">
       {Icon && (
@@ -92,7 +97,7 @@ function OverviewMetaItem({
       )}
       <div className="min-w-0 space-y-1">
         <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
-          {label}
+          {i18n(label)}
         </p>
         <p
           className={cn(
@@ -120,6 +125,7 @@ function DocumentOverviewSection({
   showQualityScore,
   isProcessing,
 }: DocumentOverviewSectionProps) {
+  const { tx: i18n } = useLocale();
   const showContentType = hasDisplayValue(document.content_type);
   const showSourceType = hasDisplayValue(document.source_type);
   const showStatus = hasDisplayValue(document.status);
@@ -134,12 +140,12 @@ function DocumentOverviewSection({
     <section className="overflow-hidden rounded-xl border border-border/70 bg-background">
       <div className="border-b border-border/50 bg-muted/15 px-4 py-3.5">
         <p className="text-[11px] font-semibold tracking-[0.14em] text-foreground/75 uppercase">
-          Tổng quan
+          {i18n("Tổng quan")}
         </p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground/80">
           {isProcessing
-            ? "Tài liệu đang xử lý — thông tin sẽ cập nhật khi hoàn tất"
-            : "Định dạng, nguồn và trạng thái xử lý"}
+            ? i18n("Tài liệu đang xử lý — thông tin sẽ cập nhật khi hoàn tất")
+            : i18n("Định dạng, nguồn và trạng thái xử lý")}
         </p>
       </div>
 
@@ -153,19 +159,19 @@ function DocumentOverviewSection({
           )}
         >
           {showContentType && (
-            <OverviewBadgeCell label="Định dạng">
+            <OverviewBadgeCell label={i18n("Định dạng")}>
               <DocumentContentTypeBadge contentType={document.content_type} />
             </OverviewBadgeCell>
           )}
 
           {showSourceType && (
-            <OverviewBadgeCell label="Nguồn">
+            <OverviewBadgeCell label={i18n("Nguồn")}>
               <DocumentSourceTypeBadge sourceType={document.source_type} />
             </OverviewBadgeCell>
           )}
 
           {showStatus && (
-            <OverviewBadgeCell label="Trạng thái">
+            <OverviewBadgeCell label={i18n("Trạng thái")}>
               <Badge
                 variant="outline"
                 className={cn(
@@ -189,8 +195,8 @@ function DocumentOverviewSection({
         >
           {createdAt && (
             <OverviewMetaItem
-              label="Thêm lúc"
-              value={`${createdAt.date}, lúc ${createdAt.time}`}
+              label={i18n("Thêm lúc")}
+              value={i18n("{date}, lúc {time}", { date: asText(createdAt.date), time: asText(createdAt.time) })}
               icon={CalendarClock}
               className="tabular-nums"
             />
@@ -198,7 +204,7 @@ function DocumentOverviewSection({
 
           {showQualityScore && (
             <OverviewMetaItem
-              label="Chất lượng"
+              label={i18n("Chất lượng")}
               value={document.quality_score!.toFixed(1)}
               icon={Gauge}
               className="tabular-nums"
@@ -214,6 +220,7 @@ export function DocumentDataDetailPanel({
   graphId,
   document,
 }: DocumentDataDetailPanelProps) {
+  const { tx: i18n } = useLocale();
   const { data: liveDocument, isLoading: isDocumentLoading } = useGetDocument(
     graphId,
     document.id,
@@ -259,18 +266,18 @@ export function DocumentDataDetailPanel({
       {isDocumentLoading && !liveDocument && (
         <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
           <Loader2 className="size-3.5 animate-spin" />
-          Đang tải thông tin tài liệu...
+          {i18n("Đang tải thông tin tài liệu...")}
         </div>
       )}
 
       {hasDisplayValue(doc.filename) && (
-        <SidebarDetailField label="Tên tệp">
+        <SidebarDetailField label={i18n("Tên tệp")}>
           <ReadOnlyValue value={doc.filename} />
         </SidebarDetailField>
       )}
 
       {showTitle && (
-        <SidebarDetailField label="Tiêu đề">
+        <SidebarDetailField label={i18n("Tiêu đề")}>
           <ReadOnlyValue value={doc.title!} />
         </SidebarDetailField>
       )}
@@ -283,19 +290,19 @@ export function DocumentDataDetailPanel({
       />
 
       {showSourceUrl && (
-        <SidebarDetailField label="URL nguồn">
+        <SidebarDetailField label={i18n("URL nguồn")}>
           <ReadOnlyValue value={doc.source_url!} />
         </SidebarDetailField>
       )}
 
       {showCanonicalUrl && (
-        <SidebarDetailField label="URL chuẩn hóa">
+        <SidebarDetailField label={i18n("URL chuẩn hóa")}>
           <ReadOnlyValue value={doc.canonical_url!} />
         </SidebarDetailField>
       )}
 
       {showErrorMessage && (
-        <SidebarDetailField label="Lỗi xử lý">
+        <SidebarDetailField label={i18n("Lỗi xử lý")}>
           <ReadOnlyValue
             value={doc.error_message!}
             className="text-rose-600 dark:text-rose-400"
@@ -306,21 +313,20 @@ export function DocumentDataDetailPanel({
       <div className="space-y-4 border-t border-border/50 pt-5">
         <div className="space-y-1">
           <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            Xem trước nội dung
+            {i18n("Xem trước nội dung")}
           </p>
           <p className="text-xs text-muted-foreground/80">
-            Nội dung trích xuất từ tài liệu
+            {i18n("Nội dung trích xuất từ tài liệu")}
           </p>
         </div>
 
         {isProcessing ? (
           <div className="rounded-xl border border-amber-200/60 bg-amber-50/60 px-4 py-3.5 dark:border-amber-900/40 dark:bg-amber-950/20">
             <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-              Tài liệu đang được xử lý
+              {i18n("Tài liệu đang được xử lý")}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-amber-700/90 dark:text-amber-400/90">
-              Nội dung xem trước sẽ khả dụng sau khi trạng thái chuyển sang sẵn
-              sàng.
+              {i18n("Nội dung xem trước sẽ khả dụng sau khi trạng thái chuyển sang sẵn sàng.")}
             </p>
           </div>
         ) : isPreviewLoading || isPreviewFetching ? (
@@ -331,17 +337,17 @@ export function DocumentDataDetailPanel({
         ) : (
           <>
             {showPreviewSource && (
-              <SidebarDetailField label="Nguồn preview">
+              <SidebarDetailField label={i18n("Nguồn preview")}>
                 <ReadOnlyValue value={preview!.source} />
               </SidebarDetailField>
             )}
 
             {showPreviewText && (
               <SidebarDetailField
-                label="Nội dung"
+                label={i18n("Nội dung")}
                 description={
                   preview?.truncated
-                    ? "Nội dung đã được rút gọn so với bản gốc"
+                    ? i18n("Nội dung đã được rút gọn so với bản gốc")
                     : undefined
                 }
               >
@@ -354,14 +360,14 @@ export function DocumentDataDetailPanel({
             )}
 
             {showPreviewMessage && (
-              <SidebarDetailField label="Ghi chú preview">
+              <SidebarDetailField label={i18n("Ghi chú preview")}>
                 <ReadOnlyValue value={preview!.message!} />
               </SidebarDetailField>
             )}
 
             {!showPreviewSource && !showPreviewText && !showPreviewMessage && (
               <p className="text-xs italic text-muted-foreground/65">
-                không có dữ liệu preview
+                {i18n("không có dữ liệu preview")}
               </p>
             )}
           </>

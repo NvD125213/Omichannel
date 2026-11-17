@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, LoaderCircle, Plug } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -63,6 +67,7 @@ function SharedConfigForm({
   config: CallConfig;
   canEdit: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const [wsServer, setWsServer] = useState(config.ws_server);
   const [domain, setDomain] = useState(config.sip_domain);
@@ -93,7 +98,7 @@ function SharedConfigForm({
       setApiKey("");
       void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: () => toast.error("Chưa lưu được cấu hình. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa lưu được cấu hình. Bạn thử lại nhé.")),
   });
 
   const runTest = async () => {
@@ -104,14 +109,14 @@ function SharedConfigForm({
   return (
     <section className="space-y-4 rounded-lg border p-4">
       <div>
-        <h3 className="text-sm font-semibold">Kết nối tổng đài</h3>
+        <h3 className="text-sm font-semibold">{i18n("Kết nối tổng đài")}</h3>
         <p className="text-muted-foreground text-sm">
-          Cấu hình một lần, áp dụng cho mọi nhân viên trong doanh nghiệp.
+          {i18n("Cấu hình một lần, áp dụng cho mọi nhân viên trong doanh nghiệp.")}
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="call-wss">Địa chỉ WSS</Label>
+          <Label htmlFor="call-wss">{i18n("Địa chỉ WSS")}</Label>
           <Input
             id="call-wss"
             value={wsServer}
@@ -153,7 +158,7 @@ function SharedConfigForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="call-ice">Máy chủ STUN/TURN (mỗi dòng một máy)</Label>
+          <Label htmlFor="call-ice">{i18n("Máy chủ STUN/TURN (mỗi dòng một máy)")}</Label>
           <textarea
             id="call-ice"
             rows={2}
@@ -165,7 +170,7 @@ function SharedConfigForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="call-hotlines">Hotline (mỗi dòng một số)</Label>
+          <Label htmlFor="call-hotlines">{i18n("Hotline (mỗi dòng một số)")}</Label>
           <textarea
             id="call-hotlines"
             rows={2}
@@ -176,14 +181,14 @@ function SharedConfigForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="call-key">Khóa API tổng đài</Label>
+          <Label htmlFor="call-key">{i18n("Khóa API tổng đài")}</Label>
           <Input
             id="call-key"
             type="password"
             autoComplete="new-password"
             value={apiKey}
             disabled={!canEdit}
-            placeholder={config.has_api_key ? "Đã lưu, nhập để đổi" : "Chưa có"}
+            placeholder={config.has_api_key ? i18n("Đã lưu, nhập để đổi") : i18n("Chưa có")}
             onChange={(event) => setApiKey(event.target.value)}
           />
         </div>
@@ -196,7 +201,7 @@ function SharedConfigForm({
             disabled={save.isPending}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "Đang lưu..." : "Lưu cấu hình"}
+            {save.isPending ? i18n("Đang lưu...") : i18n("Lưu cấu hình")}
           </Button>
         )}
         <Button
@@ -211,18 +216,18 @@ function SharedConfigForm({
           ) : (
             <Plug className="size-4" />
           )}
-          Kiểm tra kết nối
+          {i18n("Kiểm tra kết nối")}
         </Button>
         {connection === "ok" && (
           <span className="flex items-center gap-1 text-sm text-emerald-600">
             <CircleCheck className="size-4" />
-            Kết nối được tới tổng đài
+            {i18n("Kết nối được tới tổng đài")}
           </span>
         )}
         {connection === "failed" && (
           <span className="text-destructive flex items-center gap-1 text-sm">
             <CircleAlert className="size-4" />
-            Không kết nối được, kiểm tra lại địa chỉ WSS
+            {i18n("Không kết nối được, kiểm tra lại địa chỉ WSS")}
           </span>
         )}
       </div>
@@ -231,6 +236,7 @@ function SharedConfigForm({
 }
 
 function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const [extension, setExtension] = useState(user.extension);
   const [password, setPassword] = useState("");
@@ -257,7 +263,7 @@ function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
       setPassword("");
       void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-    onError: () => toast.error("Chưa lưu được extension. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa lưu được extension. Bạn thử lại nhé.")),
   });
 
   const isDirty =
@@ -277,12 +283,12 @@ function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
           inputMode="numeric"
           value={extension}
           disabled={!canEdit}
-          aria-label={`Extension của ${user.name}`}
+          aria-label={i18n("Extension của {name}", { name: asText(user.name) })}
           onChange={(event) => setExtension(event.target.value)}
         />
         {user.duplicate && (
           <Badge variant="destructive" className="mt-1 text-[10px]">
-            Trùng với người khác
+            {i18n("Trùng với người khác")}
           </Badge>
         )}
       </td>
@@ -293,8 +299,8 @@ function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
           autoComplete="new-password"
           value={password}
           disabled={!canEdit}
-          placeholder={user.has_password ? "Đã lưu" : "Chưa có"}
-          aria-label={`Mật khẩu extension của ${user.name}`}
+          placeholder={user.has_password ? i18n("Đã lưu") : i18n("Chưa có")}
+          aria-label={i18n("Mật khẩu extension của {name}", { name: asText(user.name) })}
           onChange={(event) => setPassword(event.target.value)}
         />
       </td>
@@ -302,7 +308,7 @@ function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
         <Switch
           checked={enabled}
           disabled={!canEdit}
-          aria-label={`Bật gọi cho ${user.name}`}
+          aria-label={i18n("Bật gọi cho {name}", { name: asText(user.name) })}
           onCheckedChange={setEnabled}
         />
       </td>
@@ -316,7 +322,7 @@ function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
             disabled={!isDirty || save.isPending}
             onClick={() => save.mutate()}
           >
-            Lưu
+            {i18n("Lưu")}
           </Button>
         )}
       </td>
@@ -325,8 +331,9 @@ function ExtensionRow({ user, canEdit }: { user: CallUser; canEdit: boolean }) {
 }
 
 export function TelephonySettings() {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_OWN_TENANT_SETTINGS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_CALL_SETTINGS);
   const { data, isLoading } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: callSettingsService.get,
@@ -336,7 +343,7 @@ export function TelephonySettings() {
   if (!data?.data) {
     return (
       <p className="text-muted-foreground text-sm">
-        {data?.message ?? "Chưa tải được cấu hình tổng đài."}
+        {data?.message ?? i18n("Chưa tải được cấu hình tổng đài.")}
       </p>
     );
   }
@@ -350,26 +357,25 @@ export function TelephonySettings() {
 
       <section className="space-y-3 rounded-lg border p-4">
         <div>
-          <h3 className="text-sm font-semibold">Extension của nhân viên</h3>
+          <h3 className="text-sm font-semibold">{i18n("Extension của nhân viên")}</h3>
           <p className="text-muted-foreground text-sm">
-            Mỗi nhân viên một extension riêng. Xóa extension và lưu để gỡ.
+            {i18n("Mỗi nhân viên một extension riêng. Xóa extension và lưu để gỡ.")}
           </p>
         </div>
         {duplicates > 0 && (
           <p className="text-destructive flex items-center gap-2 text-sm">
             <CircleAlert className="size-4 shrink-0" />
-            {duplicates} người đang dùng trùng extension, cuộc gọi đến có thể đổ
-            sai máy.
+            {duplicates} {i18n("người đang dùng trùng extension, cuộc gọi đến có thể đổ sai máy.")}
           </p>
         )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left">
             <thead>
               <tr className="text-muted-foreground text-xs">
-                <th className="pb-2 font-medium">Nhân viên</th>
+                <th className="pb-2 font-medium">{i18n("Nhân viên")}</th>
                 <th className="pb-2 font-medium">Extension</th>
-                <th className="pb-2 font-medium">Mật khẩu</th>
-                <th className="pb-2 font-medium">Bật gọi</th>
+                <th className="pb-2 font-medium">{i18n("Mật khẩu")}</th>
+                <th className="pb-2 font-medium">{i18n("Bật gọi")}</th>
                 <th />
               </tr>
             </thead>

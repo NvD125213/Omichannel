@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { RouteLoadingScreen } from "@/components/route-loading-screen";
 import { AUTH_RECOVER_SESSION_KEY } from "@/constants/auth-navigation";
 import { useGraphAccess } from "@/hooks/use-graph-id";
@@ -11,6 +13,7 @@ export function ChatbotGraphGuard({
 }: {
   children: React.ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasGraphAccess, isAuthPending } = useGraphAccess();
 
   useLayoutEffect(() => {
@@ -26,11 +29,11 @@ export function ChatbotGraphGuard({
   }, [hasGraphAccess, isAuthPending]);
 
   if (isAuthPending) {
-    return <RouteLoadingScreen message="Đang xác thực phiên đăng nhập..." />;
+    return <RouteLoadingScreen message={i18n("Đang xác thực phiên đăng nhập...")} />;
   }
 
   if (!hasGraphAccess) {
-    return <RouteLoadingScreen message="Đang chuyển hướng..." />;
+    return <RouteLoadingScreen message={i18n("Đang chuyển hướng...")} />;
   }
 
   return <>{children}</>;

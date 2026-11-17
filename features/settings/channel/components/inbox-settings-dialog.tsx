@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,11 +98,12 @@ function ToggleRow({
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="space-y-0.5">
-        <Label className="text-sm font-medium">{label}</Label>
-        {help && <p className="text-muted-foreground text-xs">{help}</p>}
+        <Label className="text-sm font-medium">{i18n(label)}</Label>
+        {help && <p className="text-muted-foreground text-xs">{i18n(help)}</p>}
       </div>
       <Switch checked={checked} onCheckedChange={onChange} className="mt-0.5 shrink-0" />
     </div>
@@ -127,6 +130,7 @@ export function InboxSettingsDialog({
   inboxName: string;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = useGetTenantInbox(tenantId, inboxId);
   const update = useUpdateTenantInbox();
 
@@ -195,9 +199,9 @@ export function InboxSettingsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Cài đặt nâng cao: {inboxName}</DialogTitle>
+          <DialogTitle>{i18n("Cài đặt nâng cao:")} {inboxName}</DialogTitle>
           <DialogDescription>
-            Lời chào, giờ làm việc, phân công tự động và cách hội thoại hoạt động trên kênh này.
+            {i18n("Lời chào, giờ làm việc, phân công tự động và cách hội thoại hoạt động trên kênh này.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -205,25 +209,25 @@ export function InboxSettingsDialog({
           <Skeleton className="h-64 w-full" />
         ) : (
           <div className="space-y-4">
-            <Section title="Lời chào">
+            <Section title={i18n("Lời chào")}>
               <ToggleRow
-                label="Gửi lời chào khi khách nhắn lần đầu"
+                label={i18n("Gửi lời chào khi khách nhắn lần đầu")}
                 checked={form.greeting_enabled}
                 onChange={(v) => set({ greeting_enabled: v })}
               />
               {form.greeting_enabled && (
                 <Textarea
                   rows={3}
-                  placeholder="Xin chào, chúng tôi có thể giúp gì cho bạn?"
+                  placeholder={i18n("Xin chào, chúng tôi có thể giúp gì cho bạn?")}
                   value={form.greeting_message}
                   onChange={(e) => set({ greeting_message: e.target.value })}
                 />
               )}
             </Section>
 
-            <Section title="Giờ làm việc">
+            <Section title={i18n("Giờ làm việc")}>
               <ToggleRow
-                label="Bật giờ làm việc"
+                label={i18n("Bật giờ làm việc")}
                 help="Ngoài giờ, khách nhận tin nhắn ngoài giờ bên dưới."
                 checked={form.working_hours_enabled}
                 onChange={(v) => set({ working_hours_enabled: v })}
@@ -231,7 +235,7 @@ export function InboxSettingsDialog({
               {form.working_hours_enabled && (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label>Múi giờ</Label>
+                    <Label>{i18n("Múi giờ")}</Label>
                     <Select value={form.timezone} onValueChange={(v) => set({ timezone: v })}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
@@ -251,21 +255,21 @@ export function InboxSettingsDialog({
                       if (!state) return null;
                       return (
                         <div key={day} className="grid grid-cols-[5.5rem_9rem_1fr] items-center gap-2">
-                          <span className="text-sm">{label}</span>
+                          <span className="text-sm">{i18n(label)}</span>
                           <Select value={state.mode} onValueChange={(v) => setDay(day, { mode: v as DayMode })}>
                             <SelectTrigger className="w-full">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="range">Theo giờ</SelectItem>
-                              <SelectItem value="all_day">Cả ngày</SelectItem>
-                              <SelectItem value="closed">Nghỉ</SelectItem>
+                              <SelectItem value="range">{i18n("Theo giờ")}</SelectItem>
+                              <SelectItem value="all_day">{i18n("Cả ngày")}</SelectItem>
+                              <SelectItem value="closed">{i18n("Nghỉ")}</SelectItem>
                             </SelectContent>
                           </Select>
                           {state.mode === "range" ? (
                             <div className="flex items-center gap-2">
                               <Input type="time" value={state.open} onChange={(e) => setDay(day, { open: e.target.value })} />
-                              <span className="text-muted-foreground text-sm">đến</span>
+                              <span className="text-muted-foreground text-sm">{i18n("đến")}</span>
                               <Input type="time" value={state.close} onChange={(e) => setDay(day, { close: e.target.value })} />
                             </div>
                           ) : (
@@ -275,15 +279,15 @@ export function InboxSettingsDialog({
                       );
                     })}
                     {rangeInvalid && (
-                      <p className="text-destructive text-xs">Giờ đóng cửa phải sau giờ mở cửa.</p>
+                      <p className="text-destructive text-xs">{i18n("Giờ đóng cửa phải sau giờ mở cửa.")}</p>
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="ooo">Tin nhắn ngoài giờ</Label>
+                    <Label htmlFor="ooo">{i18n("Tin nhắn ngoài giờ")}</Label>
                     <Textarea
                       id="ooo"
                       rows={3}
-                      placeholder="Hiện ngoài giờ làm việc, chúng tôi sẽ phản hồi sớm nhất."
+                      placeholder={i18n("Hiện ngoài giờ làm việc, chúng tôi sẽ phản hồi sớm nhất.")}
                       value={form.out_of_office_message}
                       onChange={(e) => set({ out_of_office_message: e.target.value })}
                     />
@@ -292,16 +296,16 @@ export function InboxSettingsDialog({
               )}
             </Section>
 
-            <Section title="Phân công">
+            <Section title={i18n("Phân công")}>
               <ToggleRow
-                label="Tự động phân công hội thoại"
+                label={i18n("Tự động phân công hội thoại")}
                 help="Chia đều cho nhân viên thuộc kênh này."
                 checked={form.enable_auto_assignment}
                 onChange={(v) => set({ enable_auto_assignment: v })}
               />
               {form.enable_auto_assignment && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="limit">Tối đa hội thoại mỗi nhân viên (để trống nếu không giới hạn)</Label>
+                  <Label htmlFor="limit">{i18n("Tối đa hội thoại mỗi nhân viên (để trống nếu không giới hạn)")}</Label>
                   <Input
                     id="limit"
                     inputMode="numeric"
@@ -309,46 +313,46 @@ export function InboxSettingsDialog({
                     value={form.max_assignment_limit}
                     onChange={(e) => set({ max_assignment_limit: e.target.value })}
                   />
-                  {limitInvalid && <p className="text-destructive text-xs">Nhập số nguyên dương.</p>}
+                  {limitInvalid && <p className="text-destructive text-xs">{i18n("Nhập số nguyên dương.")}</p>}
                 </div>
               )}
             </Section>
 
-            <Section title="Hội thoại">
+            <Section title={i18n("Hội thoại")}>
               <ToggleRow
-                label="Cho khách nhắn tiếp sau khi đã giải quyết"
+                label={i18n("Cho khách nhắn tiếp sau khi đã giải quyết")}
                 help="Tắt: khách nhắn lại sẽ mở hội thoại mới."
                 checked={form.allow_messages_after_resolved}
                 onChange={(v) => set({ allow_messages_after_resolved: v })}
               />
               <ToggleRow
-                label="Mỗi khách chỉ một hội thoại đang mở"
+                label={i18n("Mỗi khách chỉ một hội thoại đang mở")}
                 checked={form.lock_to_single_conversation}
                 onChange={(v) => set({ lock_to_single_conversation: v })}
               />
               <ToggleRow
-                label="Hỏi email của khách"
+                label={i18n("Hỏi email của khách")}
                 checked={form.enable_email_collect}
                 onChange={(v) => set({ enable_email_collect: v })}
               />
             </Section>
 
-            <Section title="Hiển thị người gửi">
+            <Section title={i18n("Hiển thị người gửi")}>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>Tên người gửi trong email</Label>
+                  <Label>{i18n("Tên người gửi trong email")}</Label>
                   <Select value={form.sender_name_type} onValueChange={(v) => set({ sender_name_type: v })}>
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="friendly">Tên nhân viên</SelectItem>
-                      <SelectItem value="professional">Tên doanh nghiệp</SelectItem>
+                      <SelectItem value="friendly">{i18n("Tên nhân viên")}</SelectItem>
+                      <SelectItem value="professional">{i18n("Tên doanh nghiệp")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="biz">Tên doanh nghiệp</Label>
+                  <Label htmlFor="biz">{i18n("Tên doanh nghiệp")}</Label>
                   <Input id="biz" value={form.business_name} onChange={(e) => set({ business_name: e.target.value })} />
                 </div>
               </div>
@@ -358,14 +362,14 @@ export function InboxSettingsDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
             disabled={!form || update.isPending || rangeInvalid || limitInvalid}
             onClick={() => void save()}
           >
-            {update.isPending ? "Đang lưu..." : "Lưu cài đặt"}
+            {update.isPending ? i18n("Đang lưu...") : i18n("Lưu cài đặt")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,6 +69,7 @@ export function AddAgentDialog({
   onOpenChange,
   editAgent = null,
 }: AddAgentDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -150,19 +153,19 @@ export function AddAgentDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!isControlled ? (
         <DialogTrigger asChild>
-          <Button type="button">Thêm đại lý</Button>
+          <Button type="button">{i18n("Thêm đại lý")}</Button>
         </DialogTrigger>
       ) : null}
 
       <DialogContent className="gap-6 rounded-xl sm:max-w-md" showCloseButton>
         <DialogHeader className="gap-2 space-y-0">
           <DialogTitle>
-            {isEditMode ? "Cập nhật đại lý" : "Thêm đại lý vào nhóm của bạn"}
+            {isEditMode ? i18n("Cập nhật đại lý") : i18n("Thêm đại lý vào nhóm của bạn")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Chỉnh sửa thông tin đại lý trong hệ thống."
-              : "Bạn có thể thêm những người có thể xử lý hỗ trợ cho hộp thư đến của bạn."}
+              ? i18n("Chỉnh sửa thông tin đại lý trong hệ thống.")
+              : i18n("Bạn có thể thêm những người có thể xử lý hỗ trợ cho hộp thư đến của bạn.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -176,10 +179,10 @@ export function AddAgentDialog({
               name="supplier_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tên nhà cung cấp</FormLabel>
+                  <FormLabel>{i18n("Tên nhà cung cấp")}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Vui lòng nhập tên nhà cung cấp"
+                      placeholder={i18n("Vui lòng nhập tên nhà cung cấp")}
                       autoComplete="organization"
                       className={inputMutedClass}
                       {...field}
@@ -195,11 +198,11 @@ export function AddAgentDialog({
               name="supplier_type"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Loại nhà cung cấp</FormLabel>
+                  <FormLabel>{i18n("Loại nhà cung cấp")}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="h-11 w-full rounded-lg border-primary/40 bg-background">
-                        <SelectValue placeholder="Chọn loại" />
+                        <SelectValue placeholder={i18n("Chọn loại")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -209,7 +212,7 @@ export function AddAgentDialog({
                         >
                       ).map((key) => (
                         <SelectItem key={key} value={key}>
-                          {SUPPLIER_TYPE_LABEL[key]}
+                          {i18n(SUPPLIER_TYPE_LABEL[key])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -229,7 +232,7 @@ export function AddAgentDialog({
                     <Input
                       type="email"
                       inputMode="email"
-                      placeholder="Vui lòng nhập email"
+                      placeholder={i18n("Vui lòng nhập email")}
                       autoComplete="email"
                       spellCheck={false}
                       className={inputMutedClass}
@@ -244,7 +247,7 @@ export function AddAgentDialog({
             <DialogFooter className="gap-2 pt-2 sm:justify-end">
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Huỷ
+                  {i18n("Huỷ")}
                 </Button>
               </DialogClose>
               <Button
@@ -258,11 +261,11 @@ export function AddAgentDialog({
               >
                 {isEditMode
                   ? updateChatwootAgentMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật")
                   : createChatwootAgentMutation.isPending
-                    ? "Đang thêm..."
-                    : "Thêm nhà cung cấp"}
+                    ? i18n("Đang thêm...")
+                    : i18n("Thêm nhà cung cấp")}
               </Button>
             </DialogFooter>
           </form>

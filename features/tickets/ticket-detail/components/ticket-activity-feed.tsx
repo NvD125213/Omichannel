@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   AlarmClock,
   ArrowRight,
@@ -30,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { MentionText, MentionTextarea, useMentionRegistry } from "@/components/mention/mention-textarea";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -109,9 +114,10 @@ function Diff({
   from?: ReactNode;
   to: ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-      <span className="text-muted-foreground">{label}:</span>
+      <span className="text-muted-foreground">{i18n(label)}:</span>
       {from !== undefined && from !== null && from !== "" && (
         <>
           <span className="text-muted-foreground line-through">{from}</span>
@@ -136,7 +142,7 @@ function Note({ value }: { value: unknown }) {
 /** Tên hiển thị của ID trong payload; không tra được thì nói rõ thay vì in UUID. */
 function personName(references: References, id: unknown) {
   const key = asText(id);
-  return key ? (references[key] ?? "một nhân viên khác") : null;
+  return key ? (references[key] ?? tr("một nhân viên khác")) : null;
 }
 
 function updateDetails(payload: Payload, references: References) {
@@ -149,7 +155,7 @@ function updateDetails(payload: Payload, references: References) {
       rows.push(
         <Diff
           key={key}
-          label="Trạng thái"
+          label={tr("Trạng thái")}
           from={label(TICKET_STATUS_LABELS, value.old)}
           to={label(TICKET_STATUS_LABELS, value.new)}
         />,
@@ -158,7 +164,7 @@ function updateDetails(payload: Payload, references: References) {
       rows.push(
         <Diff
           key={key}
-          label="Ưu tiên"
+          label={tr("Ưu tiên")}
           from={label(TICKET_PRIORITY_LABELS, value.old)}
           to={label(TICKET_PRIORITY_LABELS, value.new)}
         />,
@@ -167,7 +173,7 @@ function updateDetails(payload: Payload, references: References) {
       rows.push(
         <Diff
           key={key}
-          label="Tiêu đề"
+          label={tr("Tiêu đề")}
           from={asText(value.old)}
           to={asText(value.new) ?? "—"}
         />,
@@ -176,8 +182,8 @@ function updateDetails(payload: Payload, references: References) {
       rows.push(
         <Diff
           key={key}
-          label="Người xử lý"
-          from={personName(references, value.old) ?? "Chưa giao"}
+          label={tr("Người xử lý")}
+          from={personName(references, value.old) ?? tr("Chưa giao")}
           to={personName(references, value.new) ?? "Chưa giao"}
         />,
       );
@@ -185,7 +191,7 @@ function updateDetails(payload: Payload, references: References) {
       rows.push(
         <Diff
           key={key}
-          label="Mẫu ticket"
+          label={tr("Mẫu ticket")}
           from={asText(value.old) ? references[value.old as string] : undefined}
           to={references[value.new as string] ?? "—"}
         />,
@@ -194,7 +200,7 @@ function updateDetails(payload: Payload, references: References) {
       rows.push(
         <Diff
           key={key}
-          label="Chính sách SLA"
+          label={tr("Chính sách SLA")}
           from={asText(value.old) ? references[value.old as string] : undefined}
           to={references[value.new as string] ?? "—"}
         />,
@@ -202,19 +208,19 @@ function updateDetails(payload: Payload, references: References) {
     } else if (key === "description") {
       rows.push(
         <p key={key} className="text-muted-foreground text-xs">
-          Mô tả đã được chỉnh sửa
+          {tr("Mô tả đã được chỉnh sửa")}
         </p>,
       );
     } else if (key === "tags") {
       rows.push(
         <p key={key} className="text-muted-foreground text-xs">
-          Thẻ của ticket đã thay đổi
+          {tr("Thẻ của ticket đã thay đổi")}
         </p>,
       );
     } else if (key === "extension_data") {
       rows.push(
         <p key={key} className="text-muted-foreground text-xs">
-          Thông tin bổ sung đã thay đổi
+          {tr("Thông tin bổ sung đã thay đổi")}
         </p>,
       );
     }
@@ -238,8 +244,8 @@ function describe(event: TicketEvent, references: References): Description {
         text: "đã tạo ticket",
         details: asText(payload.priority) ? (
           <p className="text-muted-foreground text-xs">
-            Ưu tiên{" "}
-            {TICKET_PRIORITY_LABELS[payload.priority as string] ??
+            {tr("Ưu tiên")}{" "}
+            {tr(TICKET_PRIORITY_LABELS[payload.priority as string]) ??
               (payload.priority as string)}
           </p>
         ) : undefined,
@@ -257,7 +263,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "emerald",
         text: (
           <>
-            đổi trạng thái từ <Strong>{status(payload.old_status)}</Strong> sang{" "}
+            {tr("đổi trạng thái từ")} <Strong>{status(payload.old_status)}</Strong> sang{" "}
             <Strong>{status(payload.new_status)}</Strong>
           </>
         ),
@@ -276,7 +282,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "amber",
         text: (
           <>
-            đã mở lại ticket, trạng thái <Strong>{status(payload.new_status)}</Strong>
+            {tr("đã mở lại ticket, trạng thái")} <Strong>{status(payload.new_status)}</Strong>
           </>
         ),
         details: <Note value={payload.note} />,
@@ -287,17 +293,17 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "blue",
         text: (
           <>
-            đã giao ticket cho{" "}
+            {tr("đã giao ticket cho")}{" "}
             <Strong>
               {asText(payload.assigned_to_name) ??
                 personName(references, payload.new_assigned_to) ??
-                "một nhân viên"}
+                tr("một nhân viên")}
             </Strong>
           </>
         ),
         details: personName(references, payload.old_assigned_to) ? (
           <p className="text-muted-foreground text-xs">
-            Trước đó: {personName(references, payload.old_assigned_to)}
+            {tr("Trước đó:")} {personName(references, payload.old_assigned_to)}
           </p>
         ) : undefined,
       };
@@ -307,9 +313,9 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "sky",
         text: (
           <>
-            tự động giao ticket cho{" "}
+            {tr("tự động giao ticket cho")}{" "}
             <Strong>
-              {personName(references, payload.new_assigned_to) ?? "một nhân viên"}
+              {personName(references, payload.new_assigned_to) ?? tr("một nhân viên")}
             </Strong>
           </>
         ),
@@ -320,7 +326,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "sky",
         text: (
           <>
-            đã gắn khách hàng{" "}
+            {tr("đã gắn khách hàng")}{" "}
             <Strong>{asText(payload.customer_name) ?? ""}</Strong>
           </>
         ),
@@ -333,7 +339,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "sky",
         text: (
           <>
-            đã gắn hội thoại{" "}
+            {tr("đã gắn hội thoại")}{" "}
             {payload.conversation_id !== undefined && (
               <Strong>#{String(payload.conversation_id)}</Strong>
             )}
@@ -346,12 +352,12 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "violet",
         text: (
           <>
-            bắt đầu luồng <Strong>{asText(payload.flow_name) ?? ""}</Strong>
+            {tr("bắt đầu luồng")} <Strong>{asText(payload.flow_name) ?? ""}</Strong>
           </>
         ),
         details: asText(payload.step_name) ? (
           <p className="text-muted-foreground text-xs">
-            Bước đầu: {payload.step_name as string}
+            {tr("Bước đầu:")} {payload.step_name as string}
           </p>
         ) : undefined,
       };
@@ -361,7 +367,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "violet",
         text: (
           <>
-            chuyển từ bước <Strong>{asText(payload.from_step) ?? "—"}</Strong>{" "}
+            {tr("chuyển từ bước")} <Strong>{asText(payload.from_step) ?? "—"}</Strong>{" "}
             sang <Strong>{asText(payload.to_step) ?? "—"}</Strong>
           </>
         ),
@@ -373,8 +379,8 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "amber",
         text: (
           <>
-            trả ticket từ bước <Strong>{asText(payload.from_step) ?? "—"}</Strong>{" "}
-            về <Strong>{asText(payload.to_step) ?? "—"}</Strong>
+            {tr("trả ticket từ bước")} <Strong>{asText(payload.from_step) ?? "—"}</Strong>{" "}
+            {tr("về")} <Strong>{asText(payload.to_step) ?? "—"}</Strong>
           </>
         ),
         details: <Note value={payload.note} />,
@@ -385,8 +391,8 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "emerald",
         text: (
           <>
-            hoàn tất luồng xử lý ở bước{" "}
-            <Strong>{asText(payload.from_step) ?? "cuối"}</Strong>
+            {tr("hoàn tất luồng xử lý ở bước")}{" "}
+            <Strong>{asText(payload.from_step) ?? tr("cuối")}</Strong>
           </>
         ),
         details: <Note value={payload.note} />,
@@ -397,7 +403,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "amber",
         text: (
           <>
-            sắp trễ hạn {payload.kind === "response" ? "phản hồi" : "xử lý"} (SLA)
+            {tr("sắp trễ hạn")} {payload.kind === "response" ? tr("phản hồi") : tr("xử lý")} (SLA)
           </>
         ),
       };
@@ -407,7 +413,7 @@ function describe(event: TicketEvent, references: References): Description {
         tone: "rose",
         text: (
           <>
-            đã trễ hạn {payload.kind === "response" ? "phản hồi" : "xử lý"} (SLA)
+            {tr("đã trễ hạn")} {payload.kind === "response" ? tr("phản hồi") : tr("xử lý")} (SLA)
           </>
         ),
       };
@@ -423,7 +429,7 @@ function describe(event: TicketEvent, references: References): Description {
 function actorName(event: TicketEvent) {
   const name = event.actor_username;
   // actor_username rơi về actor_id khi không tra được người dùng; "system" là hệ thống
-  if (!name || name === "system") return "Hệ thống";
+  if (!name || name === "system") return tr("Hệ thống");
   return name;
 }
 
@@ -482,19 +488,22 @@ function CommentEditor({
   onDone: () => void;
   textareaRef: React.Ref<HTMLTextAreaElement>;
 }) {
+  const { tx: i18n } = useLocale();
   const original = asText((event.payload as Payload | null)?.comment) ?? "";
-  const [content, setContent] = useState(original);
+  const mentions = useMentionRegistry();
+  const [content, setContent] = useState(() => mentions.decode(original));
   const update = useUpdateTicketComment(ticketId);
   const trimmed = content.trim();
 
   const save = () => {
     if (!trimmed || update.isPending) return;
-    if (trimmed === original) {
+    const encoded = mentions.encode(trimmed);
+    if (encoded === original) {
       onDone();
       return;
     }
     update.mutate(
-      { eventId: event.id, content: trimmed },
+      { eventId: event.id, content: encoded },
       {
         onSuccess: (response) => {
           if ((response as { status_code: number }).status_code < 400) onDone();
@@ -505,12 +514,15 @@ function CommentEditor({
 
   return (
     <div className="space-y-2">
-      <Textarea
+      <MentionTextarea
+        registry={mentions}
+        scheme="user"
+        placement="bottom"
         ref={textareaRef}
         value={content}
         rows={3}
         maxLength={MAX_COMMENT_LENGTH}
-        aria-label="Sửa bình luận"
+        aria-label={i18n("Sửa bình luận")}
         className="min-h-0 resize-none"
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={(e) => {
@@ -523,7 +535,7 @@ function CommentEditor({
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Hủy
+          {i18n("Hủy")}
         </Button>
         <Button
           type="button"
@@ -531,7 +543,7 @@ function CommentEditor({
           disabled={!trimmed || update.isPending}
           onClick={save}
         >
-          {update.isPending ? "Đang lưu..." : "Lưu"}
+          {update.isPending ? i18n("Đang lưu...") : i18n("Lưu")}
         </Button>
       </div>
     </div>
@@ -545,6 +557,7 @@ function CommentEvent({
   event: TicketEvent;
   ticketId: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { user, hasPermission } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -570,9 +583,9 @@ function CommentEvent({
             {asText(payload.edited_at) && (
               <span
                 className="text-muted-foreground text-xs italic"
-                title={`Sửa lúc ${formatStamp(payload.edited_at as string)}`}
+                title={i18n("Sửa lúc {v0}", { v0: formatStamp(payload.edited_at as string) })}
               >
-                (đã sửa)
+                {i18n("(đã sửa)")}
               </span>
             )}
           </div>
@@ -586,7 +599,7 @@ function CommentEvent({
                   className="text-muted-foreground -mt-1 -mr-1 size-7 shrink-0"
                 >
                   <MoreHorizontal className="size-4" />
-                  <span className="sr-only">Tùy chọn bình luận</span>
+                  <span className="sr-only">{i18n("Tùy chọn bình luận")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -608,7 +621,7 @@ function CommentEvent({
                     }}
                   >
                     <Pencil className="size-4" />
-                    Sửa bình luận
+                    {i18n("Sửa bình luận")}
                   </DropdownMenuItem>
                 )}
                 {isAuthor && canDelete && <DropdownMenuSeparator />}
@@ -618,7 +631,7 @@ function CommentEvent({
                     onSelect={() => setIsDeleteOpen(true)}
                   >
                     <Trash2 className="size-4" />
-                    Xóa bình luận
+                    {i18n("Xóa bình luận")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -634,17 +647,17 @@ function CommentEvent({
           />
         ) : (
           <p className="text-sm break-words whitespace-pre-wrap">
-            {asText(payload.comment) ?? ""}
+            <MentionText text={asText(payload.comment) ?? ""} />
           </p>
         )}
       </div>
       <ConfirmDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
-        title="Xóa bình luận?"
-        description="Bình luận sẽ bị xóa khỏi lịch sử hoạt động của ticket."
-        confirmText="Xóa bình luận"
-        cancelText="Giữ lại"
+        title={i18n("Xóa bình luận?")}
+        description={i18n("Bình luận sẽ bị xóa khỏi lịch sử hoạt động của ticket.")}
+        confirmText={i18n("Xóa bình luận")}
+        cancelText={i18n("Giữ lại")}
         loading={remove.isPending}
         onConfirm={() =>
           remove.mutate(event.id, {
@@ -661,16 +674,19 @@ function CommentEvent({
 }
 
 function CommentComposer({ ticketId }: { ticketId: string }) {
+  const { tx: i18n } = useLocale();
   const [content, setContent] = useState("");
+  const mentions = useMentionRegistry();
   const add = useAddTicketComment(ticketId);
   const trimmed = content.trim();
 
   const submit = () => {
     if (!trimmed || add.isPending) return;
-    add.mutate(trimmed, {
+    add.mutate(mentions.encode(trimmed), {
       onSuccess: (response) => {
         if ((response as { status_code: number }).status_code < 400) {
           setContent("");
+          mentions.reset();
         }
       },
     });
@@ -678,12 +694,15 @@ function CommentComposer({ ticketId }: { ticketId: string }) {
 
   return (
     <div className="space-y-2 rounded-lg border p-3">
-      <Textarea
+      <MentionTextarea
+        registry={mentions}
+        scheme="user"
+        placement="bottom"
         value={content}
         rows={2}
         maxLength={MAX_COMMENT_LENGTH}
-        placeholder="Viết bình luận nội bộ. Người được giao và người tạo ticket sẽ nhận thông báo."
-        aria-label="Bình luận nội bộ"
+        placeholder={i18n("Viết bình luận nội bộ, gõ @ để nhắc đồng nghiệp. Người được giao và người tạo ticket sẽ nhận thông báo.")}
+        aria-label={i18n("Bình luận nội bộ")}
         className="min-h-0 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={(e) => {
@@ -695,7 +714,7 @@ function CommentComposer({ ticketId }: { ticketId: string }) {
       />
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground text-xs">
-          Chỉ nhân viên nội bộ thấy. Ctrl + Enter để gửi.
+          {i18n("Chỉ nhân viên nội bộ thấy. Ctrl + Enter để gửi.")}
         </span>
         <Button
           type="button"
@@ -703,7 +722,7 @@ function CommentComposer({ ticketId }: { ticketId: string }) {
           disabled={!trimmed || add.isPending}
           onClick={submit}
         >
-          {add.isPending ? "Đang gửi..." : "Gửi bình luận"}
+          {add.isPending ? i18n("Đang gửi...") : i18n("Gửi bình luận")}
         </Button>
       </div>
     </div>
@@ -712,6 +731,7 @@ function CommentComposer({ ticketId }: { ticketId: string }) {
 
 /** Lịch sử hoạt động của ticket: bình luận nội bộ và thay đổi của hệ thống, mới nhất trước. */
 export function TicketActivityFeed({ ticketId }: { ticketId: string }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const [filter, setFilter] = useState<Filter>("all");
   const canComment = hasPermission(PERMISSIONS.CREATE_TICKET_EVENT);
@@ -751,7 +771,7 @@ export function TicketActivityFeed({ ticketId }: { ticketId: string }) {
 
       <div
         role="tablist"
-        aria-label="Lọc hoạt động"
+        aria-label={i18n("Lọc hoạt động")}
         className="bg-muted inline-flex rounded-lg p-0.5"
       >
         {FILTERS.map((item) => (
@@ -768,7 +788,7 @@ export function TicketActivityFeed({ ticketId }: { ticketId: string }) {
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {item.label}
+            {i18n(item.label)}
           </button>
         ))}
       </div>
@@ -781,13 +801,13 @@ export function TicketActivityFeed({ ticketId }: { ticketId: string }) {
         </div>
       ) : isError ? (
         <p className="text-destructive py-8 text-center text-sm">
-          Không tải được lịch sử hoạt động.
+          {i18n("Không tải được lịch sử hoạt động.")}
         </p>
       ) : events.length === 0 ? (
         <p className="text-muted-foreground py-8 text-center text-sm">
           {filter === "comments"
-            ? "Chưa có bình luận nào."
-            : "Chưa có hoạt động nào."}
+            ? i18n("Chưa có bình luận nào.")
+            : i18n("Chưa có hoạt động nào.")}
         </p>
       ) : (
         <ol className="space-y-4">
@@ -811,7 +831,7 @@ export function TicketActivityFeed({ ticketId }: { ticketId: string }) {
             onClick={() => fetchNextPage()}
           >
             {isFetchingNextPage && <Loader2 className="size-4 animate-spin" />}
-            Xem hoạt động cũ hơn
+            {i18n("Xem hoạt động cũ hơn")}
           </Button>
         </div>
       )}

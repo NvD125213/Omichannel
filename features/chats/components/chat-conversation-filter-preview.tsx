@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -88,9 +90,10 @@ function FilterPreviewRow({
   label: string;
   children: React.ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="space-y-1.5">
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className="text-xs font-medium text-muted-foreground">{i18n(label)}</div>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );
@@ -116,6 +119,7 @@ export function ChatConversationFilterPreview({
   tenantId,
   filterDraft,
 }: ChatConversationFilterPreviewProps) {
+  const { tx: i18n } = useLocale();
   const { data: inboxData } = useListTenantInboxes(tenantId);
   const { data: labelData } = useListTenantLabels(tenantId);
   const { data: agentsData } = useListChatwootAgents(tenantId);
@@ -212,7 +216,7 @@ export function ChatConversationFilterPreview({
   if (!hasConditions) {
     return (
       <p className="text-sm text-muted-foreground">
-        Chưa có điều kiện lọc nào được chọn.
+        {i18n("Chưa có điều kiện lọc nào được chọn.")}
       </p>
     );
   }
@@ -220,15 +224,15 @@ export function ChatConversationFilterPreview({
   return (
     <div className="space-y-3">
       {filterDraft.status.length > 0 && (
-        <FilterPreviewRow label="Trạng thái">
+        <FilterPreviewRow label={i18n("Trạng thái")}>
           {statusLabels.map((label) => (
-            <PreviewBadge key={label}>{label}</PreviewBadge>
+            <PreviewBadge key={label}>{i18n(label)}</PreviewBadge>
           ))}
         </FilterPreviewRow>
       )}
 
       {assigneeLabel && (
-        <FilterPreviewRow label="Người phụ trách">
+        <FilterPreviewRow label={i18n("Người phụ trách")}>
           <PreviewBadge>{assigneeLabel}</PreviewBadge>
         </FilterPreviewRow>
       )}
@@ -240,9 +244,9 @@ export function ChatConversationFilterPreview({
       )}
 
       {labelItems.length > 0 && (
-        <FilterPreviewRow label="Nhãn">
+        <FilterPreviewRow label={i18n("Nhãn")}>
           {labelItems.map((label) => (
-            <PreviewBadge key={label}>{label}</PreviewBadge>
+            <PreviewBadge key={label}>{i18n(label)}</PreviewBadge>
           ))}
         </FilterPreviewRow>
       )}

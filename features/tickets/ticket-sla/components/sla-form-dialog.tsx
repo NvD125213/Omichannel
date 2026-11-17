@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -103,13 +105,14 @@ function MinutesField({
   label: string;
   description?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
+          <FormLabel>{i18n(label)}</FormLabel>
           <FormControl>
             <Input
               type="number"
@@ -135,6 +138,7 @@ export function SlaFormDialog({
   onOpenChange: (open: boolean) => void;
   sla: Sla | null;
 }) {
+  const { tx: i18n } = useLocale();
   const createSla = useCreateSla();
   const updateSla = useUpdateSla();
   const { data: users } = useListUser(
@@ -188,10 +192,9 @@ export function SlaFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{sla ? "Sửa SLA" : "Thêm SLA"}</DialogTitle>
+          <DialogTitle>{sla ? i18n("Sửa SLA") : i18n("Thêm SLA")}</DialogTitle>
           <DialogDescription>
-            Ticket mới theo mức ưu tiên này sẽ dùng thời hạn dưới đây. Ticket đã
-            tạo giữ nguyên hạn cũ.
+            {i18n("Ticket mới theo mức ưu tiên này sẽ dùng thời hạn dưới đây. Ticket đã tạo giữ nguyên hạn cũ.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -202,9 +205,9 @@ export function SlaFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tên SLA</FormLabel>
+                  <FormLabel>{i18n("Tên SLA")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ví dụ: Khách VIP" {...field} />
+                    <Input placeholder={i18n("Ví dụ: Khách VIP")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -216,7 +219,7 @@ export function SlaFormDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mô tả</FormLabel>
+                  <FormLabel>{i18n("Mô tả")}</FormLabel>
                   <FormControl>
                     <Textarea rows={2} {...field} />
                   </FormControl>
@@ -230,7 +233,7 @@ export function SlaFormDialog({
               name="priority"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mức ưu tiên</FormLabel>
+                  <FormLabel>{i18n("Mức ưu tiên")}</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger className="w-full">
@@ -240,7 +243,7 @@ export function SlaFormDialog({
                     <SelectContent>
                       {SLA_PRIORITIES.map((priority) => (
                         <SelectItem key={priority.value} value={priority.value}>
-                          {priority.label}
+                          {i18n(priority.label)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -254,17 +257,17 @@ export function SlaFormDialog({
               <MinutesField
                 control={form.control}
                 name="response_time"
-                label="Phản hồi (phút)"
+                label={i18n("Phản hồi (phút)")}
               />
               <MinutesField
                 control={form.control}
                 name="resolution_time"
-                label="Xử lý (phút)"
+                label={i18n("Xử lý (phút)")}
               />
               <MinutesField
                 control={form.control}
                 name="warning_minutes"
-                label="Báo trước (phút)"
+                label={i18n("Báo trước (phút)")}
               />
             </div>
 
@@ -274,9 +277,9 @@ export function SlaFormDialog({
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <div className="space-y-0.5">
-                    <FormLabel>Chỉ tính trong giờ làm việc</FormLabel>
+                    <FormLabel>{i18n("Chỉ tính trong giờ làm việc")}</FormLabel>
                     <FormDescription>
-                      Tắt thì tính liên tục 24 giờ mỗi ngày.
+                      {i18n("Tắt thì tính liên tục 24 giờ mỗi ngày.")}
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -300,7 +303,7 @@ export function SlaFormDialog({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>
-                            {name === "work_start" ? "Bắt đầu" : "Kết thúc"}
+                            {name === "work_start" ? i18n("Bắt đầu") : i18n("Kết thúc")}
                           </FormLabel>
                           <FormControl>
                             <Input type="time" {...field} />
@@ -316,7 +319,7 @@ export function SlaFormDialog({
                   name="work_days"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Ngày làm việc</FormLabel>
+                      <FormLabel>{i18n("Ngày làm việc")}</FormLabel>
                       <div className="flex flex-wrap gap-3">
                         {WEEK_DAYS.map((label, day) => (
                           <label
@@ -333,7 +336,7 @@ export function SlaFormDialog({
                                 )
                               }
                             />
-                            {label}
+                            {i18n(label)}
                           </label>
                         ))}
                       </div>
@@ -349,7 +352,7 @@ export function SlaFormDialog({
               name="escalation_user_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Người nhận leo thang</FormLabel>
+                  <FormLabel>{i18n("Người nhận leo thang")}</FormLabel>
                   <Select
                     value={field.value || NO_ESCALATION}
                     onValueChange={(value) =>
@@ -363,7 +366,7 @@ export function SlaFormDialog({
                     </FormControl>
                     <SelectContent>
                       <SelectItem value={NO_ESCALATION}>
-                        Quản trị viên của tenant
+                        {i18n("Quản trị viên của tenant")}
                       </SelectItem>
                       {(users?.data.items ?? []).map((user) => (
                         <SelectItem key={user.id} value={user.id}>
@@ -382,7 +385,7 @@ export function SlaFormDialog({
               name="is_active"
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between gap-3">
-                  <FormLabel>Đang áp dụng</FormLabel>
+                  <FormLabel>{i18n("Đang áp dụng")}</FormLabel>
                   <FormControl>
                     <Switch
                       checked={field.value}
@@ -399,10 +402,10 @@ export function SlaFormDialog({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                Hủy
+                {i18n("Hủy")}
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "Đang lưu..." : "Lưu"}
+                {isPending ? i18n("Đang lưu...") : i18n("Lưu")}
               </Button>
             </DialogFooter>
           </form>

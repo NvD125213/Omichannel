@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useState } from "react";
@@ -29,6 +31,7 @@ const ALL_TENANTS = "__all__";
 const PAGE_SIZE = 20;
 
 export function ActivityLog() {
+  const { tx: i18n } = useLocale();
   const [search, setSearch] = useState("");
   const [tenantId, setTenantId] = useState(ALL_TENANTS);
   const [page, setPage] = useState(1);
@@ -50,10 +53,10 @@ export function ActivityLog() {
     <div className="space-y-6 px-4 py-4 lg:px-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          Nhật ký hoạt động
+          {i18n("Nhật ký hoạt động")}
         </h1>
         <p className="text-muted-foreground text-sm">
-          Các thao tác ghi dữ liệu, gồm cả lần vào xem tenant.
+          {i18n("Các thao tác ghi dữ liệu, gồm cả lần vào xem tenant.")}
         </p>
       </div>
 
@@ -63,8 +66,8 @@ export function ActivityLog() {
           <Input
             value={search}
             className="pl-8"
-            placeholder="Tìm theo người dùng hoặc thao tác"
-            aria-label="Tìm nhật ký"
+            placeholder={i18n("Tìm theo người dùng hoặc thao tác")}
+            aria-label={i18n("Tìm nhật ký")}
             onChange={(event) => {
               setSearch(event.target.value);
               setPage(1);
@@ -78,11 +81,11 @@ export function ActivityLog() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="w-56" aria-label="Doanh nghiệp">
+          <SelectTrigger className="w-56" aria-label={i18n("Doanh nghiệp")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL_TENANTS}>Tất cả doanh nghiệp</SelectItem>
+            <SelectItem value={ALL_TENANTS}>{i18n("Tất cả doanh nghiệp")}</SelectItem>
             {(tenants?.items ?? []).map((tenant) => (
               <SelectItem key={tenant.id} value={tenant.id}>
                 {tenant.name}
@@ -99,9 +102,9 @@ export function ActivityLog() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Thời gian</TableHead>
-                <TableHead>Người dùng</TableHead>
-                <TableHead>Thao tác</TableHead>
+                <TableHead>{i18n("Thời gian")}</TableHead>
+                <TableHead>{i18n("Người dùng")}</TableHead>
+                <TableHead>{i18n("Thao tác")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -123,7 +126,7 @@ export function ActivityLog() {
                     colSpan={3}
                     className="text-muted-foreground text-center"
                   >
-                    Không có nhật ký phù hợp
+                    {i18n("Không có nhật ký phù hợp")}
                   </TableCell>
                 </TableRow>
               )}
@@ -140,7 +143,7 @@ export function ActivityLog() {
           disabled={page === 1}
           onClick={() => setPage((value) => value - 1)}
         >
-          Trang trước
+          {i18n("Trang trước")}
         </Button>
         <Button
           type="button"

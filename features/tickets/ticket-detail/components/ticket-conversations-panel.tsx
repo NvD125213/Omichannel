@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { MessagesSquare, Plus, Search, Unlink } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { EmptyData } from "@/components/empty-data";
@@ -44,7 +48,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function channelLabel(channel?: string) {
-  return channel?.replace("Channel::", "") ?? "Hội thoại";
+  return channel?.replace("Channel::", "") ?? tr("Hội thoại");
 }
 
 function LinkConversationDialog({
@@ -58,6 +62,7 @@ function LinkConversationDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [query, setQuery] = useState("");
   const link = useLinkTicketConversation(ticketId);
   const term = query.trim();
@@ -90,9 +95,9 @@ function LinkConversationDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Gắn hội thoại vào ticket</DialogTitle>
+          <DialogTitle>{i18n("Gắn hội thoại vào ticket")}</DialogTitle>
           <DialogDescription>
-            Tìm theo tên, số điện thoại hoặc nhập mã hội thoại.
+            {i18n("Tìm theo tên, số điện thoại hoặc nhập mã hội thoại.")}
           </DialogDescription>
         </DialogHeader>
         <div className="relative">
@@ -100,7 +105,7 @@ function LinkConversationDialog({
           <Input
             value={query}
             className="pl-8"
-            placeholder="Nhập từ khóa"
+            placeholder={i18n("Nhập từ khóa")}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
@@ -113,7 +118,7 @@ function LinkConversationDialog({
               disabled={link.isPending}
               onClick={() => attach(directId)}
             >
-              Gắn hội thoại #{directId}
+              {i18n("Gắn hội thoại #")}{directId}
             </Button>
           )}
           {results.map((conversation) => (
@@ -134,7 +139,7 @@ function LinkConversationDialog({
           ))}
           {term.length >= 2 && !isFetching && results.length === 0 && (
             <p className="text-muted-foreground py-4 text-center text-sm">
-              Không tìm thấy hội thoại
+              {i18n("Không tìm thấy hội thoại")}
             </p>
           )}
         </div>
@@ -152,6 +157,7 @@ function ConversationView({
   tenantId: string;
   canSend: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const conversationId = String(link.conversation_id);
   const messages = useChatStore((state) => state.messages[conversationId]);
   const [pendingMessages, setPendingMessages] = useState<PendingMessages>([]);
@@ -204,7 +210,7 @@ function ConversationView({
           tenantId={tenantId}
           conversationId={conversationId}
           onSendMessage={() => undefined}
-          placeholder={`Nhắn tin cho ${link.meta_data?.contact_name ?? "khách hàng"}...`}
+          placeholder={i18n("Nhắn tin cho {v0}...", { v0: asText(link.meta_data?.contact_name ?? "khách hàng") })}
           replyDraft={replyDraft}
           onClearReply={() => setReplyDraft(null)}
           onBeforeSend={handleBeforeSend}
@@ -222,6 +228,7 @@ export function TicketConversationsPanel({
   ticketId: string;
   tenantId: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission(PERMISSIONS.EDIT_TICKET);
   const canSend = hasPermission(PERMISSIONS.SEND_MESSAGING_MESSAGE);
@@ -249,7 +256,7 @@ export function TicketConversationsPanel({
             onClick={() => setLinkDialogOpen(true)}
           >
             <Plus className="size-4" />
-            Gắn hội thoại
+            {i18n("Gắn hội thoại")}
           </Button>
         )}
         <div className="flex gap-2 overflow-x-auto md:flex-col md:overflow-y-auto">
@@ -274,11 +281,11 @@ export function TicketConversationsPanel({
               </p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {item.link_role === "primary" && (
-                  <Badge variant="secondary">Chính</Badge>
+                  <Badge variant="secondary">{i18n("Chính")}</Badge>
                 )}
                 {item.meta_data?.conversation_status && (
                   <Badge variant="outline">
-                    {STATUS_LABELS[item.meta_data.conversation_status] ??
+                    {i18n(STATUS_LABELS[item.meta_data.conversation_status]) ??
                       item.meta_data.conversation_status}
                   </Badge>
                 )}
@@ -295,7 +302,7 @@ export function TicketConversationsPanel({
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">
                   {selected.meta_data?.contact_name ??
-                    `Hội thoại #${selected.conversation_id}`}
+                    i18n("Hội thoại #{conversation_id}", { conversation_id: asText(selected.conversation_id) })}
                 </p>
                 <p className="text-muted-foreground truncate text-xs">
                   {[
@@ -315,7 +322,7 @@ export function TicketConversationsPanel({
                   onClick={() => unlink.mutate(selected.id)}
                 >
                   <Unlink className="size-4" />
-                  Gỡ
+                  {i18n("Gỡ")}
                 </Button>
               )}
             </div>
@@ -330,8 +337,8 @@ export function TicketConversationsPanel({
           <div className="flex flex-1 items-center justify-center p-4">
             <EmptyData
               icon={MessagesSquare}
-              title="Chưa có phiên chat"
-              description="Gắn hội thoại để xem và trả lời ngay trên ticket."
+              title={i18n("Chưa có phiên chat")}
+              description={i18n("Gắn hội thoại để xem và trả lời ngay trên ticket.")}
               showButton={false}
               buttonText=""
               onButtonClick={() => null}

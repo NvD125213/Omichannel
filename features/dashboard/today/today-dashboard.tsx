@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { useDashboardToday } from "@/hooks/dashboard/use-dashboard-today";
 import type { TodaySource, TodayTier } from "@/services/dashboard/service";
 import { TodayQueue } from "./today-queue";
@@ -18,7 +19,7 @@ import {
   WorkloadPanel,
 } from "./today-side";
 import { TodayTiles } from "./today-tiles";
-import { clock, formatTodayLong, givenName, summarize } from "./today-meta";
+import { clock, countLabel, formatTodayLong, givenName } from "./today-meta";
 
 const SOURCE_NAMES: Record<TodaySource, string> = {
   tasks: "công việc",
@@ -28,12 +29,23 @@ const SOURCE_NAMES: Record<TodaySource, string> = {
   leads: "lead",
 };
 
+function countPhrase(
+  locale: "vi" | "en",
+  count: number,
+  vi: string,
+  enOne: string,
+  enMany: string,
+) {
+  return countLabel(locale, count, vi, enOne, enMany);
+}
+
 function LoadingState() {
+  const { t } = useLocale();
   return (
     <div
       className="space-y-4"
       aria-busy="true"
-      aria-label="Đang tải việc hôm nay"
+      aria-label={t("Đang tải việc hôm nay")}
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
@@ -54,7 +66,8 @@ function LoadingState() {
 /** "Hôm nay" của một nhân viên: biết ngay việc nào gấp, việc nào làm trước. Quản trị viên chuyển được sang cả đội. */
 export function TodayDashboard() {
   const { hasPermission } = useAuth();
-  const canEditTasks = hasPermission(PERMISSIONS.EDIT_CUSTOMER);
+  const canEditTasks = hasPermission(PERMISSIONS.MANAGE_TASKS);
+  const { t, locale } = useLocale();
   const [scope, setScope] = useState<"mine" | "team">("mine");
   const [tier, setTier] = useState<TodayTier | null>(null);
   const { data, isLoading, isError, isFetching, refetch, dataUpdatedAt } =
@@ -65,9 +78,9 @@ export function TodayDashboard() {
     return (
       <div className="flex flex-col items-center gap-3 py-20 text-center">
         <TriangleAlert className="text-muted-foreground size-8" aria-hidden />
-        <p className="text-sm font-medium">Chưa tải được việc hôm nay</p>
-        <p className="text-muted-foreground max-w-sm text-xs">
-          Kiểm tra kết nối rồi thử lại. Dữ liệu vẫn an toàn.
+        <p className="text-sm font-medium text-balance">{t("Chưa tải được việc hôm nay")}</p>
+        <p className="text-muted-foreground max-w-sm text-xs text-pretty">
+          {t("Kiểm tra kết nối rồi thử lại. Dữ liệu vẫn an toàn.")}
         </p>
         <Button
           type="button"
@@ -75,7 +88,7 @@ export function TodayDashboard() {
           size="sm"
           onClick={() => void refetch()}
         >
-          Thử lại
+          {t("Thử lại")}
         </Button>
       </div>
     );
@@ -84,29 +97,45 @@ export function TodayDashboard() {
   const failed = (Object.keys(data.sources) as TodaySource[]).filter(
     (key) => data.sources[key] === "error",
   );
-  const summary = summarize(data.tiers);
   const team = data.scope === "team";
   const name = givenName(data.user.name);
+  const parts: string[] = [];
+  if (data.tiers.waiting)
+    parts.push(countPhrase(locale, data.tiers.waiting, "{n} khách đang chờ", "{n} customer waiting", "{n} customers waiting"));
+  if (data.tiers.overdue)
+    parts.push(countPhrase(locale, data.tiers.overdue, "{n} quá hạn", "{n} overdue", "{n} overdue"));
+  if (data.tiers.soon)
+    parts.push(countPhrase(locale, data.tiers.soon, "{n} sắp đến hạn", "{n} due soon", "{n} due soon"));
+  if (data.tiers.today)
+    parts.push(countPhrase(locale, data.tiers.today, "{n} còn lại hôm nay", "{n} left today", "{n} left today"));
+  const total = data.tiers.waiting + data.tiers.overdue + data.tiers.soon + data.tiers.today;
+  const summaryText =
+    total === 0
+      ? t(team ? "Cả đội không còn việc nào cần xử lý lúc này." : "Không còn việc nào cần xử lý lúc này.")
+      : t(team ? "Cả đội có {total} việc cần xử lý: {list}." : "Có {total} việc cần xử lý: {list}.", {
+          total: String(total),
+          list: parts.join(", "),
+        });
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-muted-foreground text-sm">
-            {formatTodayLong(data.today)}
+            {formatTodayLong(data.today, locale)}
           </p>
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
             {team
-              ? "Cả đội hôm nay"
+              ? t("Cả đội hôm nay")
               : name
-                ? `Xin chào ${name}, hôm nay bạn cần làm`
-                : "Hôm nay bạn cần làm"}
+                ? t("Xin chào {name}, hôm nay bạn cần làm", { name })
+                : t("Hôm nay bạn cần làm")}
           </h2>
           <p
-            className="text-muted-foreground mt-0.5 text-sm"
+            className="text-muted-foreground mt-0.5 text-sm text-pretty"
             aria-live="polite"
           >
-            {team ? summary.text.replace("Có", "Cả đội có") : summary.text}
+            {summaryText}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -122,13 +151,13 @@ export function TodayDashboard() {
                   setTier(null);
                 }
               }}
-              aria-label="Phạm vi xem"
+              aria-label={t("Phạm vi xem")}
             >
               <ToggleGroupItem value="mine" className="px-3">
-                Của tôi
+                {t("Của tôi")}
               </ToggleGroupItem>
               <ToggleGroupItem value="team" className="px-3">
-                Cả đội
+                {t("Cả đội")}
               </ToggleGroupItem>
             </ToggleGroup>
           )}
@@ -138,14 +167,16 @@ export function TodayDashboard() {
             size="sm"
             className="text-muted-foreground gap-1.5"
             onClick={() => void refetch()}
-            title="Làm mới ngay"
+            title={t("Làm mới ngay")}
           >
             <RefreshCw
               className={isFetching ? "size-3.5 animate-spin" : "size-3.5"}
               aria-hidden
             />
             <span className="tabular-nums">
-              Cập nhật {clock(new Date(dataUpdatedAt || data.generated_at))}
+              {t("Cập nhật {time}", {
+                time: clock(new Date(dataUpdatedAt || data.generated_at)),
+              })}
             </span>
           </Button>
         </div>
@@ -161,16 +192,17 @@ export function TodayDashboard() {
           role="status"
         >
           <TriangleAlert className="size-4 shrink-0" aria-hidden />
-          <span>
-            Chưa tải được {failed.map((key) => SOURCE_NAMES[key]).join(", ")},
-            số liệu bên dưới có thể thiếu.
+          <span className="min-w-0 text-pretty">
+            {t("Chưa tải được {list}, số liệu bên dưới có thể thiếu.", {
+              list: failed.map((key) => t(SOURCE_NAMES[key])).join(", "),
+            })}
           </span>
           <button
             type="button"
-            className="text-primary font-medium hover:underline"
+            className="text-primary shrink-0 font-medium hover:underline"
             onClick={() => void refetch()}
           >
-            Thử lại
+            {t("Thử lại")}
           </button>
         </div>
       )}
@@ -184,7 +216,7 @@ export function TodayDashboard() {
           onClearTier={() => setTier(null)}
           canEdit={canEditTasks}
         />
-        <aside className="space-y-4" aria-label="Tổng hợp trong ngày">
+        <aside className="space-y-4" aria-label={t("Tổng hợp trong ngày")}>
           <ProgressPanel progress={data.progress} />
           {team && data.workload && <WorkloadPanel rows={data.workload} />}
           {data.unassigned && <UnassignedPanel unassigned={data.unassigned} />}

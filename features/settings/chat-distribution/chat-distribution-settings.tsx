@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Info, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -123,10 +127,11 @@ function NumberField({
   max?: number;
   onChange: (value: number) => void;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-xs">
-        {label}
+        {i18n(label)}
       </Label>
       <Input
         id={id}
@@ -140,7 +145,7 @@ function NumberField({
           onChange(Math.max(0, Math.min(max, Number(event.target.value) || 0)))
         }
       />
-      <p className="text-muted-foreground max-w-xs text-xs">{hint}</p>
+      <p className="text-muted-foreground max-w-xs text-xs">{i18n(hint)}</p>
     </div>
   );
 }
@@ -159,6 +164,7 @@ function PolicyEditor({
   policy: ChatPolicy;
   inboxId: number | null;
 }) {
+  const { tx: i18n } = useLocale();
   const save = useSaveChatPolicy();
   const [mode, setMode] = useState<ChatMode>(policy.mode);
   const [config, setConfig] = useState(
@@ -204,21 +210,21 @@ function PolicyEditor({
               </Badge>
             )}
           </div>
-          {subtitle && (
-            <p className="text-muted-foreground text-xs">{subtitle}</p>
+          {i18n(subtitle) && (
+            <p className="text-muted-foreground text-xs">{i18n(subtitle)}</p>
           )}
         </div>
         <Select
           value={mode}
           onValueChange={(value) => changeMode(value as ChatMode)}
         >
-          <SelectTrigger className="w-44" aria-label={`Chế độ của ${title}`}>
+          <SelectTrigger className="w-44" aria-label={i18n("Chế độ của {title}", { title: asText(title) })}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {MODES.map((item) => (
               <SelectItem key={item.value} value={item.value}>
-                {item.label}
+                {i18n(item.label)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -227,18 +233,18 @@ function PolicyEditor({
 
       {current && (
         <p className="text-muted-foreground text-xs leading-relaxed">
-          {current.hint}
+          {i18n(current.hint)}
         </p>
       )}
 
       {mode === "shift" && (
         <p className="text-xs">
-          Lịch ca được xếp ở{" "}
+          {i18n("Lịch ca được xếp ở")}{" "}
           <Link
             href="/settings/chat-shifts"
             className="text-primary font-medium hover:underline"
           >
-            Ca trực
+            {i18n("Ca trực")}
           </Link>
           .
         </p>
@@ -248,7 +254,7 @@ function PolicyEditor({
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           {(mode === "queue" || mode === "shift") && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Cách chọn người</Label>
+              <Label className="text-xs">{i18n("Cách chọn người")}</Label>
               <Select
                 value={config.strategy}
                 onValueChange={(value) =>
@@ -257,38 +263,38 @@ function PolicyEditor({
               >
                 <SelectTrigger
                   className="h-9 w-44"
-                  aria-label={`Cách chọn người của ${title}`}
+                  aria-label={i18n("Cách chọn người của {title}", { title: asText(title) })}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {STRATEGIES.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {i18n(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <p className="text-muted-foreground max-w-xs text-xs">
                 {
-                  STRATEGIES.find((item) => item.value === config.strategy)
-                    ?.hint
+                  i18n(STRATEGIES.find((item) => item.value === config.strategy)
+                    ?.hint)
                 }
               </p>
             </div>
           )}
           <NumberField
             id={`max-open-${key}`}
-            label="Chat tối đa mỗi người"
-            hint="Số chat đang mở một nhân viên được giữ. 0 là không giới hạn. Quản trị viên không bị chặn."
+            label={i18n("Chat tối đa mỗi người")}
+            hint={i18n("Số chat đang mở một nhân viên được giữ. 0 là không giới hạn. Quản trị viên không bị chặn.")}
             value={config.max_open_per_agent}
             onChange={(value) => set("max_open_per_agent", value)}
           />
           {mode === "take" && (
             <NumberField
               id={`fifo-${key}`}
-              label="Chỉ cho nhận chat chờ lâu nhất"
-              hint="Chỉ chừng này chat chờ lâu nhất được bấm Nhận, để không ai chọn chat dễ. 0 là tắt."
+              label={i18n("Chỉ cho nhận chat chờ lâu nhất")}
+              hint={i18n("Chỉ chừng này chat chờ lâu nhất được bấm Nhận, để không ai chọn chat dễ. 0 là tắt.")}
               value={config.fifo_window}
               onChange={(value) => set("fifo_window", value)}
             />
@@ -296,8 +302,8 @@ function PolicyEditor({
           {mode === "shift" && (
             <NumberField
               id={`backup-${key}`}
-              label="Người dự phòng nhận sau (giây)"
-              hint="Chờ chừng này giây mà không có người chính rảnh thì người dự phòng của ca được nhận."
+              label={i18n("Người dự phòng nhận sau (giây)")}
+              hint={i18n("Chờ chừng này giây mà không có người chính rảnh thì người dự phòng của ca được nhận.")}
               value={config.backup_after_s}
               max={600}
               onChange={(value) => set("backup_after_s", value)}
@@ -305,16 +311,16 @@ function PolicyEditor({
           )}
           <NumberField
             id={`release-${key}`}
-            label="Tự trả chat sau (phút)"
-            hint="Khách chờ quá chừng này phút mà chưa được trả lời thì chat tự về hàng chờ và người đó bị báo. 0 là tắt."
+            label={i18n("Tự trả chat sau (phút)")}
+            hint={i18n("Khách chờ quá chừng này phút mà chưa được trả lời thì chat tự về hàng chờ và người đó bị báo. 0 là tắt.")}
             value={config.release_after_minutes}
             max={240}
             onChange={(value) => set("release_after_minutes", value)}
           />
           <NumberField
             id={`alert-${key}`}
-            label="Báo quản trị viên sau (giây)"
-            hint="Chat chờ quá chừng này giây mà chưa ai nhận thì báo admin-partner một lần. 0 là tắt."
+            label={i18n("Báo quản trị viên sau (giây)")}
+            hint={i18n("Chat chờ quá chừng này giây mà chưa ai nhận thì báo admin-partner một lần. 0 là tắt.")}
             value={config.alert_after_s}
             max={3600}
             onChange={(value) => set("alert_after_s", value)}
@@ -339,7 +345,7 @@ function PolicyEditor({
             {save.isPending && (
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
             )}
-            Lưu
+            {i18n("Lưu")}
           </Button>
         </div>
       )}
@@ -348,6 +354,7 @@ function PolicyEditor({
 }
 
 export function ChatDistributionSettings() {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const { data: me } = useMe();
   const tenantId = (me as { tenant_id?: string } | undefined)?.tenant_id ?? "";
@@ -378,7 +385,7 @@ export function ChatDistributionSettings() {
   if (isError || !policies) {
     return (
       <p className="text-muted-foreground py-10 text-center text-sm">
-        Chưa tải được cấu hình chia chat.
+        {i18n("Chưa tải được cấu hình chia chat.")}
       </p>
     );
   }
@@ -388,30 +395,26 @@ export function ChatDistributionSettings() {
       <div className="bg-muted/40 text-muted-foreground flex gap-2 rounded-lg px-3 py-2.5 text-xs leading-relaxed">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>
-          Bật một chế độ chia chat cho kênh sẽ tắt tính năng tự phân công của hệ
-          thống nhắn tin ở kênh đó, để chỉ một bên quyết định người phụ trách.
-          Chọn Thủ công thì cài đặt cũ được khôi phục. Chat đã chờ sẵn lúc bật
-          sẽ vào hàng ngay. Hàng đợi và ca trực cần nhân viên đặt trạng thái Sẵn
-          sàng ở thanh trên cùng.
-          {!hasPermission(PERMISSIONS.EDIT_MESSAGING_INBOX) &&
-            " Bạn chỉ xem được cấu hình."}
+          {i18n("Bật một chế độ chia chat cho kênh sẽ tắt tính năng tự phân công của hệ thống nhắn tin ở kênh đó, để chỉ một bên quyết định người phụ trách. Chọn Thủ công thì cài đặt cũ được khôi phục. Chat đã chờ sẵn lúc bật sẽ vào hàng ngay. Hàng đợi và ca trực cần nhân viên đặt trạng thái Sẵn sàng ở thanh trên cùng.")}
+          {!hasPermission(PERMISSIONS.MANAGE_CHAT_DISTRIBUTION) &&
+            i18n(" Bạn chỉ xem được cấu hình.")}
         </p>
       </div>
 
       <PolicyEditor
-        title="Mặc định của doanh nghiệp"
-        subtitle="Áp cho mọi kênh chưa được đặt riêng bên dưới."
+        title={i18n("Mặc định của doanh nghiệp")}
+        subtitle={i18n("Áp cho mọi kênh chưa được đặt riêng bên dưới.")}
         policy={policies.default}
         inboxId={null}
       />
 
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold">Theo từng kênh</h3>
+        <h3 className="text-sm font-semibold">{i18n("Theo từng kênh")}</h3>
         {inboxesQuery.isLoading ? (
           <Skeleton className="h-28 rounded-xl" />
         ) : inboxes.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            Doanh nghiệp chưa có kênh chat nào.
+            {i18n("Doanh nghiệp chưa có kênh chat nào.")}
           </p>
         ) : (
           inboxes.map((inbox) => {
@@ -422,9 +425,9 @@ export function ChatDistributionSettings() {
             return (
               <PolicyEditor
                 key={inbox.id}
-                title={inbox.name || `Kênh #${inbox.id}`}
+                title={inbox.name || i18n("Kênh #{id}", { id: asText(inbox.id) })}
                 subtitle={inbox.channel_type?.replace("Channel::", "")}
-                badge={own.has(inbox.id) ? "Đặt riêng" : "Theo mặc định"}
+                badge={own.has(inbox.id) ? i18n("Đặt riêng") : i18n("Theo mặc định")}
                 policy={policy}
                 inboxId={inbox.id}
               />

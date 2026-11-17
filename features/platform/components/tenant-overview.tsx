@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Eye, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -22,15 +24,17 @@ import {
 } from "@/hooks/platform/use-platform";
 
 function Metric({ label, value }: { label: string; value: number }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="rounded-lg border p-4">
-      <p className="text-muted-foreground text-xs">{label}</p>
+      <p className="text-muted-foreground text-xs">{i18n(label)}</p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
 
 export function TenantOverview() {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = usePlatformTenants();
   const enterView = useEnterTenantView();
   const [search, setSearch] = useState("");
@@ -49,7 +53,7 @@ export function TenantOverview() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Super Admin</h1>
           <p className="text-muted-foreground text-sm">
-            Quản lý, cấu hình và chuyển sang xem từng doanh nghiệp.
+            {i18n("Quản lý, cấu hình và chuyển sang xem từng doanh nghiệp.")}
           </p>
         </div>
         <TenantFormDialog />
@@ -60,13 +64,13 @@ export function TenantOverview() {
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Metric
-            label="Doanh nghiệp hoạt động"
+            label={i18n("Doanh nghiệp hoạt động")}
             value={data.totals.active_tenants}
           />
-          <Metric label="Người dùng" value={data.totals.users} />
-          <Metric label="Khách hàng" value={data.totals.customers} />
-          <Metric label="Ticket đang mở" value={data.totals.open_tickets} />
-          <Metric label="Cuộc gọi 30 ngày" value={data.totals.calls_30d} />
+          <Metric label={i18n("Người dùng")} value={data.totals.users} />
+          <Metric label={i18n("Khách hàng")} value={data.totals.customers} />
+          <Metric label={i18n("Ticket đang mở")} value={data.totals.open_tickets} />
+          <Metric label={i18n("Cuộc gọi 30 ngày")} value={data.totals.calls_30d} />
         </div>
       )}
 
@@ -75,8 +79,8 @@ export function TenantOverview() {
         <Input
           value={search}
           className="pl-8"
-          placeholder="Tìm doanh nghiệp"
-          aria-label="Tìm doanh nghiệp"
+          placeholder={i18n("Tìm doanh nghiệp")}
+          aria-label={i18n("Tìm doanh nghiệp")}
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
@@ -85,13 +89,13 @@ export function TenantOverview() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Doanh nghiệp</TableHead>
-              <TableHead>Trạng thái</TableHead>
+              <TableHead>{i18n("Doanh nghiệp")}</TableHead>
+              <TableHead>{i18n("Trạng thái")}</TableHead>
               <TableHead>Messaging</TableHead>
-              <TableHead className="text-right">Người dùng</TableHead>
-              <TableHead className="text-right">Khách hàng</TableHead>
-              <TableHead className="text-right">Ticket mở</TableHead>
-              <TableHead className="text-right">Cuộc gọi 30 ngày</TableHead>
+              <TableHead className="text-right">{i18n("Người dùng")}</TableHead>
+              <TableHead className="text-right">{i18n("Khách hàng")}</TableHead>
+              <TableHead className="text-right">{i18n("Ticket mở")}</TableHead>
+              <TableHead className="text-right">{i18n("Cuộc gọi 30 ngày")}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -110,13 +114,13 @@ export function TenantOverview() {
                   <Badge
                     variant={tenant.is_active === 1 ? "secondary" : "outline"}
                   >
-                    {tenant.is_active === 1 ? "Hoạt động" : "Tạm ngưng"}
+                    {tenant.is_active === 1 ? i18n("Hoạt động") : i18n("Tạm ngưng")}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   {tenant.messaging_account_id
                     ? `#${tenant.messaging_account_id}`
-                    : "Chưa có"}
+                    : i18n("Chưa có")}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {tenant.stats.users}

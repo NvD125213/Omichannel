@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ChevronDown, Lightbulb } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,7 @@ export function SettingsGuide({
   exampleCaption = "Ví dụ",
   className,
 }: SettingsGuideProps) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export function SettingsGuide({
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
             <Lightbulb className="size-4" />
           </span>
-          <span className="flex-1 text-sm font-semibold">{title}</span>
+          <span className="flex-1 text-sm font-semibold">{i18n(title)}</span>
           <ChevronDown
             className={cn(
               "text-muted-foreground size-4 transition-transform",
@@ -84,7 +87,11 @@ export function SettingsGuide({
       <CollapsibleContent>
         <div className="grid gap-4 px-4 pb-4 md:grid-cols-[1fr_minmax(0,22rem)]">
           <div className="space-y-3">
-            {intro && <p className="text-muted-foreground text-sm">{intro}</p>}
+            {intro && (
+              <p className="text-muted-foreground text-sm">
+                {typeof intro === "string" ? i18n(intro) : intro}
+              </p>
+            )}
             <ol className="space-y-2.5">
               {steps.map((step, index) => (
                 <li key={step.title} className="flex gap-3">
@@ -92,7 +99,7 @@ export function SettingsGuide({
                     {index + 1}
                   </span>
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-medium">{step.title}</p>
+                    <p className="text-sm font-medium">{i18n(step.title)}</p>
                     {step.body && (
                       <div className="text-muted-foreground text-xs leading-relaxed">
                         {step.body}
@@ -109,13 +116,13 @@ export function SettingsGuide({
               className="text-muted-foreground h-7 px-2 text-xs"
               onClick={() => change(false)}
             >
-              Thu gọn hướng dẫn
+              {i18n("Thu gọn hướng dẫn")}
             </Button>
           </div>
           {example && (
             <figure className="space-y-1.5">
               <figcaption className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
-                {exampleCaption}
+                {i18n(exampleCaption)}
               </figcaption>
               <div className="bg-background pointer-events-none rounded-lg border p-3 shadow-sm select-none">
                 {example}

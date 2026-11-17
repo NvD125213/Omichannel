@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { ReportShell } from "@/features/analytics/components/kit/analytics-page";
 import { DataTable } from "@/features/analytics/components/kit/data-table";
 import { TileGrid } from "@/features/analytics/components/kit/metric-tile";
@@ -16,10 +20,11 @@ import {
 import type { AgentScore, AgentsReport, AnalyticsRange } from "@/services/analytics/service";
 
 function name(agent: AgentScore) {
-  return agent.name ?? "Không xác định";
+  return agent.name ?? tr("Không xác định");
 }
 
 function AgentsBody({ report }: { report: AgentsReport }) {
+  const { tx: i18n } = useLocale();
   const { agents, totals } = report;
   const self = report.scope === "self";
   const byResolved = [...agents].sort((a, b) => b.tickets.resolved - a.tickets.resolved);
@@ -28,27 +33,27 @@ function AgentsBody({ report }: { report: AgentsReport }) {
   return (
     <>
       <Section
-        title={self ? "Tóm tắt của bạn" : "Tổng cộng"}
-        description="Cộng số liệu của các nhân viên đang hoạt động trong kỳ đã chọn."
+        title={self ? i18n("Tóm tắt của bạn") : i18n("Tổng cộng")}
+        description={i18n("Cộng số liệu của các nhân viên đang hoạt động trong kỳ đã chọn.")}
       >
         <TileGrid>
-          {!self && <StatTile label="Nhân viên" value={formatNumber(totals.agents)} hideDelta />}
-          <StatTile label="Ticket đã xử lý" value={formatNumber(totals.tickets_resolved)} hideDelta />
+          {!self && <StatTile label={i18n("Nhân viên")} value={formatNumber(totals.agents)} hideDelta />}
+          <StatTile label={i18n("Ticket đã xử lý")} value={formatNumber(totals.tickets_resolved)} hideDelta />
           <StatTile
-            label="Ticket đang mở"
+            label={i18n("Ticket đang mở")}
             value={formatNumber(totals.tickets_open)}
             hideDelta
             footnote="Hiện tại, không theo kỳ"
           />
-          <StatTile label="Cuộc gọi đã nghe" value={formatNumber(totals.calls_answered)} hideDelta />
-          <StatTile label="Thời lượng đàm thoại" value={valueNode(totals.talk_seconds, "sec")} hideDelta />
-          <StatTile label="Tin nhắn đã gửi" value={formatNumber(totals.messages_sent)} hideDelta />
+          <StatTile label={i18n("Cuộc gọi đã nghe")} value={formatNumber(totals.calls_answered)} hideDelta />
+          <StatTile label={i18n("Thời lượng đàm thoại")} value={valueNode(totals.talk_seconds, "sec")} hideDelta />
+          <StatTile label={i18n("Tin nhắn đã gửi")} value={formatNumber(totals.messages_sent)} hideDelta />
         </TileGrid>
       </Section>
 
       {!self && agents.length > 1 && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Ticket đã xử lý" description="Theo từng nhân viên trong kỳ">
+          <Panel title={i18n("Ticket đã xử lý")} description={i18n("Theo từng nhân viên trong kỳ")}>
             <RankedBars
               items={byResolved.map((agent) => ({
                 key: agent.user_id,
@@ -57,7 +62,7 @@ function AgentsBody({ report }: { report: AgentsReport }) {
               }))}
             />
           </Panel>
-          <Panel title="Thời lượng đàm thoại" description="Tổng thời gian nói chuyện của cuộc gọi đã nghe">
+          <Panel title={i18n("Thời lượng đàm thoại")} description={i18n("Tổng thời gian nói chuyện của cuộc gọi đã nghe")}>
             <RankedBars
               items={byTalk.map((agent) => ({
                 key: agent.user_id,
@@ -71,15 +76,15 @@ function AgentsBody({ report }: { report: AgentsReport }) {
       )}
 
       <Section
-        title="Bảng điểm chi tiết"
-        description="Bấm vào tên cột để sắp xếp. Tin nhắn và hội thoại đo từ thao tác trên OmniHub, không phải toàn bộ lịch sử trò chuyện."
+        title={i18n("Bảng điểm chi tiết")}
+        description={i18n("Bấm vào tên cột để sắp xếp. Tin nhắn và hội thoại đo từ thao tác trên OmniHub, không phải toàn bộ lịch sử trò chuyện.")}
       >
         <Panel bodyClassName="p-0 sm:p-2">
           <DataTable
             rows={agents}
             rowKey={(agent) => agent.user_id}
             initialSort={{ key: "resolved", direction: "desc" }}
-            emptyText="Chưa có nhân viên nào đang hoạt động."
+            emptyText={i18n("Chưa có nhân viên nào đang hoạt động.")}
             columns={[
               {
                 key: "name",

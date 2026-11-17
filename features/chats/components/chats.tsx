@@ -1,5 +1,11 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
+
 import {
   ArrowLeft,
   ArrowLeftCircleIcon,
@@ -177,10 +183,11 @@ function ConversationListStatusBadge({
 }
 
 function ConversationListCountBadge({ count }: { count: number }) {
+  const { tx: i18n } = useLocale();
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-2 text-[11px] font-semibold leading-none tabular-nums text-primary">
       {count}
-      <span className="font-normal text-primary/75">cuộc</span>
+      <span className="font-normal text-primary/75">{i18n("cuộc")}</span>
     </span>
   );
 }
@@ -200,6 +207,7 @@ function ChatFilterSearchButton({
   iconClassName = "size-4",
   tooltipSide = "top",
 }: ChatFilterSearchButtonProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -210,8 +218,8 @@ function ChatFilterSearchButton({
           className={cn("relative shrink-0 cursor-pointer", buttonClassName)}
           aria-label={
             activeFilterCount > 0
-              ? `Mở bộ lọc (${activeFilterCount} điều kiện)`
-              : "Mở sidebar tìm kiếm"
+              ? i18n("Mở bộ lọc ({activeFilterCount} điều kiện)", { activeFilterCount: asText(activeFilterCount) })
+              : i18n("Mở sidebar tìm kiếm")
           }
         >
           <Search className={iconClassName} />
@@ -224,8 +232,8 @@ function ChatFilterSearchButton({
       </TooltipTrigger>
       <TooltipContent side={tooltipSide}>
         {activeFilterCount > 0
-          ? `Bộ lọc (${activeFilterCount} điều kiện)`
-          : "Mở sidebar tìm kiếm"}
+          ? i18n("Bộ lọc ({activeFilterCount} điều kiện)", { activeFilterCount: asText(activeFilterCount) })
+          : i18n("Mở sidebar tìm kiếm")}
       </TooltipContent>
     </Tooltip>
   );
@@ -248,6 +256,7 @@ function ChatFilterSaveButton({
   iconClassName = "size-4",
   tooltipSide = "top",
 }: ChatFilterSaveButtonProps) {
+  const { tx: i18n } = useLocale();
   const label = mode === "update" ? "Cập nhật bộ lọc" : "Lưu bộ lọc";
 
   return (
@@ -259,7 +268,7 @@ function ChatFilterSaveButton({
           onClick={onClick}
           disabled={disabled}
           className={cn("shrink-0 cursor-pointer", buttonClassName)}
-          aria-label={label}
+          aria-label={i18n(label)}
         >
           {mode === "update" ? (
             <PenBox className={iconClassName} />
@@ -268,7 +277,7 @@ function ChatFilterSaveButton({
           )}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side={tooltipSide}>{label}</TooltipContent>
+      <TooltipContent side={tooltipSide}>{i18n(label)}</TooltipContent>
     </Tooltip>
   );
 }
@@ -286,6 +295,7 @@ function ChatFilterDeleteButton({
   iconClassName = "size-4",
   tooltipSide = "top",
 }: ChatFilterDeleteButtonProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -297,12 +307,12 @@ function ChatFilterDeleteButton({
             "shrink-0 cursor-pointer text-destructive hover:bg-destructive/10 hover:text-destructive",
             buttonClassName,
           )}
-          aria-label="Xóa bộ lọc"
+          aria-label={i18n("Xóa bộ lọc")}
         >
           <Trash2 className={iconClassName} />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side={tooltipSide}>Xóa bộ lọc</TooltipContent>
+      <TooltipContent side={tooltipSide}>{i18n("Xóa bộ lọc")}</TooltipContent>
     </Tooltip>
   );
 }
@@ -351,6 +361,7 @@ function FilterActionsMenu({
   tooltipSide = "top",
   menuSide = "bottom",
 }: FilterActionsMenuProps) {
+  const { tx: i18n } = useLocale();
   const saveLabel =
     customFilterDialogMode === "update" ? "Cập nhật bộ lọc" : "Lưu bộ lọc";
 
@@ -367,13 +378,13 @@ function FilterActionsMenu({
                 FILTER_TOOLBAR_ICON_BUTTON_CLASS,
                 triggerClassName,
               )}
-              aria-label="Thao tác bộ lọc"
+              aria-label={i18n("Thao tác bộ lọc")}
             >
               <EllipsisVertical className={FILTER_TOOLBAR_ICON_CLASS} />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <TooltipContent side={tooltipSide}>Thao tác bộ lọc</TooltipContent>
+        <TooltipContent side={tooltipSide}>{i18n("Thao tác bộ lọc")}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" side={menuSide} className="w-48">
         <DropdownMenuItem
@@ -381,7 +392,7 @@ function FilterActionsMenu({
           disabled={appliedFilterCount === 0}
         >
           <RotateCcw className="size-4" />
-          Reset bộ lọc
+          {i18n("Reset bộ lọc")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={onOpenSaveDialog}
@@ -402,7 +413,7 @@ function FilterActionsMenu({
               onClick={onOpenDeleteDialog}
             >
               <Trash2 className="size-4" />
-              Xóa bộ lọc
+              {i18n("Xóa bộ lọc")}
             </DropdownMenuItem>
           </>
         )}
@@ -422,6 +433,7 @@ function ChatSidebarFilterToolbar({
   onOpenDeleteDialog,
   compact = false,
 }: ChatSidebarFilterToolbarProps) {
+  const { tx: i18n } = useLocale();
   const sharedMenuProps: FilterActionsMenuProps = {
     appliedFilterCount,
     customFilterDialogMode,
@@ -471,12 +483,12 @@ function ChatSidebarFilterToolbar({
               "cursor-pointer shrink-0",
               FILTER_TOOLBAR_ICON_BUTTON_CLASS,
             )}
-            aria-label="Reset bộ lọc"
+            aria-label={i18n("Reset bộ lọc")}
           >
             <RotateCcw className={FILTER_TOOLBAR_ICON_CLASS} />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Reset bộ lọc</TooltipContent>
+        <TooltipContent>{i18n("Reset bộ lọc")}</TooltipContent>
       </Tooltip>
       <ChatFilterSaveButton
         mode={customFilterDialogMode}
@@ -505,6 +517,7 @@ function ChatSidebarCollapsedHeader({
   onExpand,
   filterToolbar,
 }: ChatSidebarCollapsedHeaderProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex h-full w-full">
       <div className="flex w-16 shrink-0 items-center justify-center border-r px-1 py-2">
@@ -518,12 +531,12 @@ function ChatSidebarCollapsedHeader({
                 "shrink-0 cursor-pointer shadow-sm",
                 FILTER_TOOLBAR_ICON_BUTTON_CLASS,
               )}
-              aria-label="Mở danh sách trò chuyện"
+              aria-label={i18n("Mở danh sách trò chuyện")}
             >
               <ArrowRightCircleIcon className={FILTER_TOOLBAR_ICON_CLASS} />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">Mở danh sách trò chuyện</TooltipContent>
+          <TooltipContent side="right">{i18n("Mở danh sách trò chuyện")}</TooltipContent>
         </Tooltip>
       </div>
       <div className="flex min-w-0 w-20 flex-1 items-center justify-center px-1 py-2">
@@ -705,6 +718,7 @@ const normalizeConversationCached = (
 };
 
 export function Chat() {
+  const { tx: i18n } = useLocale();
   const users = NO_USERS;
   const [query, setQuery] = useQueryParams({
     conversation_id: StringParam,
@@ -1033,6 +1047,34 @@ export function Chat() {
     }
     setQueryRef.current({ conversation_id: id, message_id: undefined }, "replaceIn");
   }, []);
+
+  // J/K: hội thoại kế tiếp/trước theo đúng thứ tự đang hiện trong danh sách; R: đưa con trỏ vào ô soạn
+  const stepConversation = useCallback(
+    (direction: 1 | -1) => {
+      const ids = [
+        ...new Set(
+          Array.from(document.querySelectorAll<HTMLElement>("[data-conversation-id]"), (row) =>
+            row.getAttribute("data-conversation-id"),
+          ).filter((id): id is string => !!id),
+        ),
+      ];
+      if (ids.length === 0) return;
+      const current = selectedFromQueryRef.current;
+      const index = current ? ids.indexOf(current) : -1;
+      const next = ids[index < 0 ? 0 : Math.min(ids.length - 1, Math.max(0, index + direction))];
+      if (!next || next === current) return;
+      handleSelectConversationFromList(next);
+      document
+        .querySelector(`[data-conversation-id="${CSS.escape(next)}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    },
+    [handleSelectConversationFromList],
+  );
+  useShortcut("chats.next", () => stepConversation(1));
+  useShortcut("chats.prev", () => stepConversation(-1));
+  useShortcut("chats.reply", () => {
+    document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]")?.focus();
+  });
 
   const handleBackToList = useCallback(() => {
     if (pushedSelectionRef.current) {
@@ -1505,7 +1547,7 @@ export function Chat() {
                 <h2 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold leading-none">
                   <MessagesSquare className="size-4 shrink-0" />
                   <span className="hidden min-w-0 truncate py-1 whitespace-nowrap @[23rem]/left:inline">
-                    Trò chuyện
+                    {i18n("Trò chuyện")}
                   </span>
                   {conversationListStatus.length > 0 && (
                     <ConversationListStatusBadge
@@ -1532,11 +1574,11 @@ export function Chat() {
                         setIsNotificationSidebarCollapsed((prev) => !prev)
                       }
                       className="size-9 shrink-0 cursor-pointer"
-                      title="Thư mục"
+                      title={i18n("Thư mục")}
                       aria-label={
                         isNotificationSidebarCollapsed
-                          ? "Mở thư mục hội thoại"
-                          : "Đóng thư mục hội thoại"
+                          ? i18n("Mở thư mục hội thoại")
+                          : i18n("Đóng thư mục hội thoại")
                       }
                       aria-pressed={!isNotificationSidebarCollapsed}
                     >
@@ -1553,13 +1595,13 @@ export function Chat() {
                             setIsConversationListCollapsed(true);
                           }}
                           className="cursor-pointer shrink-0"
-                          aria-label="Thu gọn danh sách trò chuyện"
+                          aria-label={i18n("Thu gọn danh sách trò chuyện")}
                         >
                           <ArrowLeftCircleIcon className="size-5" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        Thu gọn danh sách trò chuyện
+                        {i18n("Thu gọn danh sách trò chuyện")}
                       </TooltipContent>
                     </Tooltip>
                   ) : (
@@ -1575,11 +1617,11 @@ export function Chat() {
                           setIsNotificationSidebarCollapsed((prev) => !prev)
                         }
                         className="size-7 p-0"
-                        title="Thư mục"
+                        title={i18n("Thư mục")}
                         aria-label={
                           isNotificationSidebarCollapsed
-                            ? "Mở cột thư mục"
-                            : "Đóng cột thư mục"
+                            ? i18n("Mở cột thư mục")
+                            : i18n("Đóng cột thư mục")
                         }
                       >
                         <PanelLeft className="size-4" />
@@ -1593,11 +1635,11 @@ export function Chat() {
                           setIsConversationListCollapsed((prev) => !prev)
                         }
                         className="size-7 p-0"
-                        title="Danh sách"
+                        title={i18n("Danh sách")}
                         aria-label={
                           isConversationListCollapsed
-                            ? "Mở danh sách trò chuyện"
-                            : "Đóng danh sách trò chuyện"
+                            ? i18n("Mở danh sách trò chuyện")
+                            : i18n("Đóng danh sách trò chuyện")
                         }
                       >
                         <List className="size-4" />
@@ -1669,7 +1711,7 @@ export function Chat() {
                 size="icon"
                 onClick={handleBackToList}
                 className="size-10 shrink-0 cursor-pointer"
-                aria-label="Quay lại danh sách trò chuyện"
+                aria-label={i18n("Quay lại danh sách trò chuyện")}
               >
                 <ArrowLeft className="size-5" />
               </Button>
@@ -1713,10 +1755,11 @@ export function Chat() {
                   conversationId={selectedConversation}
                   onSendMessage={handleSendMessage}
                   contactName={currentConversation?.name}
+                  isZaloGroup={Boolean(currentConversation?.meta?.sender?.identifier?.startsWith("zpg:"))}
                   placeholder={
                     isNarrow
-                      ? "Nhập tin nhắn..."
-                      : `Nhắn tin cho ${currentConversation?.name || ""}...`
+                      ? i18n("Nhập tin nhắn...")
+                      : i18n("Nhắn tin cho {v0}...", { v0: asText(currentConversation?.name || "") })
                   }
                   replyDraft={replyDraft}
                   onClearReply={() => setReplyDraft(null)}
@@ -1728,8 +1771,8 @@ export function Chat() {
               <div className="flex-1 p-4">
                 <EmptyData
                   icon={MessagesSquare}
-                  title="Chưa chọn cuộc trò chuyện"
-                  description="Vui lòng chọn một cuộc trò chuyện ở danh sách bên trái để bắt đầu."
+                  title={i18n("Chưa chọn cuộc trò chuyện")}
+                  description={i18n("Vui lòng chọn một cuộc trò chuyện ở danh sách bên trái để bắt đầu.")}
                   showButton={false}
                   className="h-full"
                 />
@@ -1773,7 +1816,7 @@ export function Chat() {
                   !isChatFilterActive
                 }
               >
-                Xóa bộ lọc{" "}
+                {i18n("Xóa bộ lọc")}{" "}
               </Button>
               <Button
                 type="button"
@@ -1784,7 +1827,7 @@ export function Chat() {
                   isApplyingChatFilter
                 }
               >
-                {isApplyingChatFilter ? "Đang lọc..." : "Áp dụng bộ lọc"}
+                {isApplyingChatFilter ? i18n("Đang lọc...") : i18n("Áp dụng bộ lọc")}
               </Button>
             </div>
           }
@@ -1804,18 +1847,18 @@ export function Chat() {
         <ConfirmDialog
           open={isCustomFilterDeleteDialogOpen}
           onOpenChange={setIsCustomFilterDeleteDialogOpen}
-          title="Xóa bộ lọc"
+          title={i18n("Xóa bộ lọc")}
           description={
             <>
-              Bạn có chắc muốn xóa bộ lọc{" "}
+              {i18n("Bạn có chắc muốn xóa bộ lọc")}{" "}
               <span className="font-medium text-foreground">
-                {selectedSidebarCustomFilter?.name?.trim() || "bộ lọc này"}
+                {selectedSidebarCustomFilter?.name?.trim() || i18n("bộ lọc này")}
               </span>
               ?
             </>
           }
-          confirmText="Xóa bộ lọc"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa bộ lọc")}
+          cancelText={i18n("Hủy")}
           loading={isDeletingCustomFilter}
           onConfirm={handleConfirmDeleteCustomFilter}
         />

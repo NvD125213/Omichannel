@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Download, PlusCircle, Search, Settings2, X } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import debounce from "lodash/debounce";
@@ -58,6 +60,7 @@ function FacetedFilter<TData>({
   title,
   options,
 }: FacetedFilterProps<TData>) {
+  const { tx: i18n } = useLocale();
   const column = table.getColumn(columnId);
   const facets = column?.getFacetedUniqueValues();
   const selectedValues = new Set(column?.getFilterValue() as string[]);
@@ -87,7 +90,7 @@ function FacetedFilter<TData>({
                     variant="secondary"
                     className="rounded-sm px-1 font-normal"
                   >
-                    {selectedValues.size} đã chọn
+                    {selectedValues.size} {i18n("đã chọn")}
                   </Badge>
                 ) : (
                   options
@@ -98,7 +101,7 @@ function FacetedFilter<TData>({
                         key={option.value}
                         className="cursor-pointer rounded-sm px-1 font-normal"
                       >
-                        {option.label}
+                        {i18n(option.label)}
                       </Badge>
                     ))
                 )}
@@ -111,7 +114,7 @@ function FacetedFilter<TData>({
         <Command>
           <CommandInput placeholder={title} />
           <CommandList>
-            <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
+            <CommandEmpty>{i18n("Không tìm thấy kết quả.")}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -132,7 +135,7 @@ function FacetedFilter<TData>({
                     className="cursor-pointer"
                   >
                     <Checkbox checked={isSelected} className="mr-2" />
-                    <span>{option.label}</span>
+                    <span>{i18n(option.label)}</span>
                     {facets?.get(option.value) && (
                       <span className="ml-auto flex size-4 items-center justify-center font-mono text-xs">
                         {facets.get(option.value)}
@@ -150,7 +153,7 @@ function FacetedFilter<TData>({
                     onSelect={() => column?.setFilterValue(undefined)}
                     className="cursor-pointer justify-center text-center"
                   >
-                    Xóa bộ lọc
+                    {i18n("Xóa bộ lọc")}
                   </CommandItem>
                 </CommandGroup>
               </>
@@ -173,16 +176,17 @@ export function DataTableViewOptions<TData>({
 }: {
   table: Table<TData>;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 cursor-pointer">
           <Settings2 className="size-4" />
-          Hiển thị
+          {i18n("Hiển thị")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[180px]">
-        <DropdownMenuLabel>Hiển thị cột</DropdownMenuLabel>
+        <DropdownMenuLabel>{i18n("Hiển thị cột")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()
@@ -211,12 +215,13 @@ export function DataTableToolbar<TData>({
   table,
   title = "Danh sách phòng ban",
 }: DataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   const isFiltered = table.getState().columnFilters.length > 0;
 
   return (
     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{i18n(title)}</h2>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <DepartmentFormDialog />

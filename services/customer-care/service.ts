@@ -69,10 +69,90 @@ export interface CareSettings {
   restrict_to_group: boolean;
   /** Chat tự giao ưu tiên thành viên nhóm phụ trách khách */
   chat_prefer_owner_group: boolean;
+  /** Tạo việc trước ngày dịp chừng này ngày, theo loại dịp */
+  occasion_lead_days: Record<OccasionKind, number>;
+  /** Việc định kỳ đến hạn mà sắp có dịp trong chừng này ngày thì dời tới sau dịp; 0 là không dời */
+  occasion_quiet_days: number;
   channels: Record<string, string>;
 }
 
-export type CareSettingsUpdate = Partial<Omit<CareSettings, "channels">>;
+export type CareSettingsUpdate = Partial<
+  Omit<CareSettings, "channels" | "occasion_lead_days">
+> & { occasion_lead_days?: Partial<Record<OccasionKind, number>> };
+
+export type OccasionKind =
+  | "birthday"
+  | "founding_day"
+  | "customer_since"
+  | "contract_end"
+  | "custom";
+
+/** Một dịp chăm sóc của khách hoặc của một đầu mối. Khớp app/services/v1/handle_care_occasion.py */
+export interface CareOccasion {
+  id: string;
+  customer_id: string;
+  person: { id: string; name: string; kind: CustomerKind } | null;
+  kind: OccasionKind;
+  kind_label: string;
+  label: string | null;
+  /** Tên hiển thị: "Sinh nhật", "Hết hạn hợp đồng (Tổng đài)", hoặc tên dịp tự đặt */
+  name: string;
+  month: number;
+  day: number;
+  /** Rỗng khi chỉ biết ngày và tháng */
+  year: number | null;
+  recurs_yearly: boolean;
+  /** Rỗng là theo mặc định của doanh nghiệp */
+  remind_before_days: number | null;
+  effective_remind_days: number;
+  note: string | null;
+  /** Lần kế tiếp, dạng YYYY-MM-DD; rỗng khi dịp một lần đã qua */
+  next_on: string | null;
+  days_left: number | null;
+  /** "tròn 30 tuổi", "10 năm thành lập"; rỗng khi không biết năm gốc */
+  milestone: string | null;
+}
+
+export interface UpcomingOccasion extends CareOccasion {
+  next_on: string;
+  days_left: number;
+  unit: { id: string; name: string; kind: CustomerKind };
+  owner_group: { id: string; name: string } | null;
+  phone: string | null;
+  last_contact_at: string | null;
+  /** Việc đã tạo cho lần dịp này; rỗng khi chưa tới ngày nhắc */
+  task: {
+    id: string;
+    status: "open" | "done" | "cancelled";
+    assignee: CarePerson | null;
+  } | null;
+}
+
+export interface OccasionPayload {
+  kind: OccasionKind;
+  label?: string | null;
+  month: number;
+  day: number;
+  year?: number | null;
+  recurs_yearly?: boolean;
+  remind_before_days?: number | null;
+  note?: string | null;
+}
+
+export interface ListOccasionsParams {
+  days?: number;
+  /** "mine" | "none" | id nhóm */
+  group?: string;
+  kind?: OccasionKind;
+  page?: number;
+  page_size?: number;
+}
+
+export interface ListOccasionsResult {
+  items: UpcomingOccasion[];
+  days: number;
+  pagination: ListCareCustomersResult["pagination"];
+}
 
 export interface CareRule {
   id: string;
@@ -135,6 +215,17 @@ export interface CareUnit {
   care_state: CareState;
   health_status: HealthLevel | null;
   health_reasons: HealthReason[];
+  /** Dịp gần nhất trong 30 ngày tới của khách hoặc một đầu mối */
+  next_occasion: {
+    id: string;
+    kind: OccasionKind;
+    name: string;
+    next_on: string;
+    days_left: number;
+    milestone: string | null;
+    /** Có khi dịp là của một đầu mối, không phải của chính đơn vị */
+    person: CarePerson | null;
+  } | null;
   care_task: {
     id: string;
     due_at: string | null;
@@ -172,6 +263,9 @@ export interface CareCard {
   contacts: CareContact[];
   /** Số ngày phải liên hệ lại theo quy tắc đang áp dụng; null khi chưa có quy tắc */
   interval_days: number | null;
+  /** Dịp của đơn vị chăm sóc và các đầu mối, gần nhất trước */
+  occasions: CareOccasion[];
+  occasion_quiet_days: number;
 }
 
 export interface CareCustomerUpdate {
@@ -355,6 +449,47 @@ export const customerCareService = {
       (
         await apiClient.get<ApiBody<CareCard>>(
           `${BASE}/customers/${customerId}`,
+        )
+      ).data,
+    ),
+
+  occasions: async (params: ListOccasionsParams) =>
+    unwrap(
+      (
+        await apiClient.get<ApiBody<ListOccasionsResult>>(`${BASE}/occasions`, {
+          params: cleanParams(params),
+        })
+      ).data,
+    ),
+
+  createOccasion: async (customerId: string, payload: OccasionPayload) =>
+    unwrap(
+      (
+        await apiClient.post<ApiBody<CareOccasion>>(
+          `${BASE}/customers/${customerId}/occasions`,
+          payload,
+        )
+      ).data,
+    ),
+
+  updateOccasion: async (
+    id: string,
+    payload: Partial<Omit<OccasionPayload, "kind">>,
+  ) =>
+    unwrap(
+      (
+        await apiClient.patch<ApiBody<CareOccasion>>(
+          `${BASE}/occasions/${id}`,
+          payload,
+        )
+      ).data,
+    ),
+
+  deleteOccasion: async (id: string) =>
+    unwrap(
+      (
+        await apiClient.delete<ApiBody<{ id: string }>>(
+          `${BASE}/occasions/${id}`,
         )
       ).data,
     ),

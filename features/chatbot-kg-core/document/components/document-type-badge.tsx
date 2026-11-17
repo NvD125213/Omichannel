@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { LucideIcon } from "lucide-react";
 import {
   AlignLeft,
@@ -204,6 +206,7 @@ function TypeBadge({
   meta: BadgeMeta;
   title?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { label, Icon, className } = meta;
 
   return (
@@ -216,7 +219,7 @@ function TypeBadge({
       )}
     >
       <Icon className="size-3 shrink-0 opacity-90" />
-      <span className="max-w-24 truncate">{label}</span>
+      <span className="max-w-24 truncate">{i18n(label)}</span>
     </Badge>
   );
 }

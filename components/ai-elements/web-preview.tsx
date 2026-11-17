@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -158,7 +160,9 @@ export const WebPreviewNavigationButton = ({
   tooltip,
   children,
   ...props
-}: WebPreviewNavigationButtonProps) => (
+}: WebPreviewNavigationButtonProps) => {
+  const { tx: i18n } = useLocale();
+  return ((
   <TooltipProvider>
     <Tooltip>
       <TooltipTrigger asChild>
@@ -174,11 +178,12 @@ export const WebPreviewNavigationButton = ({
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        <p>{tooltip}</p>
+        <p>{i18n(tooltip)}</p>
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>
-);
+));
+};
 
 export type WebPreviewScriptProps = ComponentProps<typeof SelectTrigger> & {
   placeholder?: string;
@@ -189,6 +194,7 @@ export const WebPreviewScript = ({
   placeholder = "Select script",
   ...props
 }: WebPreviewScriptProps) => {
+  const { tx: i18n } = useLocale();
   const { scripts, scriptId, setScriptId } = useWebPreview();
 
   if (!scripts.length) return null;
@@ -200,16 +206,16 @@ export const WebPreviewScript = ({
         {...props}
       >
         <FileCode2Icon className="size-4 shrink-0 text-muted-foreground" />
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={i18n(placeholder)} />
       </SelectTrigger>
       <SelectContent>
         {scripts.map((item) => (
           <SelectItem key={item.id} value={item.id} textValue={item.label}>
             <span className="flex min-w-0 flex-col gap-0.5 py-0.5">
-              <span className="text-sm font-medium">{item.label}</span>
+              <span className="text-sm font-medium">{i18n(item.label)}</span>
               {item.description ? (
                 <span className="text-xs font-normal text-muted-foreground">
-                  {item.description}
+                  {i18n(item.description)}
                 </span>
               ) : null}
             </span>

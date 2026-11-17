@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Download, Lock, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { EmptyData } from "@/components/empty-data";
@@ -48,6 +50,7 @@ function PageContent({
   scrollable,
   children,
 }: AnalyticsPageProps) {
+  const { tx: i18n } = useLocale();
   const [value, setValue] = useState<StartEndDateTimeValue>(getDefaultLast7DaysRange);
   const range = useMemo<AnalyticsRange>(() => {
     const formats = toStartEndDateTimeFormats(value);
@@ -73,7 +76,7 @@ function PageContent({
               value={value}
               onChange={setValue}
               numberOfMonths={2}
-              placeholder="Chọn khoảng thời gian"
+              placeholder={i18n("Chọn khoảng thời gian")}
               align="end"
             />
           </div>
@@ -81,7 +84,7 @@ function PageContent({
         {isValid ? (
           children(range)
         ) : (
-          <p className="text-muted-foreground text-sm">Khoảng ngày chưa hợp lệ.</p>
+          <p className="text-muted-foreground text-sm">{i18n("Khoảng ngày chưa hợp lệ.")}</p>
         )}
       </div>
     </div>
@@ -96,11 +99,13 @@ export function AnalyticsPage({ permissions, ...props }: AnalyticsPageProps) {
   );
 }
 
+/** Báo cáo dùng quyền báo cáo hội thoại (chia chat). Các báo cáo khác truyền quyền riêng của mình. */
 export const REPORT_PERMISSIONS: Permission[] = [PERMISSIONS.VIEW_MESSAGING_REPORTS];
 
 function ShellSkeleton() {
+  const { tx: i18n } = useLocale();
   return (
-    <div className="space-y-6" aria-busy aria-label="Đang tải báo cáo">
+    <div className="space-y-6" aria-busy aria-label={i18n("Đang tải báo cáo")}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[0, 1, 2, 3].map((item) => (
           <Skeleton key={item} className="h-32 rounded-xl" />
@@ -130,6 +135,7 @@ export function ReportShell<K extends AnalyticsKind>({
   note?: (data: AnalyticsReportMap[K]) => ReactNode;
   children: (data: AnalyticsReportMap[K]) => ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   const query = useAnalyticsReport(kind, range);
   const exportReport = useExportAnalytics(kind);
   const data = query.data;
@@ -140,15 +146,15 @@ export function ReportShell<K extends AnalyticsKind>({
       return denied ? (
         <EmptyData
           icon={Lock}
-          title="Bạn chưa có quyền xem báo cáo này"
+          title={i18n("Bạn chưa có quyền xem báo cáo này")}
           description={query.error.message}
           showButton={false}
         />
       ) : (
         <EmptyData
           icon={TriangleAlert}
-          title="Không tải được báo cáo"
-          description={query.error.message || "Hệ thống chưa phản hồi. Bạn thử lại sau ít phút."}
+          title={i18n("Không tải được báo cáo")}
+          description={query.error.message || i18n("Hệ thống chưa phản hồi. Bạn thử lại sau ít phút.")}
           buttonText="Thử lại"
           onButtonClick={() => void query.refetch()}
         />
@@ -164,8 +170,8 @@ export function ReportShell<K extends AnalyticsKind>({
     <div data-analytics-frame data-refreshing={query.isFetching ? "true" : "false"}>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground text-xs leading-relaxed">
-          {scope === "self" ? "Số liệu của riêng bạn" : "Số liệu toàn doanh nghiệp"}
-          {" · "}so sánh với kỳ trước ({formatRange(previous.since, previous.until)})
+          {scope === "self" ? i18n("Số liệu của riêng bạn") : i18n("Số liệu toàn doanh nghiệp")}
+          {" · "}{i18n("so sánh với kỳ trước (")}{formatRange(previous.since, previous.until)})
           {note && <> · {note(data)}</>}
         </p>
         <Button
@@ -175,7 +181,7 @@ export function ReportShell<K extends AnalyticsKind>({
           onClick={() => exportReport.mutate(range)}
         >
           <Download className="size-4" aria-hidden />
-          {exportReport.isPending ? "Đang xuất..." : "Xuất Excel"}
+          {exportReport.isPending ? i18n("Đang xuất...") : i18n("Xuất Excel")}
         </Button>
       </div>
       <div className="space-y-6">{children(data)}</div>

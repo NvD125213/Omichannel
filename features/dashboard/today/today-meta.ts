@@ -9,6 +9,7 @@ import {
   ListChecks,
   type LucideIcon,
 } from "lucide-react";
+import type { Locale } from "@/lib/i18n/translate";
 import type {
   TodayItem,
   TodayKind,
@@ -118,9 +119,133 @@ export const WEEKDAY_NAMES = [
 ];
 export const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
-export function formatTodayLong(value: string) {
+export function formatTodayLong(value: string, locale: Locale = "vi") {
   const date = parseDay(value);
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }).format(date);
+  }
   return `${WEEKDAY_NAMES[date.getDay()]}, ${date.getDate()} tháng ${date.getMonth() + 1}, ${date.getFullYear()}`;
+}
+
+const WEEKDAY_SHORT_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function weekdayShort(date: Date, locale: Locale) {
+  return locale === "en"
+    ? WEEKDAY_SHORT_EN[date.getDay()]
+    : WEEKDAY_SHORT[date.getDay()];
+}
+
+export function weekdayLong(date: Date, locale: Locale) {
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(date);
+  }
+  return WEEKDAY_NAMES[date.getDay()];
+}
+
+/** Câu đếm: tiếng Việt một dạng, tiếng Anh tách số ít. `{n}` được thay bằng số. */
+export function countLabel(
+  locale: Locale,
+  count: number,
+  vi: string,
+  enOne: string,
+  enMany: string,
+) {
+  const template = locale === "en" ? (count === 1 ? enOne : enMany) : vi;
+  return template.replaceAll("{n}", String(count));
+}
+
+function englishCount(count: string, one: string, many: string) {
+  return `${count} ${count === "1" ? one : many}`;
+}
+
+/** "5 phút", "2 giờ", "1 giờ 30 phút", "3 ngày 2 giờ" — cùng dạng duration_text của backend. */
+export function localizeDuration(locale: Locale, text: string) {
+  if (locale !== "en") return text;
+  const minute = /^(\d+) phút$/.exec(text);
+  if (minute) return englishCount(minute[1], "minute", "minutes");
+  const hour = /^(\d+) giờ(?: (\d+) phút)?$/.exec(text);
+  if (hour) {
+    const hours = englishCount(hour[1], "hour", "hours");
+    return hour[2]
+      ? `${hours} ${englishCount(hour[2], "minute", "minutes")}`
+      : hours;
+  }
+  const day = /^(\d+) ngày(?: (\d+) giờ)?$/.exec(text);
+  if (day) {
+    const days = englishCount(day[1], "day", "days");
+    return day[2] ? `${days} ${englishCount(day[2], "hour", "hours")}` : days;
+  }
+  return text;
+}
+
+/** Lý do trên từng việc do API viết tiếng Việt. Dịch theo mẫu đã biết, câu lạ giữ nguyên. */
+export function localizeReason(locale: Locale, reason: string): string {
+  if (locale !== "en" || !reason) return reason;
+  const grouped = /^Nhóm chưa ai nhận · (.+)$/.exec(reason);
+  if (grouped) {
+    return `Nobody in the group has taken this · ${localizeReason(locale, grouped[1])}`;
+  }
+  const rules: Array<[RegExp, (match: RegExpExecArray) => string]> = [
+    [
+      /^Quá hạn (.+)$/,
+      (match) => `Overdue by ${localizeDuration(locale, match[1])}`,
+    ],
+    [
+      /^Còn (.+) \(hạn (\d{2}:\d{2})\)$/,
+      (match) => `${localizeDuration(locale, match[1])} left (due ${match[2]})`,
+    ],
+    [/^Hạn (\d{2}:\d{2})$/, (match) => `Due ${match[1]}`],
+    [
+      /^Nhỡ máy (.+) trước, chưa gọi lại$/,
+      (match) =>
+        `Missed ${localizeDuration(locale, match[1])} ago, not called back`,
+    ],
+    [
+      /^Khách chờ (.+)$/,
+      (match) => `Customer waiting ${localizeDuration(locale, match[1])}`,
+    ],
+    [
+      /^Lead mới (.+) trước, chưa liên hệ$/,
+      (match) =>
+        `New lead ${localizeDuration(locale, match[1])} ago, not contacted`,
+    ],
+    [
+      /^Trễ hạn phản hồi (.+)$/,
+      (match) =>
+        `Reply deadline missed by ${localizeDuration(locale, match[1])}`,
+    ],
+    [
+      /^Trễ hạn xử lý (.+)$/,
+      (match) =>
+        `Resolution deadline missed by ${localizeDuration(locale, match[1])}`,
+    ],
+    [
+      /^Sắp trễ hạn phản hồi: còn (.+)$/,
+      (match) =>
+        `Reply deadline soon: ${localizeDuration(locale, match[1])} left`,
+    ],
+    [
+      /^Sắp trễ hạn xử lý: còn (.+)$/,
+      (match) =>
+        `Resolution deadline soon: ${localizeDuration(locale, match[1])} left`,
+    ],
+    [
+      /^Chưa phản hồi, mở (.+) trước$/,
+      (match) =>
+        `No reply yet, opened ${localizeDuration(locale, match[1])} ago`,
+    ],
+  ];
+  for (const [pattern, build] of rules) {
+    const match = pattern.exec(reason);
+    if (match) return build(match);
+  }
+  if (reason === "Ưu tiên cao") return "High priority";
+  return reason;
 }
 
 /** Hạn mới khi hoãn một việc: tính từ lúc bấm, không phải từ hạn cũ (việc quá hạn hoãn 1 giờ phải còn hạn thật) */

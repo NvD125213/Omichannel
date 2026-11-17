@@ -1,6 +1,7 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useLocale } from "@/contexts/locale-context";
 import { resolveVarRefs, type ThemeMode } from "@/lib/appearance/theme-engine";
 import { cn } from "@/lib/utils";
 import { Check, Moon, Sun } from "lucide-react";
@@ -30,12 +31,12 @@ export function SettingGroup({
         )}
       >
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold">{title}</h4>
-          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+          <h4 className="text-sm font-semibold break-words text-balance">{title}</h4>
+          <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed text-pretty">
             {description}
           </p>
         </div>
-        {action}
+        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       <div className="space-y-5">{children}</div>
     </section>
@@ -50,12 +51,13 @@ export function SubLabel({
   children: React.ReactNode;
   hint?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="mb-2">
-      <div className="text-sm font-medium">{children}</div>
-      {hint ? (
+      <div className="text-sm font-medium break-words">{children}</div>
+      {i18n(hint) ? (
         <div className="text-muted-foreground text-xs leading-relaxed">
-          {hint}
+          {i18n(hint)}
         </div>
       ) : null}
     </div>
@@ -171,6 +173,7 @@ export function ModeToggle({
   onModeChange: (mode: ThemeMode) => void;
   className?: string;
 }) {
+  const { t } = useLocale();
   return (
     <ToggleGroup
       type="single"
@@ -181,16 +184,16 @@ export function ModeToggle({
         // Bấm lại mục đang chọn trả về chuỗi rỗng: bỏ qua để luôn có một chế độ được chọn
         if (value === "light" || value === "dark") onModeChange(value);
       }}
-      aria-label="Chế độ xem trước"
+      aria-label={t("Chế độ xem trước")}
       className={className}
     >
-      <ToggleGroupItem value="light" aria-label="Xem chế độ sáng">
+      <ToggleGroupItem value="light" aria-label={t("Xem chế độ sáng")}>
         <Sun className="size-3.5" />
-        <span className="text-xs">Sáng</span>
+        <span className="text-xs">{t("Sáng")}</span>
       </ToggleGroupItem>
-      <ToggleGroupItem value="dark" aria-label="Xem chế độ tối">
+      <ToggleGroupItem value="dark" aria-label={t("Xem chế độ tối")}>
         <Moon className="size-3.5" />
-        <span className="text-xs">Tối</span>
+        <span className="text-xs">{t("Tối")}</span>
       </ToggleGroupItem>
     </ToggleGroup>
   );

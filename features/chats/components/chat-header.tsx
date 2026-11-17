@@ -1,11 +1,19 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
+
 import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   BellOff,
+  ClipboardList,
   MoreVertical,
   PanelRight,
+  Send,
   Star,
   Trash2,
   UserRound,
@@ -45,6 +53,17 @@ import { useSendConversationRating } from "@/hooks/ratings/use-conversation-rati
 import { cn } from "@/lib/utils";
 import type { ChatConversation, ChatUser } from "../utils/types";
 import { ChatContactUpsertDialog } from "./chat-contact-upsert-dialog";
+import {
+  ZaloInfoRequestDialog,
+  useCanRequestZaloInfo,
+} from "./zalo-info-request-dialog";
+import { PERMISSIONS } from "@/constants/permission";
+import { ZaloGroupPanel } from "@/features/zalo-personal/group-panel";
+import { publicGroupApi } from "@/services/chatwoot/zalo-personal";
+import {
+  ZaloSendDialog,
+  useCanSendZalo,
+} from "@/features/zalo-zbs/components/zalo-send-dialog";
 import {
   ChatTicketActions,
   TicketMenuItems,
@@ -118,14 +137,27 @@ export function ChatHeader({
   onToggleCustomerPanel,
   isCustomerPanelOpen = false,
 }: ChatHeaderProps) {
+  const { tx: i18n } = useLocale();
   const [isAvatarPreviewOpen, setIsAvatarPreviewOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [isZaloOpen, setIsZaloOpen] = useState(false);
+  const canSendZalo = useCanSendZalo();
   // Khung hẹp (điện thoại, cột giữa bị bó): cất bớt nút vào menu "⋯" để còn chỗ cho tên khách
   const rootRef = useRef<HTMLDivElement>(null);
   const isCompact = useBelowWidth(rootRef, COMPACT_HEADER_WIDTH);
   const ticketActions = useChatTicketActions(conversation);
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const tenantId = user?.tenant_id ?? "";
+  const [isZaloInfoOpen, setIsZaloInfoOpen] = useState(false);
+  const [isZaloGroupOpen, setIsZaloGroupOpen] = useState(false);
+  // Nhóm Zalo cá nhân: contact của hội thoại mang mã "zpg:" do hệ thống đặt khi chép tin nhóm vào
+  const isZaloPersonalGroup = Boolean(conversation?.meta?.sender?.identifier?.startsWith("zpg:"));
+  const zaloGroupApi = useMemo(
+    () => (conversation && tenantId ? publicGroupApi(tenantId, Number(conversation.id)) : null),
+    [conversation, tenantId],
+  );
+  // Chỉ kênh Zalo OA mới có thẻ xin thông tin; server quyết định inbox nào là Zalo OA
+  const canRequestZaloInfo = useCanRequestZaloInfo(tenantId, conversation?.inboxId);
   const { mutate: toggleConversationStatus, isPending: isTogglingStatus } =
     useToggleTenantConversationStatus();
   const { mutate: sendConversationRating, isPending: isSendingRating } =
@@ -157,6 +189,13 @@ export function ChatHeader({
     });
   };
 
+  // E: đánh dấu đã xử lý hội thoại đang mở
+  useShortcut(
+    "chats.resolve",
+    () => handleStatusChange("resolved"),
+    !!conversation && !isTogglingStatus && conversationStatus !== "resolved",
+  );
+
   const handleSendRating = () => {
     if (!conversation || !tenantId || isSendingRating) return;
 
@@ -172,7 +211,7 @@ export function ChatHeader({
       <div ref={rootRef} className="flex h-full items-center justify-center">
         <p className="flex items-center gap-2 text-muted-foreground">
           <AlertCircle className="size-4" />
-          Lựa chọn một cuộc hội thoại để bắt đầu trò chuyện
+          {i18n("Lựa chọn một cuộc hội thoại để bắt đầu trò chuyện")}
         </p>
       </div>
     );
@@ -189,17 +228,17 @@ export function ChatHeader({
       const onlineCount = conversationUsers.filter(
         (userItem) => userItem.status === "online",
       ).length;
-      return `${conversation.participants.length} thành viên, ${onlineCount} trực tuyến`;
+      return i18n("{length} thành viên, {onlineCount} trực tuyến", { length: asText(conversation.participants.length), onlineCount: asText(onlineCount) });
     }
 
     if (primaryUser) {
       switch (primaryUser.status) {
         case "online":
-          return "Đang hoạt động";
+          return i18n("Đang hoạt động");
         case "away":
-          return "Vắng mặt";
+          return i18n("Vắng mặt");
         case "offline":
-          return `Hoạt động lần cuối ${new Date(primaryUser.lastSeen).toLocaleDateString("vi-VN")}`;
+          return i18n("Hoạt động lần cuối {v0}", { v0: asText(new Date(primaryUser.lastSeen).toLocaleDateString("vi-VN")) });
         default:
           return "";
       }
@@ -254,7 +293,7 @@ export function ChatHeader({
       >
         <button
           type="button"
-          aria-label={`Xem ảnh đại diện của ${conversation.name}`}
+          aria-label={i18n("Xem ảnh đại diện của {name}", { name: asText(conversation.name) })}
           onClick={() => setIsAvatarPreviewOpen(true)}
           className="rounded-full outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
@@ -281,9 +320,9 @@ export function ChatHeader({
             className="max-w-fit gap-0 border-0 bg-transparent p-0 shadow-none sm:max-w-fit"
           >
             <DialogHeader className="sr-only">
-              <DialogTitle>Ảnh đại diện — {conversation.name}</DialogTitle>
+              <DialogTitle>{i18n("Ảnh đại diện —")} {conversation.name}</DialogTitle>
               <DialogDescription>
-                Xem ảnh đại diện của cuộc hội thoại
+                {i18n("Xem ảnh đại diện của cuộc hội thoại")}
               </DialogDescription>
             </DialogHeader>
 
@@ -318,7 +357,7 @@ export function ChatHeader({
             )}
             {conversation.type === "group" && (
               <Badge variant="secondary" className="cursor-pointer text-xs">
-                Nhóm
+                {i18n("Nhóm")}
               </Badge>
             )}
           </div>
@@ -328,9 +367,9 @@ export function ChatHeader({
               isCompact ? "text-xs" : "text-sm",
               getStatusColor(),
             )}
-            title={subtitle}
+            title={i18n(subtitle)}
           >
-            {subtitle}
+            {i18n(subtitle)}
           </p>
         </div>
       </div>
@@ -351,11 +390,11 @@ export function ChatHeader({
         >
           {/* Khung hẹp: chỉ còn chấm màu trạng thái (tên trạng thái vẫn đọc được qua title / aria-label) */}
           <SelectTrigger
-            aria-label="Trạng thái hội thoại"
+            aria-label={i18n("Trạng thái hội thoại")}
             title={
-              CONVERSATION_STATUS_OPTIONS.find(
+              i18n(CONVERSATION_STATUS_OPTIONS.find(
                 (option) => option.value === conversationStatus,
-              )?.label
+              )?.label)
             }
             className={cn(
               "h-8 border-neutral-500/25 text-xs dark:bg-transparent",
@@ -365,7 +404,7 @@ export function ChatHeader({
               conversationStatusBadgeStyle(conversationStatus).text,
             )}
           >
-            <SelectValue placeholder="Trạng thái">
+            <SelectValue placeholder={i18n("Trạng thái")}>
               <span className="inline-flex items-center gap-1.5">
                 <span
                   className={cn(
@@ -377,9 +416,9 @@ export function ChatHeader({
                 {!isCompact && (
                   <span>
                     {
-                      CONVERSATION_STATUS_OPTIONS.find(
+                      i18n(CONVERSATION_STATUS_OPTIONS.find(
                         (option) => option.value === conversationStatus,
-                      )?.label
+                      )?.label)
                     }
                   </span>
                 )}
@@ -396,7 +435,7 @@ export function ChatHeader({
                       className={cn("size-1.5 rounded-full", style.dot)}
                       aria-hidden
                     />
-                    <span className={style.text}>{option.label}</span>
+                    <span className={style.text}>{i18n(option.label)}</span>
                   </span>
                 </SelectItem>
               );
@@ -410,9 +449,9 @@ export function ChatHeader({
             variant={isCustomerPanelOpen ? "secondary" : "ghost"}
             size="icon"
             className="size-8 shrink-0 cursor-pointer"
-            aria-label="Thông tin khách hàng"
+            aria-label={i18n("Thông tin khách hàng")}
             aria-pressed={isCustomerPanelOpen}
-            title="Thông tin khách hàng"
+            title={i18n("Thông tin khách hàng")}
             onClick={onToggleCustomerPanel}
           >
             <PanelRight className="size-4" />
@@ -425,7 +464,7 @@ export function ChatHeader({
               variant="ghost"
               size="icon"
               className="size-8 shrink-0 cursor-pointer"
-              aria-label="Thao tác hội thoại"
+              aria-label={i18n("Thao tác hội thoại")}
             >
               <MoreVertical className="size-4" />
             </Button>
@@ -451,36 +490,84 @@ export function ChatHeader({
               onClick={() => setIsContactOpen(true)}
             >
               <UserRound className="size-4" />
-              Cập nhật thông tin liên hệ
+              {i18n("Cập nhật thông tin liên hệ")}
             </DropdownMenuItem>
+            {canRequestZaloInfo && (
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => setIsZaloInfoOpen(true)}
+              >
+                <ClipboardList className="size-4" />
+                {i18n("Xin thông tin khách (Zalo)")}
+              </DropdownMenuItem>
+            )}
+            {canSendZalo && (
+              <DropdownMenuItem
+                className="cursor-pointer"
+                onClick={() => setIsZaloOpen(true)}
+              >
+                <Send className="size-4" />
+                {i18n("Gửi tin ZBS")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               className="cursor-pointer"
               disabled={!tenantId || isSendingRating}
               onClick={handleSendRating}
             >
               <Star className="size-4" />
-              {isSendingRating ? "Đang gửi..." : "Gửi đánh giá chất lượng"}
+              {isSendingRating ? i18n("Đang gửi...") : i18n("Gửi đánh giá chất lượng")}
             </DropdownMenuItem>
 
-            {conversation.type === "group" && (
+            {isZaloPersonalGroup && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="cursor-pointer">
-                  <Users className="mr-2 size-4" />
-                  Quản lý thành viên
+                <DropdownMenuItem className="cursor-pointer" onClick={() => setIsZaloGroupOpen(true)}>
+                  <Users className="size-4" />
+                  {i18n("Thông tin nhóm Zalo")}
                 </DropdownMenuItem>
               </>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="cursor-pointer text-destructive">
               <Trash2 className="size-4 text-destructive" />
-              Xóa cuộc hội thoại
+              {i18n("Xóa cuộc hội thoại")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       {ticketActions.createDialog}
+
+      {isZaloOpen && conversation && (
+        <ZaloSendDialog
+          open
+          onOpenChange={setIsZaloOpen}
+          source="chat"
+          conversationId={Number(conversation.id)}
+        />
+      )}
+
+      {isZaloGroupOpen && zaloGroupApi && conversation && (
+        <ZaloGroupPanel
+          open
+          onOpenChange={setIsZaloGroupOpen}
+          api={zaloGroupApi}
+          queryKey={["zalo-group", "public", tenantId, conversation.id]}
+          canManageMembers={hasPermission(PERMISSIONS.MANAGE_ZALO_GROUP_MEMBERS)}
+          canAdmin={hasPermission(PERMISSIONS.ADMIN_ZALO_GROUP)}
+          onLeft={() => setIsZaloGroupOpen(false)}
+        />
+      )}
+
+      {isZaloInfoOpen && conversation && (
+        <ZaloInfoRequestDialog
+          open
+          onOpenChange={setIsZaloInfoOpen}
+          tenantId={tenantId}
+          conversationId={Number(conversation.id)}
+        />
+      )}
 
       <ChatContactUpsertDialog
         open={isContactOpen}

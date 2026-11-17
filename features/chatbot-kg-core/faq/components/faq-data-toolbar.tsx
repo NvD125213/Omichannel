@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { PermissionGuard } from "@/components/permission-guard";
 import { PERMISSIONS } from "@/constants/permission";
 import { Plus, SlidersHorizontal } from "lucide-react";
@@ -19,15 +21,16 @@ export function FaqDataToolbar({
   description = "Theo dõi và quản lý câu hỏi thường gặp của agent",
   onAdd,
 }: FaqDataToolbarProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold tracking-tight text-foreground/90">
           {title}
         </h2>
-        {description && (
+        {i18n(description) && (
           <p className="max-w-lg text-sm leading-relaxed text-muted-foreground/80">
-            {description}
+            {i18n(description)}
           </p>
         )}
       </div>
@@ -39,7 +42,7 @@ export function FaqDataToolbar({
           className={controlClass}
         >
           <SlidersHorizontal className="size-4" />
-          Lọc
+          {i18n("Lọc")}
         </Button>
         {onAdd && (
           <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
@@ -50,7 +53,7 @@ export function FaqDataToolbar({
             onClick={onAdd}
           >
             <Plus className="size-4" />
-            Thêm FAQ
+            {i18n("Thêm FAQ")}
           </Button>
 </PermissionGuard>
         )}

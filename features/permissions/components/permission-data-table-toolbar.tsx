@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import * as React from "react";
 import { Check, PlusCircle, RotateCcw, Search, X } from "lucide-react";
 
@@ -46,6 +48,7 @@ export function FacetedFilter({
   onSearch,
   singleSelect = false,
 }: FacetedFilterProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -67,7 +70,7 @@ export function FacetedFilter({
                     variant="secondary"
                     className="rounded-sm px-1 font-normal"
                   >
-                    {selectedValues.size} đã chọn
+                    {selectedValues.size} {i18n("đã chọn")}
                   </Badge>
                 ) : (
                   options
@@ -78,7 +81,7 @@ export function FacetedFilter({
                         key={option.value}
                         className="rounded-sm px-1 font-normal"
                       >
-                        {option.label}
+                        {i18n(option.label)}
                       </Badge>
                     ))
                 )}
@@ -91,7 +94,7 @@ export function FacetedFilter({
         <Command shouldFilter={!onSearch}>
           <CommandInput placeholder={title} onValueChange={onSearch} />
           <CommandList>
-            <CommandEmpty>Không có kết quả.</CommandEmpty>
+            <CommandEmpty>{i18n("Không có kết quả.")}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -130,7 +133,7 @@ export function FacetedFilter({
                     {option.icon && (
                       <option.icon className="mr-2 h-4 w-4 text-muted-foreground" />
                     )}
-                    <span>{option.label}</span>
+                    <span>{i18n(option.label)}</span>
                   </CommandItem>
                 );
               })}
@@ -143,7 +146,7 @@ export function FacetedFilter({
                     onSelect={() => onSelect(new Set())}
                     className="justify-center text-center"
                   >
-                    Xóa bộ lọc
+                    {i18n("Xóa bộ lọc")}
                   </CommandItem>
                 </CommandGroup>
               </>
@@ -200,6 +203,7 @@ export function PermissionTableToolbar({
   selectedTenantId = "",
   onTenantChange,
 }: TransactionsTableToolbarProps) {
+  const { tx: i18n } = useLocale();
   const isFiltered = selectedActions.size > 0 || searchTerm.length > 0;
 
   return (
@@ -208,7 +212,7 @@ export function PermissionTableToolbar({
         <div className="relative w-full sm:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Tìm kiếm tên quyền hạn..."
+            placeholder={i18n("Tìm kiếm tên quyền hạn...")}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             className="pl-9 h-9 w-full bg-white dark:bg-gray-900"
@@ -217,7 +221,7 @@ export function PermissionTableToolbar({
 
         {showTenantFilter ? (
           <FacetedFilter
-            title="Doanh nghiệp"
+            title={i18n("Doanh nghiệp")}
             options={tenantOptions}
             selectedValues={
               selectedTenantId ? new Set([selectedTenantId]) : new Set()
@@ -230,7 +234,7 @@ export function PermissionTableToolbar({
         ) : null}
 
         <FacetedFilter
-          title="Vai trò"
+          title={i18n("Vai trò")}
           options={roleOptions}
           selectedValues={selectedRoles}
           onSelect={setSelectedRoles}
@@ -262,7 +266,7 @@ export function PermissionTableToolbar({
           className="h-9 ml-auto sm:ml-0"
         >
           <RotateCcw className="mr-2 h-4 w-4" />
-          Khôi phục
+          {i18n("Khôi phục")}
         </Button>
 
         <Button
@@ -271,7 +275,7 @@ export function PermissionTableToolbar({
           onClick={onToggleAll}
           className="h-9"
         >
-          {selectedCount > 0 ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+          {selectedCount > 0 ? i18n("Bỏ chọn tất cả") : i18n("Chọn tất cả")}
         </Button>
 
         {selectedCount > 0 && (
@@ -285,7 +289,7 @@ export function PermissionTableToolbar({
           size="sm"
           onClick={onSave}
         >
-          {isSaving ? "Đang lưu..." : "Lưu"}
+          {isSaving ? i18n("Đang lưu...") : i18n("Lưu")}
         </Button>
       </div>
     </div>

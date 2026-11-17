@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ChartColumn, Table2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
@@ -34,6 +36,7 @@ export interface TableView {
 
 /** Chú giải: luôn có khi từ hai chuỗi trở lên, một chuỗi thì tiêu đề đã nói đủ. */
 export function Legend({ items }: { items: LegendItem[] }) {
+  const { tx: i18n } = useLocale();
   if (items.length < 2) return null;
   return (
     <ul className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
@@ -47,7 +50,7 @@ export function Legend({ items }: { items: LegendItem[] }) {
             )}
             style={{ backgroundColor: item.color }}
           />
-          {item.label}
+          {i18n(item.label)}
         </li>
       ))}
     </ul>
@@ -61,16 +64,17 @@ function ViewToggle({
   view: "chart" | "table";
   onChange: (view: "chart" | "table") => void;
 }) {
+  const { tx: i18n } = useLocale();
   const base =
     "inline-flex size-7 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <div className="bg-muted flex rounded-lg p-0.5" role="group" aria-label="Cách xem">
+    <div className="bg-muted flex rounded-lg p-0.5" role="group" aria-label={i18n("Cách xem")}>
       <button
         type="button"
         className={cn(base, view === "chart" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}
         aria-pressed={view === "chart"}
-        aria-label="Xem biểu đồ"
-        title="Biểu đồ"
+        aria-label={i18n("Xem biểu đồ")}
+        title={i18n("Biểu đồ")}
         onClick={() => onChange("chart")}
       >
         <ChartColumn className="size-4" aria-hidden />
@@ -79,8 +83,8 @@ function ViewToggle({
         type="button"
         className={cn(base, view === "table" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}
         aria-pressed={view === "table"}
-        aria-label="Xem dạng bảng"
-        title="Bảng số liệu"
+        aria-label={i18n("Xem dạng bảng")}
+        title={i18n("Bảng số liệu")}
         onClick={() => onChange("table")}
       >
         <Table2 className="size-4" aria-hidden />
@@ -90,6 +94,7 @@ function ViewToggle({
 }
 
 export function DataGrid({ table }: { table: TableView }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="max-h-72 overflow-auto rounded-md border">
       <Table>
@@ -100,7 +105,7 @@ export function DataGrid({ table }: { table: TableView }) {
                 key={column.key}
                 className={cn("whitespace-nowrap", column.align === "right" && "text-right")}
               >
-                {column.label}
+                {i18n(column.label)}
               </TableHead>
             ))}
           </TableRow>
@@ -151,6 +156,7 @@ export function ChartCard({
   children: ReactNode;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [view, setView] = useState<"chart" | "table">("chart");
   const showToggle = Boolean(table) && !empty;
 
@@ -167,7 +173,7 @@ export function ChartCard({
       }
     >
       {empty ? (
-        <EmptyNote>{emptyText}</EmptyNote>
+        <EmptyNote>{i18n(emptyText)}</EmptyNote>
       ) : view === "table" && table ? (
         <DataGrid table={table} />
       ) : (

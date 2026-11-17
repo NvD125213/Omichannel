@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Switch } from "@/components/ui/switch";
 import {
   notificationService,
@@ -14,6 +16,11 @@ const PREFERENCES_KEY = ["notification-preferences"];
 type Channel = keyof NotificationPreferences;
 
 const IN_APP_OPTIONS = [
+  {
+    key: "mention",
+    label: "Được nhắc tên",
+    description: "Đồng nghiệp gõ @tên bạn trong ticket, ghi chú khách hàng hoặc ghi chú hội thoại.",
+  },
   {
     key: "message",
     label: "Tin nhắn mới",
@@ -89,14 +96,15 @@ function OptionRow({
   disabled,
   onChange,
 }: OptionRowProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
       <div className="space-y-0.5">
-        <p className="font-medium">{label}</p>
+        <p className="font-medium">{i18n(label)}</p>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       <Switch
-        aria-label={label}
+        aria-label={i18n(label)}
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}
@@ -106,6 +114,7 @@ function OptionRow({
 }
 
 export function NotificationPreferencesForm() {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery({
     queryKey: PREFERENCES_KEY,
@@ -116,7 +125,7 @@ export function NotificationPreferencesForm() {
     mutationFn: notificationService.updatePreferences,
     onSuccess: (saved) => {
       queryClient.setQueryData(PREFERENCES_KEY, saved);
-      toast.success("Đã lưu tùy chọn thông báo");
+      toast.success(i18n("Đã lưu tùy chọn thông báo"));
     },
     onError: (error) => {
       toast.error(
@@ -132,7 +141,7 @@ export function NotificationPreferencesForm() {
   if (isError || !data) {
     return (
       <p className="text-sm text-destructive">
-        Không lấy được tùy chọn thông báo.
+        {i18n("Không lấy được tùy chọn thông báo.")}
       </p>
     );
   }
@@ -143,12 +152,12 @@ export function NotificationPreferencesForm() {
   return (
     <div className="max-w-xl space-y-8">
       <section className="space-y-3">
-        <h3 className="text-lg font-medium">Trong ứng dụng</h3>
+        <h3 className="text-lg font-medium">{i18n("Trong ứng dụng")}</h3>
         {IN_APP_OPTIONS.map((option) => (
           <OptionRow
             key={option.key}
-            label={option.label}
-            description={option.description}
+            label={i18n(option.label)}
+            description={i18n(option.description)}
             checked={data.in_app[option.key] ?? true}
             disabled={mutation.isPending}
             onChange={(value) => toggle("in_app", option.key, value)}
@@ -160,8 +169,8 @@ export function NotificationPreferencesForm() {
         {EMAIL_OPTIONS.map((option) => (
           <OptionRow
             key={option.key}
-            label={option.label}
-            description={option.description}
+            label={i18n(option.label)}
+            description={i18n(option.description)}
             checked={data.email[option.key] ?? false}
             disabled={mutation.isPending}
             onChange={(value) => toggle("email", option.key, value)}

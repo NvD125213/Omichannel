@@ -1,3 +1,4 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import type { ScorecardStatus } from "@/services/analytics/service";
 
 /**
@@ -25,5 +26,7 @@ export function statusOf(
 
 export function targetText(key: TargetKey): string {
   const { goal, unit } = TARGETS[key];
-  return unit === "%" ? `Mục tiêu từ ${goal}%` : `Mục tiêu từ ${goal}/5`;
+  return unit === "%"
+    ? tr("Mục tiêu từ {goal}%", { goal: asText(goal) })
+    : tr("Mục tiêu từ {goal}/5", { goal: asText(goal) });
 }

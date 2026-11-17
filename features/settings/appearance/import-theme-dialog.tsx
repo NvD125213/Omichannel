@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { useLocale } from "@/contexts/locale-context";
 import { sanitizeImportedTheme } from "@/lib/appearance/theme-engine";
 import type { ImportedTheme } from "@/lib/types";
 import React from "react";
@@ -31,6 +32,7 @@ export function ImportThemeDialog({
   onOpenChange,
   onImport,
 }: ImportThemeDialogProps) {
+  const { t } = useLocale();
   const [importText, setImportText] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -86,12 +88,13 @@ export function ImportThemeDialog({
     <Dialog open={open} onOpenChange={onOpenChange} modal={true}>
       <DialogContent className="max-w-4xl w-[90vw]">
         <DialogHeader>
-          <DialogTitle>Nhập màu tùy chỉnh</DialogTitle>
-          <DialogDescription>
-            Dán CSS bảng màu vào đây, gồm khối <code>:root</code> (chế độ sáng)
-            và <code>.dark</code> (chế độ tối) với các biến như{" "}
-            <code>--primary</code>, <code>--background</code>. Bảng màu sẽ tự
-            đổi theo chế độ sáng hoặc tối.
+          <DialogTitle>{t("Nhập màu tùy chỉnh")}</DialogTitle>
+          <DialogDescription className="text-pretty">
+            {t("Dán CSS bảng màu vào đây, gồm khối")} <code>:root</code>{" "}
+            {t("(chế độ sáng) và")} <code>.dark</code>{" "}
+            {t("(chế độ tối), với các biến như")}{" "}
+            <code>--primary</code>, <code>--background</code>.{" "}
+            {t("Bảng màu sẽ tự đổi theo chế độ sáng hoặc tối.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -117,7 +120,9 @@ export function ImportThemeDialog({
                 setError(null);
               }}
             />
-            {error ? <p className="text-destructive text-sm">{error}</p> : null}
+            {error ? (
+              <p className="text-destructive text-sm text-pretty">{t(error)}</p>
+            ) : null}
           </div>
           <div className="flex gap-2 justify-end">
             <Button
@@ -125,14 +130,14 @@ export function ImportThemeDialog({
               onClick={() => onOpenChange(false)}
               className="cursor-pointer"
             >
-              Hủy
+              {t("Hủy")}
             </Button>
             <Button
               onClick={processImport}
               disabled={!importText.trim()}
               className="cursor-pointer"
             >
-              Áp dụng màu
+              {t("Áp dụng màu")}
             </Button>
           </div>
         </div>

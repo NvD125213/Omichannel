@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { PermissionGuard } from "@/components/permission-guard";
 import { PERMISSIONS } from "@/constants/permission";
 import { Plus } from "lucide-react";
@@ -21,6 +23,7 @@ export function AgentDataTableToolbar({
   enabledCount,
   totalCount,
 }: AgentDataTableToolbarProps) {
+  const { tx: i18n } = useLocale();
   const showStats =
     enabledCount != null && totalCount != null && totalCount > 0;
   const disabledCount = showStats ? totalCount - enabledCount : 0;
@@ -38,14 +41,14 @@ export function AgentDataTableToolbar({
                 variant="outline"
                 className="rounded-full border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300"
               >
-                {enabledCount} đang bật
+                {enabledCount} {i18n("đang bật")}
               </Badge>
               {disabledCount > 0 ? (
                 <Badge
                   variant="outline"
                   className="rounded-full border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700/50 dark:bg-slate-950/30 dark:text-slate-400"
                 >
-                  {disabledCount} đã tắt
+                  {disabledCount} {i18n("đã tắt")}
                 </Badge>
               ) : null}
             </div>
@@ -70,7 +73,7 @@ export function AgentDataTableToolbar({
         >
           <Link href="/ai/agent/actions">
             <Plus className="size-4" />
-            Thêm agent
+            {i18n("Thêm agent")}
           </Link>
         </Button>
 </PermissionGuard>

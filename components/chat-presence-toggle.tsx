@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +62,7 @@ function visual(effective: ChatPresence["effective"]) {
  * nhận được chat), và cũng là nơi gửi tín hiệu sống 30 giây một lần.
  */
 export function ChatPresenceToggle() {
+  const { tx: i18n } = useLocale();
   const { data } = useChatPresence();
   const setStatus = useSetChatPresence();
   useChatHeartbeat(!!data?.required);
@@ -73,22 +78,22 @@ export function ChatPresenceToggle() {
           variant="ghost"
           size="sm"
           className="h-9 gap-2 px-2.5"
-          aria-label={`Trạng thái nhận chat: ${label}`}
+          aria-label={i18n("Trạng thái nhận chat: {label}", { label: asText(label) })}
         >
           <span
             aria-hidden
             className="size-2.5 rounded-full"
             style={{ backgroundColor: color }}
           />
-          <span className="hidden text-sm sm:inline">{label}</span>
+          <span className="hidden text-sm sm:inline">{i18n(label)}</span>
           <ChevronDown className="text-muted-foreground size-3.5" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
           {autoAway
-            ? "Bạn đang vắng vì lâu không thao tác. Thao tác lại để quay về Sẵn sàng."
-            : "Trạng thái nhận chat của bạn"}
+            ? i18n("Bạn đang vắng vì lâu không thao tác. Thao tác lại để quay về Sẵn sàng.")
+            : i18n("Trạng thái nhận chat của bạn")}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {OPTIONS.map((option) => (
@@ -103,9 +108,9 @@ export function ChatPresenceToggle() {
               style={{ backgroundColor: option.color }}
             />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm">{option.label}</span>
+              <span className="block text-sm">{i18n(option.label)}</span>
               <span className="text-muted-foreground block text-xs">
-                {option.hint}
+                {i18n(option.hint)}
               </span>
             </span>
             {data.status === option.value && (

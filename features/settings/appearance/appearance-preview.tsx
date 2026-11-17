@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { useLocale } from "@/contexts/locale-context";
 import {
   useSidebarConfig,
   type SidebarConfig,
@@ -42,6 +43,7 @@ function scopeStyle(vars: Record<string, string>): React.CSSProperties {
 }
 
 function PreviewSidebar({ config }: { config: SidebarConfig }) {
+  const { t } = useLocale();
   if (config.collapsible === "offcanvas") return null;
   const compact = config.collapsible === "icon";
   const { variant, side } = config;
@@ -78,7 +80,7 @@ function PreviewSidebar({ config }: { config: SidebarConfig }) {
       {MENU.map(({ icon: Icon, label, active }) => (
         <div
           key={label}
-          title={compact ? label : undefined}
+          title={compact ? t(label) : undefined}
           className={cn(
             "flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs",
             compact && "size-7 justify-center px-0",
@@ -88,7 +90,7 @@ function PreviewSidebar({ config }: { config: SidebarConfig }) {
           )}
         >
           <Icon className="size-3.5 shrink-0" />
-          {compact ? null : <span className="truncate">{label}</span>}
+          {compact ? null : <span className="truncate">{t(label)}</span>}
         </div>
       ))}
     </div>
@@ -127,19 +129,22 @@ export function AppearancePreview({
   vars: Record<string, string>;
 }) {
   const { config } = useSidebarConfig();
+  const { t } = useLocale();
   const offcanvas = config.collapsible === "offcanvas";
   const sidebar = <PreviewSidebar config={config} />;
 
   return (
     <section
-      aria-label="Xem trước giao diện"
+      aria-label={t("Xem trước giao diện")}
       className="bg-card text-card-foreground rounded-xl border p-3 shadow-xs"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold">Xem trước trực tiếp</h4>
-          <p className="text-muted-foreground text-xs">
-            Mọi thay đổi hiện ngay tại đây
+          <h4 className="text-sm font-semibold text-balance">
+            {t("Xem trước trực tiếp")}
+          </h4>
+          <p className="text-muted-foreground text-xs text-pretty">
+            {t("Mọi thay đổi hiện ngay tại đây")}
           </p>
         </div>
         <ModeToggle mode={mode} onModeChange={onModeChange} />
@@ -171,7 +176,7 @@ export function AppearancePreview({
               ) : null}
               <div className="bg-muted text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs">
                 <Search className="size-3 shrink-0" />
-                <span className="truncate">Tìm mọi thứ...</span>
+                <span className="truncate">{t("Tìm mọi thứ...")}</span>
               </div>
               <Bell className="text-muted-foreground size-4 shrink-0" />
               <span className="bg-secondary text-secondary-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold">
@@ -181,11 +186,11 @@ export function AppearancePreview({
 
             <div className="space-y-2.5 p-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h5 className="truncate text-sm font-semibold">
-                  Hội thoại hôm nay
+                <h5 className="min-w-0 truncate text-sm font-semibold">
+                  {t("Hội thoại hôm nay")}
                 </h5>
                 <Button size="sm" className="h-7 shrink-0 px-2.5 text-xs">
-                  Tạo ticket
+                  {t("Tạo ticket")}
                 </Button>
               </div>
 
@@ -199,7 +204,7 @@ export function AppearancePreview({
                     className="bg-card text-card-foreground rounded-lg border p-2"
                   >
                     <div className="text-muted-foreground truncate text-[11px]">
-                      {stat.label}
+                      {t(stat.label)}
                     </div>
                     <div className="text-base leading-tight font-semibold">
                       {stat.value}
@@ -208,7 +213,7 @@ export function AppearancePreview({
                 ))}
                 <div className="bg-card text-card-foreground rounded-lg border p-2">
                   <div className="text-muted-foreground mb-1 truncate text-[11px]">
-                    Theo giờ
+                    {t("Theo giờ")}
                   </div>
                   <ChartBars />
                 </div>
@@ -216,23 +221,23 @@ export function AppearancePreview({
 
               <div className="bg-card text-card-foreground space-y-2 rounded-lg border p-2">
                 <div className="bg-muted text-foreground max-w-[85%] rounded-2xl rounded-bl-sm px-2.5 py-1.5 text-xs">
-                  Gói cước 5G còn ưu đãi không ạ?
+                  {t("Gói cước 5G còn ưu đãi không ạ?")}
                 </div>
                 <div className="bg-primary text-primary-foreground ml-auto max-w-[85%] rounded-2xl rounded-br-sm px-2.5 py-1.5 text-xs">
-                  Dạ còn ạ, em gửi anh chi tiết nhé.
+                  {t("Dạ còn ạ, em gửi anh chi tiết nhé.")}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Input
                     readOnly
                     tabIndex={-1}
-                    placeholder="Nhập tin nhắn..."
+                    placeholder={t("Nhập tin nhắn...")}
                     className="border-ring ring-ring/50 h-8 text-xs ring-[3px] md:text-xs"
                   />
                   <Button
                     size="icon-sm"
                     className="shrink-0"
                     tabIndex={-1}
-                    aria-label="Gửi"
+                    aria-label={t("Gửi")}
                   >
                     <SendHorizontal className="size-3.5" />
                   </Button>
@@ -240,27 +245,29 @@ export function AppearancePreview({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge>Mới</Badge>
-                <Badge variant="secondary">Đang xử lý</Badge>
-                <Badge variant="outline">Chờ</Badge>
-                <Badge variant="destructive">Quá hạn</Badge>
+                <Badge>{t("Mới")}</Badge>
+                <Badge variant="secondary">{t("Đang xử lý")}</Badge>
+                <Badge variant="outline">{t("Chờ")}</Badge>
+                <Badge variant="destructive">{t("Quá hạn")}</Badge>
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs">
+                  <div className="flex min-w-0 items-center gap-2 text-xs">
                   <Switch
                     checked
                     tabIndex={-1}
-                    aria-label="Tự động phân công"
+                    aria-label={t("Tự động phân công")}
                   />
-                  <span>Tự động phân công</span>
+                  <span className="min-w-0 leading-snug break-words">
+                    {t("Tự động phân công")}
+                  </span>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 px-2.5 text-xs"
+                  className="h-7 shrink-0 px-2.5 text-xs"
                 >
-                  Hủy
+                  {t("Hủy")}
                 </Button>
               </div>
             </div>

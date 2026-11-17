@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { IconReportMoney } from "@tabler/icons-react";
 import { Home } from "lucide-react";
 import { AppBreadcrumb } from "@/components/breadcrumb";
@@ -8,8 +10,12 @@ import { PERMISSIONS } from "@/constants/permission";
 import { TicketDistributionForm } from "@/features/tickets/ticket-distribution/components/ticket-distribution-form";
 
 export default function TicketDistributionPage() {
+  const { tx: i18n } = useLocale();
   return (
-    <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_OWN_TENANT_SETTINGS]}>
+    <ProtectedRoute requiredPermissions={[
+        PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+        PERMISSIONS.MANAGE_TICKET_DISTRIBUTION,
+      ]}>
       <div className="space-y-4 px-4 py-4 lg:px-6">
         <AppBreadcrumb
           items={[
@@ -22,7 +28,7 @@ export default function TicketDistributionPage() {
             { label: "Phân phối ticket", href: "/tickets/distribution" },
           ]}
         />
-        <h1 className="text-lg font-semibold">Phân phối ticket</h1>
+        <h1 className="text-lg font-semibold">{i18n("Phân phối ticket")}</h1>
         <TicketDistributionForm />
       </div>
     </ProtectedRoute>

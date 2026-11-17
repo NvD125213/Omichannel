@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useAppearance } from "@/contexts/appearance-context";
+import { useLocale } from "@/contexts/locale-context";
 import {
   BRAND_SWATCHES,
   buildThemeVars,
@@ -36,6 +37,7 @@ const PAGE_BACKGROUNDS: { value: PageBackgroundStyle; label: string }[] = [
 export function ColorSection({ mode }: { mode: ThemeMode }) {
   const { state, setBrand, setSidebarStyle, setPageBackground, resolveHex } =
     useAppearance();
+  const { t } = useLocale();
 
   // Mỗi phương án vẽ thử đúng bộ màu sẽ có nếu chọn nó (giữ nguyên các lựa chọn khác)
   const sidebarThumbs = React.useMemo(
@@ -59,16 +61,18 @@ export function ColorSection({ mode }: { mode: ThemeMode }) {
 
   return (
     <SettingGroup
-      title="Màu chủ đạo và phối màu"
-      description="Chọn một màu thương hiệu: nút bấm, liên kết, viền khi chọn, thanh menu và nền sẽ đổi theo."
+      title={t("Màu chủ đạo và phối màu")}
+      description={t(
+        "Chọn một màu thương hiệu: nút bấm, liên kết, viền khi chọn, thanh menu và nền sẽ đổi theo.",
+      )}
     >
       <div>
-        <SubLabel hint="Bấm một màu gợi ý hoặc chọn màu riêng.">
-          Màu chủ đạo
+        <SubLabel hint={t("Bấm một màu gợi ý hoặc chọn màu riêng.")}>
+          {t("Màu chủ đạo")}
         </SubLabel>
         <div
           role="group"
-          aria-label="Màu chủ đạo gợi ý"
+          aria-label={t("Màu chủ đạo gợi ý")}
           className="flex flex-wrap gap-2"
         >
           {BRAND_SWATCHES.map((swatch) => {
@@ -78,8 +82,8 @@ export function ColorSection({ mode }: { mode: ThemeMode }) {
                 key={swatch.value}
                 type="button"
                 aria-pressed={selected}
-                aria-label={swatch.name}
-                title={swatch.name}
+                aria-label={t(swatch.name)}
+                title={t(swatch.name)}
                 onClick={() => setBrand(swatch.value)}
                 className={cn(
                   "focus-visible:ring-ring/50 flex size-8 cursor-pointer items-center justify-center rounded-full border-2 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px]",
@@ -101,7 +105,7 @@ export function ColorSection({ mode }: { mode: ThemeMode }) {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <ColorField
-            label="Màu chủ đạo riêng"
+            label={t("Màu chủ đạo riêng")}
             value={currentPrimary}
             onChange={setBrand}
           />
@@ -112,21 +116,21 @@ export function ColorSection({ mode }: { mode: ThemeMode }) {
               size="sm"
               onClick={() => setBrand(null)}
             >
-              Dùng màu của bảng màu
+              {t("Dùng màu của bảng màu")}
             </Button>
           ) : (
             <span className="text-muted-foreground text-xs">
-              Đang dùng màu của bảng màu
+              {t("Đang dùng màu của bảng màu")}
             </span>
           )}
         </div>
       </div>
 
       <div>
-        <SubLabel hint="Màu của thanh menu bên trái.">Thanh menu</SubLabel>
+        <SubLabel hint={t("Màu của thanh menu bên trái.")}>{t("Thanh menu")}</SubLabel>
         <div
           role="group"
-          aria-label="Màu thanh menu"
+          aria-label={t("Màu thanh menu")}
           className="grid grid-cols-3 gap-2.5"
         >
           {sidebarThumbs.map((option) => (
@@ -137,17 +141,17 @@ export function ColorSection({ mode }: { mode: ThemeMode }) {
               className="space-y-2"
             >
               <ThemeThumb vars={option.vars} focus="sidebar" />
-              <div className="text-xs font-medium">{option.label}</div>
+              <div className="text-xs leading-tight font-medium break-words">{t(option.label)}</div>
             </OptionCard>
           ))}
         </div>
       </div>
 
       <div>
-        <SubLabel hint="Màu phía sau nội dung các trang.">Nền trang</SubLabel>
+        <SubLabel hint={t("Màu phía sau nội dung các trang.")}>{t("Nền trang")}</SubLabel>
         <div
           role="group"
-          aria-label="Nền trang"
+          aria-label={t("Nền trang")}
           className="grid grid-cols-3 gap-2.5"
         >
           {backgroundThumbs.map((option) => (
@@ -158,7 +162,7 @@ export function ColorSection({ mode }: { mode: ThemeMode }) {
               className="space-y-2"
             >
               <ThemeThumb vars={option.vars} focus="page" />
-              <div className="text-xs font-medium">{option.label}</div>
+              <div className="text-xs leading-tight font-medium break-words">{t(option.label)}</div>
             </OptionCard>
           ))}
         </div>

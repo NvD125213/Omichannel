@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { Send, X, Plus } from "lucide-react";
 import { useState, useRef } from "react";
 
@@ -36,6 +39,7 @@ export default function TicketMessageInput({
   disabled = false,
   tenantId = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
 }: TicketCreateFormProps) {
+  const { tx: i18n } = useLocale();
   const [metadataTags, setMetadataTags] = useState<MetadataTag[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [contextType, setContextType] = useState("");
@@ -164,8 +168,8 @@ export default function TicketMessageInput({
             className="flex-1 bg-transparent outline-hidden placeholder:text-muted-foreground min-w-[200px]"
             placeholder={
               metadataTags.length === 0
-                ? "Nhập metadata (Nhập dạng key:value) rồi Enter. Ví dụ 'Nguồn: Việt nam'"
-                : "Nhập thêm..."
+                ? i18n("Nhập metadata (Nhập dạng key:value) rồi Enter. Ví dụ 'Nguồn: Việt nam'")
+                : i18n("Nhập thêm...")
             }
             value={inputValue}
             onChange={handleInputChange}
@@ -205,14 +209,14 @@ export default function TicketMessageInput({
               disabled={disabled}
             >
               <SelectTrigger className="h-9 w-full bg-transparent dark:bg-transparent dark:hover:bg-transparent">
-                <SelectValue placeholder="Chọn bối cảnh" />
+                <SelectValue placeholder={i18n("Chọn bối cảnh")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="incident">Sự cố</SelectItem>
-                <SelectItem value="request">Yêu cầu dịch vụ</SelectItem>
-                <SelectItem value="problem">Đặt vấn đề</SelectItem>
-                <SelectItem value="change">Yêu cầu thay đổi</SelectItem>
-                <SelectItem value="support">Yêu cầu hỗ trợ</SelectItem>
+                <SelectItem value="incident">{i18n("Sự cố")}</SelectItem>
+                <SelectItem value="request">{i18n("Yêu cầu dịch vụ")}</SelectItem>
+                <SelectItem value="problem">{i18n("Đặt vấn đề")}</SelectItem>
+                <SelectItem value="change">{i18n("Yêu cầu thay đổi")}</SelectItem>
+                <SelectItem value="support">{i18n("Yêu cầu hỗ trợ")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -223,7 +227,7 @@ export default function TicketMessageInput({
               disabled={disabled}
             >
               <SelectTrigger className="h-9 w-full bg-transparent dark:bg-transparent dark:hover:bg-transparent">
-                <SelectValue placeholder="Chọn ctx-id" />
+                <SelectValue placeholder={i18n("Chọn ctx-id")} />
               </SelectTrigger>
               <SelectContent className="bg-transparent">
                 <SelectItem value="ctx-001">Context 001</SelectItem>
@@ -239,10 +243,10 @@ export default function TicketMessageInput({
               disabled={disabled}
             >
               <SelectTrigger className="h-9 w-full bg-transparent dark:bg-transparent dark:hover:bg-transparent">
-                <SelectValue placeholder="Chọn source" />
+                <SelectValue placeholder={i18n("Chọn source")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="softswitch">Hệ thống trượt</SelectItem>
+                <SelectItem value="softswitch">{i18n("Hệ thống trượt")}</SelectItem>
                 <SelectItem value="billing">Billing</SelectItem>
                 <SelectItem value="crm">CRM</SelectItem>
                 <SelectItem value="webphone">Web phone</SelectItem>
@@ -259,7 +263,7 @@ export default function TicketMessageInput({
               className="h-9 w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white shadow-xs"
             >
               <Send className="h-4 w-4 mr-2" />
-              Thêm
+              {i18n("Thêm")}
             </Button>
           </div>
         </div>

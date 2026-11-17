@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -37,7 +38,8 @@ export function useSetChatPresence() {
       chatQueueService.setPresence(status),
     onSuccess: (data) =>
       queryClient.setQueryData<ChatPresence>(PRESENCE_KEY, data),
-    onError: () => toast.error("Chưa đổi được trạng thái. Bạn thử lại nhé."),
+    onError: () =>
+      toast.error(tr("Chưa đổi được trạng thái. Bạn thử lại nhé.")),
   });
 }
 

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Home, MessageCircleQuestion } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NumberParam, useQueryParams, withDefault } from "use-query-params";
@@ -30,6 +32,7 @@ import {
 } from "./faq-form-data-panel";
 
 export function FaqDataListTable() {
+  const { tx: i18n } = useLocale();
   const graphId = useGraphId();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingFaq, setDeletingFaq] = useState<KgFaq | null>(null);
@@ -178,7 +181,7 @@ export function FaqDataListTable() {
             <div className="shrink-0 px-2">
               <FaqDataToolbar
                 title="FAQ"
-                description="Theo dõi và quản lý câu hỏi thường gặp của agent"
+                description={i18n("Theo dõi và quản lý câu hỏi thường gặp của agent")}
                 onAdd={handleOpenCreate}
               />
             </div>
@@ -213,8 +216,8 @@ export function FaqDataListTable() {
                   <div className="bg-transparent">
                     <EmptyData
                       icon={IconMoodEmpty}
-                      title="Chưa có FAQ"
-                      description="Thêm câu hỏi đầu tiên để agent bắt đầu trả lời"
+                      title={i18n("Chưa có FAQ")}
+                      description={i18n("Thêm câu hỏi đầu tiên để agent bắt đầu trả lời")}
                       showButton={false}
                       buttonText=""
                       onButtonClick={() => {}}
@@ -237,16 +240,16 @@ export function FaqDataListTable() {
 
         <SidebarDetailPanel
           contentKey={editingFaq?.id ?? "new"}
-          eyebrow={isEditMode ? "Chỉnh sửa" : "Thêm mới"}
+          eyebrow={isEditMode ? i18n("Chỉnh sửa") : i18n("Thêm mới")}
           title={
             isEditMode
-              ? (editingFaq?.question ?? "Chỉnh sửa FAQ")
-              : "Thêm FAQ mới"
+              ? (editingFaq?.question ?? i18n("Chỉnh sửa FAQ"))
+              : i18n("Thêm FAQ mới")
           }
           description={
             isEditMode
-              ? "Cập nhật câu hỏi, câu trả lời và biến thể tương đương"
-              : "Tạo câu hỏi thường gặp và gợi ý biến thể cho agent"
+              ? i18n("Cập nhật câu hỏi, câu trả lời và biến thể tương đương")
+              : i18n("Tạo câu hỏi thường gặp và gợi ý biến thể cho agent")
           }
           footer={
             panelOpen ? (
@@ -271,17 +274,17 @@ export function FaqDataListTable() {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Xóa FAQ này?"
+        title={i18n("Xóa FAQ này?")}
         description={
           <span className="text-muted-foreground">
             <span className="font-medium text-foreground/90">
               {deletingFaq?.question}
             </span>{" "}
-            sẽ bị gỡ khỏi danh sách. Thao tác này không hoàn tác được.
+            {i18n("sẽ bị gỡ khỏi danh sách. Thao tác này không hoàn tác được.")}
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Giữ lại"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Giữ lại")}
         onConfirm={handleConfirmDelete}
         confirmVariant="destructive"
       />

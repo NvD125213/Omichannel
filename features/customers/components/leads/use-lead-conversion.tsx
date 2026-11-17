@@ -1,5 +1,7 @@
 "use client";
 
+
+import { tr } from "@/lib/i18n/translate";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -33,7 +35,7 @@ export function useLeadConversion() {
         if (res.status_code < 400 && customerId) {
           toast("Mở hồ sơ khách hàng?", {
             action: {
-              label: "Mở hồ sơ",
+              label: tr("Mở hồ sơ"),
               onClick: () => router.push(`/customers/${customerId}`),
             },
           });

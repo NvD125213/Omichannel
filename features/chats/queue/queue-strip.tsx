@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Hourglass, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +18,7 @@ import { WaitTime } from "./wait-time";
  * Không có dòng hàng chờ thì không vẽ gì (hội thoại bình thường không tốn thêm).
  */
 export function QueueStrip({ conversationId }: { conversationId: string }) {
+  const { tx: i18n } = useLocale();
   const item = useChatQueueEntry(conversationId);
   const claim = useClaimChat();
   if (!item) return null;
@@ -33,8 +38,8 @@ export function QueueStrip({ conversationId }: { conversationId: string }) {
         <Hourglass className="size-3 shrink-0" aria-hidden />
         <span className="truncate">
           {takenByOther
-            ? `${item.claimed_by?.name ?? "Có người"} đang nhận`
-            : "Chờ nhận"}
+            ? i18n("{v0} đang nhận", { v0: asText(item.claimed_by?.name ?? "Có người") })
+            : i18n("Chờ nhận")}
         </span>
         {!takenByOther && (
           <span className="shrink-0 font-normal">
@@ -43,7 +48,7 @@ export function QueueStrip({ conversationId }: { conversationId: string }) {
         )}
       </span>
       <span className="text-foreground/55 min-w-0 flex-1 truncate text-[10px]">
-        {REASON_LABEL[item.reason]}
+        {i18n(REASON_LABEL[item.reason])}
       </span>
       {!takenByOther && (
         <Button
@@ -51,7 +56,7 @@ export function QueueStrip({ conversationId }: { conversationId: string }) {
           size="sm"
           className="h-6 shrink-0 gap-1 px-2.5 text-[11px]"
           disabled={claim.isPending || !!item.blocked}
-          title={blockedText ?? "Nhận chat này về bạn"}
+          title={blockedText ?? i18n("Nhận chat này về bạn")}
           onClick={(event) => {
             event.stopPropagation();
             claim.mutate(item.conversation_id);
@@ -61,7 +66,7 @@ export function QueueStrip({ conversationId }: { conversationId: string }) {
           {claim.isPending && (
             <LoaderCircle className="size-3 animate-spin" aria-hidden />
           )}
-          Nhận
+          {i18n("Nhận")}
         </Button>
       )}
     </div>

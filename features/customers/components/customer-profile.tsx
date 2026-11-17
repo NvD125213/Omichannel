@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Clock,
   Home,
@@ -49,6 +51,7 @@ import { CreateTicketForCustomerDialog } from "./profile/create-ticket-for-custo
 import { CustomerSidebar, DuplicatesNotice } from "./profile/customer-sidebar";
 import { ActivityTimeline } from "./profile/customer-timeline";
 import type { Customer } from "../utils/schema";
+import { ZccCallButton } from "@/features/zalo-zbs/components/zcc-call-button";
 
 const PAGE_SIZE = 20;
 
@@ -94,6 +97,7 @@ function TimelinePane({
   members?: CompanyMember[];
   kindOverride?: TimelineKind;
 }) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useState(1);
   const [contactId, setContactId] = useState<string | undefined>();
   const memberNames = useMemo(
@@ -120,7 +124,7 @@ function TimelinePane({
   if (!timeline) {
     return (
       <p className="text-muted-foreground py-10 text-center text-sm">
-        {data?.message ?? "Không tải được dòng thời gian."}
+        {data?.message ?? i18n("Không tải được dòng thời gian.")}
       </p>
     );
   }
@@ -138,7 +142,7 @@ function TimelinePane({
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
-          aria-label="Lọc theo đầu mối"
+          aria-label={i18n("Lọc theo đầu mối")}
         >
           {[{ id: undefined, name: "Tất cả đầu mối" }, ...members].map(
             (member) => (
@@ -164,7 +168,7 @@ function TimelinePane({
         items={timeline.items}
         customerId={customerId}
         partial={timeline.conversations_partial}
-        emptyText={emptyText}
+        emptyText={i18n(emptyText)}
         memberNames={members.length > 0 ? memberNames : undefined}
       />
       <Pager
@@ -177,6 +181,7 @@ function TimelinePane({
 }
 
 export function CustomerProfileView({ customerId }: { customerId: string }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const { ready, makeCall } = useCGVCallSDK();
   const searchParams = useSearchParams();
@@ -212,8 +217,8 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
     return (
       <EmptyData
         icon={IconUsers}
-        title="Không tìm thấy khách hàng"
-        description={data?.message ?? "Khách hàng không tồn tại."}
+        title={i18n("Không tìm thấy khách hàng")}
+        description={data?.message ?? i18n("Khách hàng không tồn tại.")}
         showButton={false}
         buttonText=""
         onButtonClick={() => null}
@@ -240,12 +245,12 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
 
       {customer.merged_into && (
         <p className="bg-muted rounded-md px-3 py-2 text-sm">
-          Khách hàng này đã được gộp.{" "}
+          {i18n("Khách hàng này đã được gộp.")}{" "}
           <Link
             href={`/customers/${customer.merged_into}`}
             className="font-medium underline"
           >
-            Mở khách hàng giữ lại
+            {i18n("Mở khách hàng giữ lại")}
           </Link>
         </p>
       )}
@@ -271,14 +276,14 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
                       : "text-muted-foreground",
                   )}
                 >
-                  {active ? "Đang hoạt động" : "Ngừng hoạt động"}
+                  {active ? i18n("Đang hoạt động") : i18n("Ngừng hoạt động")}
                 </Badge>
               </div>
               <div className="text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                 {customer.phone && (
                   <CopyValue
                     value={customer.phone}
-                    label="số điện thoại"
+                    label={i18n("số điện thoại")}
                     icon={<Phone className="size-4 shrink-0" />}
                   />
                 )}
@@ -292,14 +297,14 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
               </div>
               <CustomerTagList tags={customer.tags} />
               <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                <span>Khách hàng từ {formatDate(customer.created_at)}</span>
+                <span>{i18n("Khách hàng từ")} {formatDate(customer.created_at)}</span>
                 {summary.last_interaction_at && (
                   <span
                     className="flex items-center gap-1"
                     title={formatStamp(summary.last_interaction_at)}
                   >
                     <Clock className="size-3.5" />
-                    Tương tác gần nhất {timeAgo(summary.last_interaction_at)}
+                    {i18n("Tương tác gần nhất")} {timeAgo(summary.last_interaction_at)}
                   </span>
                 )}
               </p>
@@ -310,7 +315,7 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
             <Button
               variant="outline"
               disabled={!customer.phone || !ready}
-              title={ready ? undefined : "Web call chưa sẵn sàng"}
+              title={ready ? undefined : i18n("Web call chưa sẵn sàng")}
               onClick={() =>
                 makeCall(customer.phone ?? "", {
                   customer_id: customer.id,
@@ -319,18 +324,24 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
               }
             >
               <Phone className="size-4" />
-              Gọi
+              {i18n("Gọi")}
             </Button>
+            <ZccCallButton
+              phone={customer.phone}
+              customerId={customer.id}
+              displayName={customer.name}
+              size="default"
+            />
             {canCreateTicket && active && (
               <Button variant="outline" onClick={() => setIsTicketOpen(true)}>
                 <PlusCircle className="size-4" />
-                Tạo ticket
+                {i18n("Tạo ticket")}
               </Button>
             )}
             {canEdit && customerDetail?.data && (
               <Button variant="outline" onClick={() => setIsEditOpen(true)}>
                 <Pencil className="size-4" />
-                Sửa
+                {i18n("Sửa")}
               </Button>
             )}
           </div>
@@ -344,7 +355,7 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
         <section className="bg-card min-w-0 rounded-xl border p-4">
           <Tabs value={tab} onValueChange={(value) => setTab(value as ProfileTab)}>
             <TabsList className="h-auto max-w-full flex-wrap justify-start">
-              <TabsTrigger value="activity">Hoạt động</TabsTrigger>
+              <TabsTrigger value="activity">{i18n("Hoạt động")}</TabsTrigger>
               {summary.tickets !== undefined && (
                 <TabsTrigger value="tickets">
                   Ticket
@@ -353,18 +364,18 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
               )}
               {summary.calls !== undefined && (
                 <TabsTrigger value="calls">
-                  Cuộc gọi
+                  {i18n("Cuộc gọi")}
                   <CountBadge count={summary.calls} />
                 </TabsTrigger>
               )}
               {summary.conversations !== undefined && (
                 <TabsTrigger value="conversations">
-                  Hội thoại
+                  {i18n("Hội thoại")}
                   <CountBadge count={summary.conversations} />
                 </TabsTrigger>
               )}
               <TabsTrigger value="notes">
-                Ghi chú
+                {i18n("Ghi chú")}
                 <CountBadge count={summary.notes} />
               </TabsTrigger>
             </TabsList>
@@ -374,7 +385,7 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
                 <section className="space-y-2">
                   <h4 className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
                     <Pin className="size-3.5" />
-                    Ghi chú đã ghim
+                    {i18n("Ghi chú đã ghim")}
                   </h4>
                   {profile.pinned_notes.map((note) => (
                     <NoteCard
@@ -389,7 +400,7 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
                 <NoteComposer
                   customerId={customer.id}
                   rows={2}
-                  placeholder="Ghi nhanh một ghi chú vào nhật ký khách hàng..."
+                  placeholder={i18n("Ghi nhanh một ghi chú vào nhật ký khách hàng...")}
                 />
               )}
               <TimelinePane
@@ -412,7 +423,7 @@ export function CustomerProfileView({ customerId }: { customerId: string }) {
                 ) : (
                   <CustomerTicketList
                     customerId={customer.id}
-                    title="Ticket của khách hàng"
+                    title={i18n("Ticket của khách hàng")}
                   />
                 )}
               </TabsContent>

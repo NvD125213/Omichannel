@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { RouteLoadingScreen } from "@/components/route-loading-screen";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
@@ -18,6 +20,7 @@ export function ProtectedRoute({
   requiredPermissions,
   requirePlatformAdmin = false,
 }: ProtectedRouteProps) {
+  const { tx: i18n } = useLocale();
   const {
     isAuthenticated,
     isAuthPending,
@@ -72,17 +75,16 @@ export function ProtectedRoute({
   if (isConnectionError) {
     return (
       <div className="flex h-svh w-full flex-col items-center justify-center gap-4 bg-background px-4 text-center">
-        <p className="text-base font-medium">Không thể kết nối máy chủ</p>
+        <p className="text-base font-medium">{i18n("Không thể kết nối máy chủ")}</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Hệ thống không phản hồi. Vui lòng kiểm tra kết nối mạng hoặc thử lại
-          sau.
+          {i18n("Hệ thống không phản hồi. Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.")}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button type="button" onClick={retryAuth}>
-            Thử lại
+            {i18n("Thử lại")}
           </Button>
           <Button type="button" variant="outline" onClick={() => void logout()}>
-            Đăng xuất
+            {i18n("Đăng xuất")}
           </Button>
         </div>
       </div>
@@ -90,12 +92,12 @@ export function ProtectedRoute({
   }
 
   if (isAuthPending) {
-    return <RouteLoadingScreen message="Đang xác thực phiên đăng nhập..." />;
+    return <RouteLoadingScreen message={i18n("Đang xác thực phiên đăng nhập...")} />;
   }
 
   if (isAuthenticated && hasPermission) {
     return <>{children}</>;
   }
 
-  return <RouteLoadingScreen message="Đang chuyển hướng..." />;
+  return <RouteLoadingScreen message={i18n("Đang chuyển hướng...")} />;
 }

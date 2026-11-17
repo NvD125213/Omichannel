@@ -6,7 +6,7 @@ import { CarePage } from "@/features/customer-care/components/care-page";
 
 export default function CustomerCarePage() {
   return (
-    <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_CUSTOMERS]}>
+    <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_CUSTOMER_CARE]}>
       <CarePage />
     </ProtectedRoute>
   );

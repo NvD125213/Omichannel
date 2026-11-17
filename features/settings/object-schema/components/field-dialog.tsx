@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -54,10 +58,11 @@ function ToggleRow({
   disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="space-y-0.5">
-        <Label htmlFor={id}>{label}</Label>
+        <Label htmlFor={id}>{i18n(label)}</Label>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>
       <Switch
@@ -79,6 +84,7 @@ export function FieldDialog({
   onCancel,
   onSave,
 }: FieldDialogProps) {
+  const { tx: i18n } = useLocale();
   const [draft, setDraft] = useState(field);
   const update = (changes: Partial<ObjectSchemaField>) =>
     setDraft((prev) => ({ ...prev, ...changes }));
@@ -108,27 +114,27 @@ export function FieldDialog({
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isNew ? "Thêm trường" : "Sửa trường"}</DialogTitle>
+          <DialogTitle>{isNew ? i18n("Thêm trường") : i18n("Sửa trường")}</DialogTitle>
           <DialogDescription>
-            Thay đổi áp dụng cho tất cả khách hàng của doanh nghiệp sau khi lưu.
+            {i18n("Thay đổi áp dụng cho tất cả khách hàng của doanh nghiệp sau khi lưu.")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[65vh] space-y-4 overflow-y-auto px-1">
           <div className="space-y-2">
-            <Label htmlFor="field-label">Tên trường</Label>
+            <Label htmlFor="field-label">{i18n("Tên trường")}</Label>
             <Input
               id="field-label"
               value={draft.label}
               maxLength={100}
-              placeholder="Ví dụ: Ngày sinh"
+              placeholder={i18n("Ví dụ: Ngày sinh")}
               onChange={(event) => update({ label: event.target.value })}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Kiểu dữ liệu</Label>
+              <Label>{i18n("Kiểu dữ liệu")}</Label>
               <Select
                 value={draft.type}
                 disabled={typeLocked}
@@ -149,13 +155,13 @@ export function FieldDialog({
               </Select>
               {typeLocked && (
                 <p className="text-muted-foreground text-xs">
-                  Không đổi được kiểu dữ liệu sau khi đã lưu.
+                  {i18n("Không đổi được kiểu dữ liệu sau khi đã lưu.")}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label>Độ rộng</Label>
+              <Label>{i18n("Độ rộng")}</Label>
               <Select
                 value={draft.width}
                 onValueChange={(width) =>
@@ -166,8 +172,8 @@ export function FieldDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="full">Cả hàng</SelectItem>
-                  <SelectItem value="half">Nửa hàng</SelectItem>
+                  <SelectItem value="full">{i18n("Cả hàng")}</SelectItem>
+                  <SelectItem value="half">{i18n("Nửa hàng")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -175,7 +181,7 @@ export function FieldDialog({
 
           {isChoice && (
             <div className="space-y-2">
-              <Label>Danh sách lựa chọn</Label>
+              <Label>{i18n("Danh sách lựa chọn")}</Label>
               {options.map(
                 (option, index) =>
                   option.active && (
@@ -183,8 +189,8 @@ export function FieldDialog({
                       <Input
                         value={option.label}
                         maxLength={100}
-                        placeholder="Tên lựa chọn"
-                        aria-label={`Lựa chọn ${index + 1}`}
+                        placeholder={i18n("Tên lựa chọn")}
+                        aria-label={i18n("Lựa chọn {v0}", { v0: asText(index + 1) })}
                         onChange={(event) =>
                           updateOption(index, event.target.value)
                         }
@@ -194,7 +200,7 @@ export function FieldDialog({
                         variant="ghost"
                         size="icon"
                         className="size-9 shrink-0"
-                        aria-label={`Xóa lựa chọn ${option.label}`}
+                        aria-label={i18n("Xóa lựa chọn {label}", { label: asText(option.label) })}
                         onClick={() =>
                           update({
                             options: options.filter(
@@ -222,23 +228,23 @@ export function FieldDialog({
                 }
               >
                 <Plus className="size-4" />
-                Thêm lựa chọn
+                {i18n("Thêm lựa chọn")}
               </Button>
               {hasDuplicateOption && (
                 <p className="text-destructive text-xs">
-                  Tên lựa chọn bị trùng.
+                  {i18n("Tên lựa chọn bị trùng.")}
                 </p>
               )}
               {!isNew && (
                 <p className="text-muted-foreground text-xs">
-                  Khách hàng đang dùng lựa chọn đã xóa vẫn giữ giá trị đó.
+                  {i18n("Khách hàng đang dùng lựa chọn đã xóa vẫn giữ giá trị đó.")}
                 </p>
               )}
             </div>
           )}
 
           <div className="space-y-2">
-            <Label>Nhóm thông tin</Label>
+            <Label>{i18n("Nhóm thông tin")}</Label>
             <Select
               value={draft.section_id}
               onValueChange={(section_id) => update({ section_id })}
@@ -249,7 +255,7 @@ export function FieldDialog({
               <SelectContent>
                 {sections.map((section) => (
                   <SelectItem key={section.id} value={section.id}>
-                    {section.title}
+                    {i18n(section.title)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -258,24 +264,24 @@ export function FieldDialog({
 
           <ToggleRow
             id="field-required"
-            label="Bắt buộc"
-            description="Phải nhập khi tạo hoặc sửa khách hàng."
+            label={i18n("Bắt buộc")}
+            description={i18n("Phải nhập khi tạo hoặc sửa khách hàng.")}
             checked={draft.required}
             disabled={requiredLocked}
             onChange={(required) => update({ required })}
           />
           <ToggleRow
             id="field-searchable"
-            label="Tìm kiếm được"
-            description="Ô tìm kiếm khách hàng sẽ tìm cả trong trường này."
+            label={i18n("Tìm kiếm được")}
+            description={i18n("Ô tìm kiếm khách hàng sẽ tìm cả trong trường này.")}
             checked={draft.searchable}
             disabled={draft.system}
             onChange={(searchable) => update({ searchable })}
           />
           <ToggleRow
             id="field-list"
-            label="Hiện ở danh sách"
-            description="Thêm một cột trong bảng khách hàng."
+            label={i18n("Hiện ở danh sách")}
+            description={i18n("Thêm một cột trong bảng khách hàng.")}
             checked={draft.show_in_list}
             disabled={draft.system}
             onChange={(show_in_list) => update({ show_in_list })}
@@ -284,7 +290,7 @@ export function FieldDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
@@ -297,7 +303,7 @@ export function FieldDialog({
               })
             }
           >
-            {isNew ? "Thêm trường" : "Áp dụng"}
+            {isNew ? i18n("Thêm trường") : i18n("Áp dụng")}
           </Button>
         </DialogFooter>
       </DialogContent>

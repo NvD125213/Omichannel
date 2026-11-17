@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -38,6 +42,7 @@ function CannedResponseDialog({
   item: CannedResponse | null;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [shortCode, setShortCode] = useState(item?.short_code ?? "");
   const [content, setContent] = useState(item?.content ?? "");
   const create = useCreateCannedResponse(tenantId);
@@ -59,15 +64,15 @@ function CannedResponseDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {item ? "Sửa câu trả lời mẫu" : "Thêm câu trả lời mẫu"}
+            {item ? i18n("Sửa câu trả lời mẫu") : i18n("Thêm câu trả lời mẫu")}
           </DialogTitle>
           <DialogDescription>
-            Gõ dấu / rồi mã rút gọn trong ô chat để chèn nội dung.
+            {i18n("Gõ dấu / rồi mã rút gọn trong ô chat để chèn nội dung.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="canned-short-code">Mã rút gọn</Label>
+            <Label htmlFor="canned-short-code">{i18n("Mã rút gọn")}</Label>
             <Input
               id="canned-short-code"
               placeholder="chao-hoi"
@@ -78,7 +83,7 @@ function CannedResponseDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="canned-content">Nội dung</Label>
+            <Label htmlFor="canned-content">{i18n("Nội dung")}</Label>
             <Textarea
               id="canned-content"
               rows={5}
@@ -89,14 +94,14 @@ function CannedResponseDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
             disabled={isPending || !code || !text}
             onClick={() => void submit()}
           >
-            {isPending ? "Đang lưu..." : "Lưu"}
+            {isPending ? i18n("Đang lưu...") : i18n("Lưu")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -105,10 +110,11 @@ function CannedResponseDialog({
 }
 
 export function CannedResponseList() {
+  const { tx: i18n } = useLocale();
   const { data: currentUser } = useMe();
   const tenantId = currentUser?.tenant_id ?? "";
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_OWN_TENANT_SETTINGS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_CANNED_RESPONSES);
 
   const { data, isLoading } = useCannedResponses(tenantId);
   const remove = useDeleteCannedResponse(tenantId);
@@ -136,7 +142,7 @@ export function CannedResponseList() {
     <div className="space-y-4">
       <SettingsGuide
         id="canned-response"
-        title="Hướng dẫn: soạn sẵn câu trả lời"
+        title={i18n("Hướng dẫn: soạn sẵn câu trả lời")}
         steps={[
           { title: "Bấm Thêm mẫu", body: "Đặt mã rút gọn ngắn, dễ nhớ (vd: chao-hoi) và soạn nội dung." },
           { title: "Dùng trong ô chat", body: "Nhân viên gõ dấu / rồi mã rút gọn để chèn nguyên nội dung vào tin nhắn." },
@@ -144,7 +150,7 @@ export function CannedResponseList() {
         example={
           <div className="space-y-1 text-xs">
             <p className="text-sm font-medium">/chao-hoi</p>
-            <p className="text-muted-foreground">Xin chào anh/chị, em có thể hỗ trợ gì ạ?</p>
+            <p className="text-muted-foreground">{i18n("Xin chào anh/chị, em có thể hỗ trợ gì ạ?")}</p>
           </div>
         }
         exampleCaption="Một mẫu"
@@ -152,14 +158,14 @@ export function CannedResponseList() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Input
           className="sm:max-w-xs"
-          placeholder="Tìm theo mã hoặc nội dung..."
+          placeholder={i18n("Tìm theo mã hoặc nội dung...")}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         {canEdit && (
           <Button size="sm" onClick={() => openDialog(null)}>
             <Plus className="size-4" />
-            Thêm mẫu
+            {i18n("Thêm mẫu")}
           </Button>
         )}
       </div>
@@ -169,8 +175,8 @@ export function CannedResponseList() {
       ) : items.length === 0 ? (
         <EmptyData
           icon={MessageSquareText}
-          title="Chưa có câu trả lời mẫu"
-          description="Tạo mẫu để nhân viên chèn nhanh khi chat."
+          title={i18n("Chưa có câu trả lời mẫu")}
+          description={i18n("Tạo mẫu để nhân viên chèn nhanh khi chat.")}
           showButton={false}
         />
       ) : (
@@ -189,7 +195,7 @@ export function CannedResponseList() {
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label={`Sửa ${item.short_code}`}
+                    aria-label={i18n("Sửa {short_code}", { short_code: asText(item.short_code) })}
                     onClick={() => openDialog(item)}
                   >
                     <Pencil className="size-4" />
@@ -198,7 +204,7 @@ export function CannedResponseList() {
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label={`Xóa ${item.short_code}`}
+                    aria-label={i18n("Xóa {short_code}", { short_code: asText(item.short_code) })}
                     onClick={() => setDeleting(item)}
                   >
                     <Trash2 className="size-4" />
@@ -222,15 +228,15 @@ export function CannedResponseList() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Xóa câu trả lời mẫu"
+        title={i18n("Xóa câu trả lời mẫu")}
         description={
           <span>
-            Xóa mẫu <span className="font-semibold">/{deleting?.short_code}</span>
+            {i18n("Xóa mẫu")} <span className="font-semibold">/{deleting?.short_code}</span>
             ?
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleting) await remove.mutateAsync(deleting.id);

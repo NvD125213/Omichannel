@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import {
   useInfiniteQuery,
   useMutation,
@@ -1686,7 +1687,7 @@ export const useToggleTenantConversationStatus = () => {
           // Trạng thái đã cập nhật; last_seen thất bại không chặn luồng chính.
         }
 
-        toast.success("Cập nhật trạng thái hội thoại thành công");
+        toast.success(tr("Cập nhật trạng thái hội thoại thành công"));
         queryClient.invalidateQueries({
           queryKey: chatwootOmniKeys.tenantConversation(
             tenantId,
@@ -1697,7 +1698,7 @@ export const useToggleTenantConversationStatus = () => {
           queryKey: chatwootOmniKeys.tenantConversationsBase(tenantId),
         });
       } else {
-        toast.error("Có lỗi khi cập nhật trạng thái hội thoại");
+        toast.error(tr("Có lỗi khi cập nhật trạng thái hội thoại"));
       }
     },
     onError: (error: unknown) => {

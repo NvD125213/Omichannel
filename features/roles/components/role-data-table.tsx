@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -93,6 +97,7 @@ export function DataTable({
   onColumnVisibilityChange,
   selectedTenantName,
 }: DataTableProps) {
+  const { tx: i18n } = useLocale();
   // Danh sách các query params của api
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
@@ -171,7 +176,7 @@ export function DataTable({
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Chọn tất cả"
+            aria-label={i18n("Chọn tất cả")}
           />
         </div>
       ),
@@ -180,7 +185,7 @@ export function DataTable({
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Chọn dòng"
+            aria-label={i18n("Chọn dòng")}
           />
         </div>
       ),
@@ -197,7 +202,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Tên vai trò
+            {i18n("Tên vai trò")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -228,7 +233,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Ghi chú
+            {i18n("Ghi chú")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -252,7 +257,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Cấp bậc
+            {i18n("Cấp bậc")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -300,7 +305,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Trạng thái
+            {i18n("Trạng thái")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -315,7 +320,7 @@ export function DataTable({
         const isActive = row.original.is_active;
         return (
           <Badge variant="secondary" className={getStatusColor(isActive)}>
-            {isActive === 1 ? "Hoạt động" : "Không hoạt động"}
+            {isActive === 1 ? i18n("Hoạt động") : i18n("Không hoạt động")}
           </Badge>
         );
       },
@@ -335,7 +340,7 @@ export function DataTable({
               onClick={() => onEditRole(role)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -345,7 +350,7 @@ export function DataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -355,7 +360,7 @@ export function DataTable({
                   onClick={() => onDeleteRole(role.id as any)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -413,10 +418,10 @@ export function DataTable({
                     <TableHead key={header.id} colSpan={header.colSpan}>
                       {header.isPlaceholder
                         ? null
-                        : flexRender(
+                        : textOrNode(flexRender(
                             header.column.columnDef.header,
                             header.getContext(),
-                          )}
+                          ), i18n)}
                     </TableHead>
                   );
                 })}
@@ -458,8 +463,8 @@ export function DataTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Dữ liệu vai trò trống."
-                    description="Hãy thử thêm mới thông tin vai trò hoặc thay đổi thông tin tìm kiếm"
+                    title={i18n("Dữ liệu vai trò trống.")}
+                    description={i18n("Hãy thử thêm mới thông tin vai trò hoặc thay đổi thông tin tìm kiếm")}
                     showButton={false}
                     buttonText=""
                   />

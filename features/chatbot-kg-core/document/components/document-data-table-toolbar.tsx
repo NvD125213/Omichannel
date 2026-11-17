@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { PermissionGuard } from "@/components/permission-guard";
 import { PERMISSIONS } from "@/constants/permission";
 import { Plus, Settings2 } from "lucide-react";
@@ -36,6 +38,7 @@ export function DocumentDataTableViewOptions<TData>({
 }: {
   table: Table<TData>;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -45,12 +48,12 @@ export function DocumentDataTableViewOptions<TData>({
           className="h-8 cursor-pointer rounded-lg text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground/80"
         >
           <Settings2 className="size-4" />
-          Cột hiển thị
+          {i18n("Cột hiển thị")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44 rounded-xl">
         <DropdownMenuLabel className="text-xs text-muted-foreground">
-          Chọn cột
+          {i18n("Chọn cột")}
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-border/40" />
         {table
@@ -82,11 +85,12 @@ export function DocumentDataTableToolbar<TData>({
   description,
   onAdd,
 }: DocumentDataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold tracking-tight text-foreground/90">
-          {title}
+          {i18n(title)}
         </h2>
         {description && (
           <p className="max-w-lg text-sm leading-relaxed text-muted-foreground/80">
@@ -103,7 +107,7 @@ export function DocumentDataTableToolbar<TData>({
           onClick={onAdd}
         >
           <Plus className="size-4" />
-          Thêm
+          {i18n("Thêm")}
         </Button>
 </PermissionGuard>
         <DocumentDataTableViewOptions table={table} />

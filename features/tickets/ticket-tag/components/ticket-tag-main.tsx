@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { TicketTagDataTable } from "./ticket-tag-data-table";
 import { TagFormDialog } from "./ticket-tag-form-data";
 import type { TicketTag } from "../utils/schema";
@@ -18,6 +20,7 @@ interface TicketTagMainProps {
 }
 
 export function TicketTagMain({ tagType = "ticket" }: TicketTagMainProps) {
+  const { tx: i18n } = useLocale();
   const [editingTag, setEditingTag] = useState<TicketTag | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
@@ -93,18 +96,18 @@ export function TicketTagMain({ tagType = "ticket" }: TicketTagMainProps) {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Xóa Tag"
+        title={i18n("Xóa Tag")}
         description={
           <span>
-            Bạn có chắc chắn muốn xóa tag{" "}
+            {i18n("Bạn có chắc chắn muốn xóa tag")}{" "}
             <span className="font-semibold text-red-500">
               {deletingTag?.name}
             </span>
-            ? Hành động này không thể hoàn tác.
+            {i18n("? Hành động này không thể hoàn tác.")}
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         onConfirm={handleConfirmDelete}
         confirmVariant="destructive"
       />

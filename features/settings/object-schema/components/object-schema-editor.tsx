@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   ArrowDown,
   ArrowUp,
@@ -49,19 +53,20 @@ function FieldRow({
   onEdit: () => void;
   onHide: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-center gap-3 rounded-md border px-3 py-2">
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="truncate text-sm font-medium">{field.label}</p>
+        <p className="truncate text-sm font-medium">{i18n(field.label)}</p>
         <div className="flex flex-wrap gap-1">
-          <Badge variant="secondary">{FIELD_TYPE_LABELS[field.type]}</Badge>
-          {field.system && <Badge variant="outline">Hệ thống</Badge>}
-          {field.required && <Badge variant="outline">Bắt buộc</Badge>}
-          {field.searchable && <Badge variant="outline">Tìm kiếm</Badge>}
+          <Badge variant="secondary">{i18n(FIELD_TYPE_LABELS[field.type])}</Badge>
+          {field.system && <Badge variant="outline">{i18n("Hệ thống")}</Badge>}
+          {field.required && <Badge variant="outline">{i18n("Bắt buộc")}</Badge>}
+          {field.searchable && <Badge variant="outline">{i18n("Tìm kiếm")}</Badge>}
           {!field.system && field.show_in_list && (
-            <Badge variant="outline">Danh sách</Badge>
+            <Badge variant="outline">{i18n("Danh sách")}</Badge>
           )}
-          {field.width === "half" && <Badge variant="outline">Nửa hàng</Badge>}
+          {field.width === "half" && <Badge variant="outline">{i18n("Nửa hàng")}</Badge>}
         </div>
       </div>
       <div className="flex shrink-0 items-center">
@@ -71,7 +76,7 @@ function FieldRow({
           size="icon"
           className="size-8"
           disabled={isFirst}
-          aria-label={`Chuyển ${field.label} lên`}
+          aria-label={i18n("Chuyển {label} lên", { label: asText(field.label) })}
           onClick={() => onMove(-1)}
         >
           <ArrowUp className="size-4" />
@@ -82,7 +87,7 @@ function FieldRow({
           size="icon"
           className="size-8"
           disabled={isLast}
-          aria-label={`Chuyển ${field.label} xuống`}
+          aria-label={i18n("Chuyển {label} xuống", { label: asText(field.label) })}
           onClick={() => onMove(1)}
         >
           <ArrowDown className="size-4" />
@@ -92,7 +97,7 @@ function FieldRow({
           variant="ghost"
           size="icon"
           className="size-8"
-          aria-label={`Sửa ${field.label}`}
+          aria-label={i18n("Sửa {label}", { label: asText(field.label) })}
           onClick={onEdit}
         >
           <Pencil className="size-4" />
@@ -103,7 +108,7 @@ function FieldRow({
             variant="ghost"
             size="icon"
             className="size-8"
-            aria-label={`Ẩn ${field.label}`}
+            aria-label={i18n("Ẩn {label}", { label: asText(field.label) })}
             onClick={onHide}
           >
             <EyeOff className="size-4" />
@@ -115,6 +120,7 @@ function FieldRow({
 }
 
 export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
+  const { tx: i18n } = useLocale();
   const [sections, setSections] = useState(schema.sections);
   const [fields, setFields] = useState(schema.fields);
   const [editing, setEditing] = useState<EditingField | null>(null);
@@ -203,7 +209,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
             setFields(schema.fields);
           }}
         >
-          Hoàn tác
+          {i18n("Hoàn tác")}
         </Button>
         <Button
           type="button"
@@ -217,7 +223,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
             })
           }
         >
-          {updateSchema.isPending ? "Đang lưu..." : "Lưu cấu hình"}
+          {updateSchema.isPending ? i18n("Đang lưu...") : i18n("Lưu cấu hình")}
         </Button>
       </div>
 
@@ -231,7 +237,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                   <Input
                     value={section.title}
                     maxLength={100}
-                    aria-label="Tên nhóm thông tin"
+                    aria-label={i18n("Tên nhóm thông tin")}
                     onChange={(event) =>
                       renameSection(section.id, event.target.value)
                     }
@@ -242,7 +248,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                     size="icon"
                     className="size-8 shrink-0"
                     disabled={index === 0}
-                    aria-label={`Chuyển nhóm ${section.title} lên`}
+                    aria-label={i18n("Chuyển nhóm {title} lên", { title: asText(section.title) })}
                     onClick={() =>
                       setSections((prev) => moveItem(prev, index, -1))
                     }
@@ -255,7 +261,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                     size="icon"
                     className="size-8 shrink-0"
                     disabled={index === sections.length - 1}
-                    aria-label={`Chuyển nhóm ${section.title} xuống`}
+                    aria-label={i18n("Chuyển nhóm {title} xuống", { title: asText(section.title) })}
                     onClick={() =>
                       setSections((prev) => moveItem(prev, index, 1))
                     }
@@ -268,8 +274,8 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                     size="icon"
                     className="size-8 shrink-0"
                     disabled={sectionFields.length > 0 || sections.length === 1}
-                    title="Chỉ xóa được nhóm không còn trường nào"
-                    aria-label={`Xóa nhóm ${section.title}`}
+                    title={i18n("Chỉ xóa được nhóm không còn trường nào")}
+                    aria-label={i18n("Xóa nhóm {title}", { title: asText(section.title) })}
                     onClick={() =>
                       setSections((prev) =>
                         prev.filter((item) => item.id !== section.id),
@@ -302,7 +308,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                     onClick={() => startNewField(section.id)}
                   >
                     <Plus className="size-4" />
-                    Thêm trường
+                    {i18n("Thêm trường")}
                   </Button>
                 </CardContent>
               </Card>
@@ -311,15 +317,15 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
 
           <Button type="button" variant="outline" onClick={addSection}>
             <Plus className="size-4" />
-            Thêm nhóm thông tin
+            {i18n("Thêm nhóm thông tin")}
           </Button>
 
           {hiddenFields.length > 0 && (
             <section className="space-y-2">
               <div>
-                <h4 className="text-sm font-medium">Trường đã ẩn</h4>
+                <h4 className="text-sm font-medium">{i18n("Trường đã ẩn")}</h4>
                 <p className="text-muted-foreground text-xs">
-                  Dữ liệu đã nhập vẫn được giữ và sẽ hiện lại khi khôi phục.
+                  {i18n("Dữ liệu đã nhập vẫn được giữ và sẽ hiện lại khi khôi phục.")}
                 </p>
               </div>
               {hiddenFields.map((field) => (
@@ -327,7 +333,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                   key={field.key}
                   className="flex items-center justify-between gap-3 rounded-md border border-dashed px-3 py-2"
                 >
-                  <span className="truncate text-sm">{field.label}</span>
+                  <span className="truncate text-sm">{i18n(field.label)}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -335,7 +341,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                     onClick={() => setFieldActive(field.key, true)}
                   >
                     <RotateCcw className="size-4" />
-                    Khôi phục
+                    {i18n("Khôi phục")}
                   </Button>
                 </div>
               ))}
@@ -345,9 +351,9 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
 
         <aside className="space-y-3 self-start xl:sticky xl:top-0">
           <div>
-            <h4 className="text-sm font-medium">Xem trước biểu mẫu</h4>
+            <h4 className="text-sm font-medium">{i18n("Xem trước biểu mẫu")}</h4>
             <p className="text-muted-foreground text-xs">
-              Bố cục khi thêm hoặc sửa khách hàng.
+              {i18n("Bố cục khi thêm hoặc sửa khách hàng.")}
             </p>
           </div>
           <div className="space-y-4 rounded-md border p-4">
@@ -357,7 +363,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
               return (
                 <div key={section.id} className="space-y-3">
                   {sections.length > 1 && (
-                    <p className="text-sm font-medium">{section.title}</p>
+                    <p className="text-sm font-medium">{i18n(section.title)}</p>
                   )}
                   <div className="grid grid-cols-2 gap-3">
                     {sectionFields.map((field) => (
@@ -366,7 +372,7 @@ export function ObjectSchemaEditor({ schema }: { schema: ObjectSchema }) {
                         className={`space-y-1.5 ${field.width === "half" ? "" : "col-span-2"}`}
                       >
                         <Label className="text-xs">
-                          {field.label}
+                          {i18n(field.label)}
                           {field.required && (
                             <span className="text-destructive"> *</span>
                           )}

@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ScorecardStatus } from "@/services/analytics/service";
@@ -19,6 +22,7 @@ export function StatusChip({
   labels?: Partial<Record<"good" | "warn" | "bad", string>>;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { Icon, color } = STATUS[status];
   const label = labels?.[status] ?? STATUS[status].label;
   return (
@@ -29,7 +33,7 @@ export function StatusChip({
       )}
     >
       <Icon className="size-3.5" style={{ color }} aria-hidden />
-      {label}
+      {i18n(label)}
     </span>
   );
 }

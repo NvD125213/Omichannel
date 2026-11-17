@@ -35,7 +35,13 @@ export function getRequiredPermissionsForPath(
     return [PERMISSIONS.VIEW_TICKET_TEMPLATES];
   }
   if (matches(path, "/tickets/distribution")) {
-    return [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS];
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_TICKET_DISTRIBUTION,
+    ];
+  }
+  if (matches(path, "/tickets/slas")) {
+    return [PERMISSIONS.VIEW_TICKETS, PERMISSIONS.MANAGE_TICKET_SLAS];
   }
   if (matches(path, "/tickets/tags")) {
     return [PERMISSIONS.VIEW_TAGS];
@@ -46,8 +52,32 @@ export function getRequiredPermissionsForPath(
 
   // ── Customers ────────────────────────────────────────────────────────
   if (matches(path, "/broadcasts")) {
-    return [PERMISSIONS.SEND_BROADCAST];
+    return [PERMISSIONS.VIEW_BROADCASTS, PERMISSIONS.SEND_BROADCAST];
   }
+  if (matches(path, "/zalo-campaigns")) {
+    return [
+      PERMISSIONS.SEND_ZALO_TEMPLATE,
+      PERMISSIONS.VIEW_ZALO_CAMPAIGNS,
+      PERMISSIONS.SEND_ZALO_CALL_REQUEST,
+    ];
+  }
+  if (matches(path, "/reports/zalo")) {
+    return [
+      PERMISSIONS.VIEW_MESSAGING_REPORTS,
+      PERMISSIONS.VIEW_ZALO_CAMPAIGNS,
+      PERMISSIONS.SEND_ZALO_TEMPLATE,
+      PERMISSIONS.SEND_ZALO_CALL_REQUEST,
+    ];
+  }
+  // Mỗi báo cáo một quyền; báo cáo hội thoại, hiệu suất, chia chat dùng quyền báo cáo hội thoại
+  if (path === "/reports") return [PERMISSIONS.VIEW_EXECUTIVE_REPORTS];
+  if (matches(path, "/reports/tickets"))
+    return [PERMISSIONS.VIEW_TICKET_REPORTS];
+  if (matches(path, "/reports/calls")) return [PERMISSIONS.VIEW_CALL_REPORTS];
+  if (matches(path, "/reports/customers"))
+    return [PERMISSIONS.VIEW_CUSTOMER_REPORTS];
+  if (matches(path, "/reports/agents")) return [PERMISSIONS.VIEW_AGENT_REPORTS];
+  if (matches(path, "/reports/csat")) return [PERMISSIONS.VIEW_CSAT_REPORTS];
   if (matches(path, "/reports")) {
     return [PERMISSIONS.VIEW_MESSAGING_REPORTS];
   }
@@ -56,10 +86,10 @@ export function getRequiredPermissionsForPath(
     return [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS];
   }
   if (matches(path, "/customer-care")) {
-    return [PERMISSIONS.VIEW_CUSTOMERS];
+    return [PERMISSIONS.VIEW_CUSTOMER_CARE];
   }
   if (matches(path, "/tasks")) {
-    return [PERMISSIONS.VIEW_CUSTOMERS];
+    return [PERMISSIONS.VIEW_TASKS];
   }
   if (matches(path, "/customers/leads") || matches(path, "/lead")) {
     return [PERMISSIONS.VIEW_CUSTOMERS];
@@ -160,25 +190,57 @@ export function getRequiredPermissionsForPath(
     ];
   }
 
+  if (matches(path, "/settings/ai-privacy")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_AI_PRIVACY,
+      PERMISSIONS.MANAGE_KG_RESOURCES,
+    ];
+  }
   if (matches(path, "/settings/customer-care")) {
     return [PERMISSIONS.MANAGE_CUSTOMER_CARE];
   }
+  if (matches(path, "/settings/zalo-zbs")) {
+    return [
+      PERMISSIONS.MANAGE_ZALO_TEMPLATES,
+      PERMISSIONS.VIEW_ZALO_WALLET,
+      PERMISSIONS.MANAGE_ZALO_CALL,
+    ];
+  }
   if (matches(path, "/settings/chat-shifts")) {
-    return [PERMISSIONS.EDIT_MESSAGING_INBOX];
+    return [PERMISSIONS.MANAGE_CHAT_SHIFTS];
   }
   if (matches(path, "/settings/chat-distribution")) {
-    return [PERMISSIONS.EDIT_MESSAGING_INBOX];
+    return [PERMISSIONS.MANAGE_CHAT_DISTRIBUTION];
   }
 
   if (matches(path, "/settings/telephony")) {
-    return [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS];
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_CALL_SETTINGS,
+    ];
+  }
+  if (matches(path, "/settings/automation")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_AUTOMATION,
+    ];
+  }
+  if (matches(path, "/settings/custom-attribute")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_CUSTOM_ATTRIBUTES,
+    ];
+  }
+  if (matches(path, "/settings/webhook")) {
+    return [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS, PERMISSIONS.MANAGE_WEBHOOKS];
   }
   if (matches(path, "/settings/canned-response")) {
     return [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS];
   }
 
   if (matches(path, "/settings/object-schema")) {
-    return [PERMISSIONS.EDIT_OWN_TENANT_SETTINGS];
+    return [PERMISSIONS.MANAGE_OBJECT_SCHEMAS];
   }
 
   if (matches(path, "/settings/tenant")) {

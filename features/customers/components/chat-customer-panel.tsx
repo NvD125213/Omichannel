@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Mail,
   MessageSquare,
@@ -43,15 +47,28 @@ import type {
 } from "@/services/customer/crm-service";
 import { ConversationMemoryCard } from "./conversation-memory-card";
 import { CustomerCandidatesDialog } from "./customer-candidates-dialog";
+import { ZccCallButton } from "@/features/zalo-zbs/components/zcc-call-button";
 
-function ContactLine({ phone, email }: { phone?: string | null; email?: string | null }) {
+function ContactLine({
+  phone,
+  email,
+  customerId,
+  name,
+}: {
+  phone?: string | null;
+  email?: string | null;
+  customerId?: string | null;
+  name?: string | null;
+}) {
   return (
     <div className="text-muted-foreground space-y-1 text-sm">
       {phone && (
-        <p className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <Phone className="size-3.5 shrink-0" />
-          <span className="truncate">{phone}</span>
-        </p>
+          <span className="min-w-0 flex-1 truncate">{phone}</span>
+          {/* Khách đã đồng ý nhận cuộc gọi từ OA: gọi qua Zalo ngay trong khung chat */}
+          <ZccCallButton phone={phone} customerId={customerId} displayName={name} className="h-7" />
+        </div>
       )}
       {email && (
         <p className="flex items-center gap-2">
@@ -70,6 +87,7 @@ function ConversationSummary({
   conversationId: number;
   tenantId?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [summary, setSummary] = useState("");
   const { type } = useTypewriter(setSummary);
   const assist = useConversationAssist<{ text: string }>(
@@ -110,7 +128,7 @@ function ConversationSummary({
         onClick={() => assist.mutate()}
       >
         <Sparkles className="size-4" />
-        {summary ? "Tóm tắt lại" : "Tóm tắt hội thoại"}
+        {summary ? i18n("Tóm tắt lại") : i18n("Tóm tắt hội thoại")}
       </Button>
     </div>
   );
@@ -148,7 +166,7 @@ const ATTRIBUTE_LABELS = {
 
 function channelLabel(channel: string | null) {
   if (!channel) return null;
-  return CHANNEL_LABELS[channel] ?? channel.replace("Channel::", "");
+  return tr(CHANNEL_LABELS[channel]) ?? channel.replace("Channel::", "");
 }
 
 function shortDate(value: string | null) {
@@ -185,9 +203,10 @@ function activityLine(item: TimelineItem) {
 }
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex justify-between gap-3 text-sm">
-      <dt className="text-muted-foreground shrink-0">{label}</dt>
+      <dt className="text-muted-foreground shrink-0">{i18n(label)}</dt>
       <dd className="min-w-0 truncate text-right" title={String(value)}>
         {value}
       </dd>
@@ -196,10 +215,11 @@ function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="bg-muted/50 rounded-md px-2 py-1.5 text-center">
       <p className="text-sm font-semibold tabular-nums">{value}</p>
-      <p className="text-muted-foreground text-[11px]">{label}</p>
+      <p className="text-muted-foreground text-[11px]">{i18n(label)}</p>
     </div>
   );
 }
@@ -211,6 +231,7 @@ function CustomerDetails({
   customerId: string;
   conversationId: number;
 }) {
+  const { tx: i18n } = useLocale();
   const [note, setNote] = useState("");
   const addNote = useAddCustomerNote(customerId);
   const { data } = useCustomerProfile(customerId, {
@@ -236,8 +257,8 @@ function CustomerDetails({
     <>
       <div className="grid grid-cols-3 gap-1.5">
         <Stat label="Ticket" value={summary.tickets ?? 0} />
-        <Stat label="Đang mở" value={summary.open_tickets ?? 0} />
-        <Stat label="Cuộc gọi" value={summary.calls ?? 0} />
+        <Stat label={i18n("Đang mở")} value={summary.open_tickets ?? 0} />
+        <Stat label={i18n("Cuộc gọi")} value={summary.calls ?? 0} />
       </div>
 
       {customer.tags.length > 0 && (
@@ -254,16 +275,16 @@ function CustomerDetails({
         {customFields.map((field) => (
           <InfoRow
             key={field.key}
-            label={field.label}
+            label={i18n(field.label)}
             value={formatObjectFieldValue(field, customer.custom_fields[field.key])}
           />
         ))}
-        <InfoRow label="Khách từ" value={shortDate(customer.created_at)} />
+        <InfoRow label={i18n("Khách từ")} value={shortDate(customer.created_at)} />
       </dl>
 
       {activity.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-muted-foreground text-xs">Hoạt động gần đây</p>
+          <p className="text-muted-foreground text-xs">{i18n("Hoạt động gần đây")}</p>
           {activity.map((item) => {
             const { icon: Icon, text, detail, href } = activityLine(item);
             const body = (
@@ -304,8 +325,8 @@ function CustomerDetails({
         <Input
           value={note}
           className="h-8 text-sm"
-          placeholder="Thêm ghi chú về khách"
-          aria-label="Ghi chú về khách"
+          placeholder={i18n("Thêm ghi chú về khách")}
+          aria-label={i18n("Ghi chú về khách")}
           onChange={(event) => setNote(event.target.value)}
         />
         <Button
@@ -315,7 +336,7 @@ function CustomerDetails({
           className="h-8"
           disabled={!note.trim() || addNote.isPending}
         >
-          Lưu
+          {i18n("Lưu")}
         </Button>
       </form>
 
@@ -323,7 +344,7 @@ function CustomerDetails({
         href={`/customers/${customerId}`}
         className="text-primary block text-sm hover:underline"
       >
-        Xem hồ sơ đầy đủ
+        {i18n("Xem hồ sơ đầy đủ")}
       </Link>
     </>
   );
@@ -334,6 +355,7 @@ function ContactDetails({
 }: {
   contact: ConversationCustomerContext["contact"];
 }) {
+  const { tx: i18n } = useLocale();
   const attributes = Object.entries(contact.attributes ?? {}) as [
     keyof typeof ATTRIBUTE_LABELS,
     string,
@@ -342,16 +364,16 @@ function ContactDetails({
   return (
     <>
       <dl className="space-y-1">
-        {channel && <InfoRow label="Kênh" value={channel} />}
+        {channel && <InfoRow label={i18n("Kênh")} value={channel} />}
         {attributes.map(([key, value]) => (
-          <InfoRow key={key} label={ATTRIBUTE_LABELS[key]} value={value} />
+          <InfoRow key={key} label={i18n(ATTRIBUTE_LABELS[key])} value={value} />
         ))}
       </dl>
       {contact.labels?.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {contact.labels.map((label) => (
             <Badge key={label} variant="secondary" className="text-[11px]">
-              {label}
+              {i18n(label)}
             </Badge>
           ))}
         </div>
@@ -367,6 +389,7 @@ function PanelContent({
   conversationId: number;
   tenantId?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const [candidates, setCandidates] = useState<CustomerBrief[]>([]);
   const { data, isLoading } = useConversationCustomer(
@@ -391,7 +414,7 @@ function PanelContent({
   if (!data || data.status_code >= 400) {
     return (
       <p className="text-muted-foreground text-sm">
-        {data?.message ?? "Không lấy được thông tin khách hàng."}
+        {data?.message ?? i18n("Không lấy được thông tin khách hàng.")}
       </p>
     );
   }
@@ -409,16 +432,16 @@ function PanelContent({
           >
             {customer.name}
           </Link>
-          <ContactLine phone={customer.phone} email={customer.email} />
+          <ContactLine phone={customer.phone} email={customer.email} customerId={customer.id} name={customer.name} />
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="font-medium">{contact.name || "Khách chưa rõ tên"}</p>
-          <ContactLine phone={contact.phone} email={contact.email} />
+          <p className="font-medium">{contact.name || i18n("Khách chưa rõ tên")}</p>
+          <ContactLine phone={contact.phone} email={contact.email} name={contact.name} />
           <p className="text-muted-foreground text-sm">
             {status === "ambiguous"
-              ? "Có nhiều khách hàng trùng thông tin."
-              : "Chưa có trong danh sách khách hàng."}
+              ? i18n("Có nhiều khách hàng trùng thông tin.")
+              : i18n("Chưa có trong danh sách khách hàng.")}
           </p>
           {canCreate && contact.id !== null && (
             <Button
@@ -434,7 +457,7 @@ function PanelContent({
               }
             >
               <UserRoundPlus className="size-4" />
-              {status === "ambiguous" ? "Chọn khách hàng" : "Tạo khách hàng"}
+              {status === "ambiguous" ? i18n("Chọn khách hàng") : i18n("Tạo khách hàng")}
             </Button>
           )}
         </div>
@@ -442,7 +465,7 @@ function PanelContent({
 
       {context.open_tickets.length > 0 && (
         <div className="space-y-1">
-          <p className="text-muted-foreground text-xs">Ticket đang mở</p>
+          <p className="text-muted-foreground text-xs">{i18n("Ticket đang mở")}</p>
           {context.open_tickets.map((ticket) => (
             <Link
               key={ticket.id}
@@ -502,6 +525,7 @@ export function ChatCustomerPanel({
   open,
   onOpenChange,
 }: ChatCustomerPanelProps) {
+  const { tx: i18n } = useLocale();
   const canShow = useCanShowCustomerPanel(conversationId);
   if (!canShow || !conversationId) return null;
 
@@ -509,10 +533,10 @@ export function ChatCustomerPanel({
     if (!open) return null;
     return (
       <aside
-        aria-label="Thông tin khách hàng"
+        aria-label={i18n("Thông tin khách hàng")}
         className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-l p-4"
       >
-        <h3 className="text-sm font-semibold">Khách hàng</h3>
+        <h3 className="text-sm font-semibold">{i18n("Khách hàng")}</h3>
         <PanelContent
           key={conversationId}
           conversationId={Number(conversationId)}
@@ -529,9 +553,9 @@ export function ChatCustomerPanel({
         className="w-[min(22rem,92vw)] gap-0 p-0 sm:max-w-none"
       >
         <SheetHeader className="border-b px-4 py-3.5 pr-12">
-          <SheetTitle className="text-sm">Khách hàng</SheetTitle>
+          <SheetTitle className="text-sm">{i18n("Khách hàng")}</SheetTitle>
           <SheetDescription className="sr-only">
-            Thông tin khách hàng, ticket đang mở và hoạt động gần đây của hội thoại này.
+            {i18n("Thông tin khách hàng, ticket đang mở và hoạt động gần đây của hội thoại này.")}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">

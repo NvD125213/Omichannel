@@ -1,3 +1,5 @@
+import { currentLocale } from "@/lib/i18n/translate";
+
 type DisplayFormat = "text" | "short";
 
 /** Chuẩn hóa ISO từ API (có thể có >3 chữ số phần thập phân giây). */
@@ -24,9 +26,23 @@ export function convertDateTime(
   const minutes = date.getMinutes().toString().padStart(2, "0");
   const seconds = date.getSeconds().toString().padStart(2, "0");
 
-  // Dạng chữ
-  const dateText = `Ngày ${day} tháng ${month} năm ${year}`;
-  const timeText = `${hours} giờ ${minutes} phút ${seconds} giây`;
+  // Dạng chữ. Tiếng Anh dùng lịch của trình duyệt; tiếng Việt giữ câu gốc.
+  const dateText =
+    currentLocale() === "en"
+      ? new Intl.DateTimeFormat("en-US", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }).format(date)
+      : `Ngày ${day} tháng ${month} năm ${year}`;
+  const timeText =
+    currentLocale() === "en"
+      ? new Intl.DateTimeFormat("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          second: "2-digit",
+        }).format(date)
+      : `${hours} giờ ${minutes} phút ${seconds} giây`;
 
   // Dạng số ngắn
   const dateShort = `${day}/${month}/${year}`;

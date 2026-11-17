@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Check,
   ChevronLeft,
@@ -107,6 +111,7 @@ function TaskChip({
   style,
   className,
 }: ChipProps) {
+  const { tx: i18n } = useLocale();
   const due = new Date(task.due_at as string);
   const { accent, state } = tone(task);
   const done = task.status === "done";
@@ -195,7 +200,7 @@ function TaskChip({
                 className="font-semibold"
                 style={{ color: "var(--viz-bad-text)" }}
               >
-                Gấp
+                {i18n("Gấp")}
               </span>
             )}
             {variant === "detail" && (
@@ -274,8 +279,9 @@ function MonthView({
   onDropTask,
   onDragOverKey,
 }: MonthProps) {
+  const { tx: i18n } = useLocale();
   return (
-    <div role="grid" aria-label="Lịch tháng">
+    <div role="grid" aria-label={i18n("Lịch tháng")}>
       <div role="row" className="grid grid-cols-7 border-b">
         {WEEKDAY_SHORT.map((label, index) => (
           <div
@@ -286,7 +292,7 @@ function MonthView({
               index === 6 && "text-[color:var(--viz-bad-text)]",
             )}
           >
-            {label}
+            {i18n(label)}
           </div>
         ))}
       </div>
@@ -302,7 +308,7 @@ function MonthView({
             <div
               key={key}
               role="gridcell"
-              aria-label={`${weekdayLong(day)} ${day.getDate()}/${day.getMonth() + 1}, ${tasks.length} việc`}
+              aria-label={i18n("{v0} {v1}/{v2}, {length} việc", { v0: asText(weekdayLong(day)), v1: asText(day.getDate()), v2: asText(day.getMonth() + 1), length: asText(tasks.length) })}
               onClick={() => {
                 if (isMobile) onSelectDay(key);
                 else if (canEdit)
@@ -338,7 +344,7 @@ function MonthView({
                     event.stopPropagation();
                     onOpenDay(day);
                   }}
-                  aria-label={`Xem ngày ${day.getDate()}/${day.getMonth() + 1}`}
+                  aria-label={i18n("Xem ngày {v0}/{v1}", { v0: asText(day.getDate()), v1: asText(day.getMonth() + 1) })}
                 >
                   <DayNumber day={day} today={today} />
                 </button>
@@ -370,7 +376,7 @@ function MonthView({
                       onOpenDay(day);
                     }}
                   >
-                    +{rest} việc nữa
+                    +{rest} {i18n("việc nữa")}
                   </button>
                 )}
               </div>
@@ -414,6 +420,7 @@ function GroupChip({
   height: number;
   onOpen: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const times = tasks
     .map((task) => new Date(task.due_at as string).getTime())
     .sort((a, b) => a - b);
@@ -429,8 +436,8 @@ function GroupChip({
   return (
     <button
       type="button"
-      title={label}
-      aria-label={label}
+      title={i18n(label)}
+      aria-label={i18n(label)}
       onClick={(event) => {
         event.stopPropagation();
         onOpen();
@@ -451,7 +458,7 @@ function GroupChip({
             aria-hidden
           />
         )}
-        {tasks.length} việc
+        {tasks.length} {i18n("việc")}
       </span>
       <span className="text-muted-foreground tabular-nums">{range}</span>
     </button>
@@ -478,6 +485,7 @@ function TimeGridView({
   onDropTask,
   onDragOverKey,
 }: GridProps) {
+  const { tx: i18n } = useLocale();
   const hourPx = mode === "day" ? DAY_HOUR_PX : HOUR_PX;
   const scroller = useRef<HTMLDivElement>(null);
   const firstKey = toDateParam(days[0]);
@@ -503,7 +511,7 @@ function TimeGridView({
       ref={scroller}
       className="h-[min(42rem,calc(100dvh-20rem))] min-h-[24rem] overflow-auto"
       role="grid"
-      aria-label={mode === "week" ? "Lịch tuần" : "Lịch ngày"}
+      aria-label={mode === "week" ? i18n("Lịch tuần") : i18n("Lịch ngày")}
     >
       <div style={{ minWidth }}>
         <div
@@ -653,6 +661,7 @@ function TimeGridView({
 }
 
 function LegendItem({ accent, label }: { accent: string; label: string }) {
+  const { tx: i18n } = useLocale();
   return (
     <li className="flex items-center gap-1.5">
       <span
@@ -660,7 +669,7 @@ function LegendItem({ accent, label }: { accent: string; label: string }) {
         className="h-3 w-1 rounded-full"
         style={{ backgroundColor: accent }}
       />
-      {label}
+      {i18n(label)}
     </li>
   );
 }
@@ -673,6 +682,7 @@ export function TaskCalendar({
   /** Chuyển về danh sách (để xem việc chưa đặt hạn) */
   onShowList: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [query, setQuery] = useQueryParams({
     cal: withDefault(StringParam, "month"),
     date: StringParam,
@@ -733,9 +743,9 @@ export function TaskCalendar({
       { id: task.id, payload: { due_at: next.toISOString() } },
       {
         onSuccess: () =>
-          toast.success(`Đã chuyển hạn sang ${dayLabel(next)}`, {
+          toast.success(i18n("Đã chuyển hạn sang {v0}", { v0: asText(dayLabel(next)) }), {
             action: {
-              label: "Hoàn tác",
+              label: i18n("Hoàn tác"),
               onClick: () =>
                 update.mutate({
                   id: task.id,
@@ -776,14 +786,14 @@ export function TaskCalendar({
             size="sm"
             onClick={() => setCursor(new Date())}
           >
-            Hôm nay
+            {i18n("Hôm nay")}
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className="size-8"
-            aria-label="Trước"
+            aria-label={i18n("Trước")}
             onClick={() => setCursor(shiftCursor(mode, cursor, -1))}
           >
             <ChevronLeft className="size-4" />
@@ -809,13 +819,13 @@ export function TaskCalendar({
           value={query.who}
           onValueChange={(value) => setQuery({ who: value })}
         >
-          <SelectTrigger className="w-40" aria-label="Người phụ trách">
+          <SelectTrigger className="w-40" aria-label={i18n("Người phụ trách")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="me">Của tôi</SelectItem>
-            <SelectItem value={WHO_ALL}>Mọi người</SelectItem>
-            <SelectItem value="none">Chưa giao</SelectItem>
+            <SelectItem value="me">{i18n("Của tôi")}</SelectItem>
+            <SelectItem value={WHO_ALL}>{i18n("Mọi người")}</SelectItem>
+            <SelectItem value="none">{i18n("Chưa giao")}</SelectItem>
             {people.length > 0 && <SelectSeparator />}
             {people.map((person) => (
               <SelectItem key={person.id} value={person.id}>
@@ -830,11 +840,11 @@ export function TaskCalendar({
           size="sm"
           value={mode}
           onValueChange={(value) => value && setQuery({ cal: value })}
-          aria-label="Kiểu xem lịch"
+          aria-label={i18n("Kiểu xem lịch")}
         >
           {CALENDAR_MODES.map((item) => (
             <ToggleGroupItem key={item.key} value={item.key} className="px-3">
-              {item.label}
+              {i18n(item.label)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -843,32 +853,31 @@ export function TaskCalendar({
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
         <ul
           className="flex flex-wrap items-center gap-x-4 gap-y-1"
-          aria-label="Chú thích"
+          aria-label={i18n("Chú thích")}
         >
-          <LegendItem accent="var(--viz-1)" label="Cần làm" />
-          <LegendItem accent="var(--viz-status-critical)" label="Quá hạn" />
-          <LegendItem accent="var(--viz-3)" label="Đã xong" />
+          <LegendItem accent="var(--viz-1)" label={i18n("Cần làm")} />
+          <LegendItem accent="var(--viz-status-critical)" label={i18n("Quá hạn")} />
+          <LegendItem accent="var(--viz-3)" label={i18n("Đã xong")} />
         </ul>
         <label className="flex cursor-pointer items-center gap-2">
           <Switch
             checked={showDone}
             onCheckedChange={setShowDone}
-            aria-label="Hiện việc đã xong"
+            aria-label={i18n("Hiện việc đã xong")}
           />
-          Hiện việc đã xong
+          {i18n("Hiện việc đã xong")}
         </label>
       </div>
 
       {(data?.no_due_open ?? 0) > 0 && (
         <p className="bg-muted/50 text-muted-foreground rounded-lg px-3 py-2 text-xs">
-          {data?.no_due_open} việc đang mở chưa đặt hạn nên không hiện trên
-          lịch.{" "}
+          {data?.no_due_open} {i18n("việc đang mở chưa đặt hạn nên không hiện trên lịch.")}{" "}
           <button
             type="button"
             className="text-primary font-medium hover:underline"
             onClick={onShowList}
           >
-            Xem trong danh sách
+            {i18n("Xem trong danh sách")}
           </button>
         </p>
       )}
@@ -880,8 +889,7 @@ export function TaskCalendar({
               "color-mix(in oklab, var(--viz-4) 14%, transparent)",
           }}
         >
-          Khoảng này có quá nhiều việc nên chỉ hiện {data.items.length} việc đầu
-          tiên. Chọn một người phụ trách hoặc xem theo tuần.
+          {i18n("Khoảng này có quá nhiều việc nên chỉ hiện")} {data.items.length} {i18n("việc đầu tiên. Chọn một người phụ trách hoặc xem theo tuần.")}
         </p>
       )}
 
@@ -897,7 +905,7 @@ export function TaskCalendar({
         ) : isError ? (
           <div className="flex flex-col items-center gap-3 py-14 text-center">
             <p className="text-muted-foreground text-sm">
-              Chưa tải được lịch công việc.
+              {i18n("Chưa tải được lịch công việc.")}
             </p>
             <Button
               type="button"
@@ -905,7 +913,7 @@ export function TaskCalendar({
               size="sm"
               onClick={() => void refetch()}
             >
-              Thử lại
+              {i18n("Thử lại")}
             </Button>
           </div>
         ) : mode === "month" ? (
@@ -933,7 +941,7 @@ export function TaskCalendar({
       {isMobile && mode === "month" && selectedDay && now && (
         <section
           className="bg-card space-y-2 rounded-xl border p-3 shadow-xs"
-          aria-label="Việc trong ngày đã chọn"
+          aria-label={i18n("Việc trong ngày đã chọn")}
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">
@@ -952,13 +960,13 @@ export function TaskCalendar({
                   )
                 }
               >
-                <Plus className="size-4" /> Thêm việc
+                <Plus className="size-4" /> {i18n("Thêm việc")}
               </Button>
             )}
           </div>
           {selectedTasks.length === 0 ? (
             <p className="text-muted-foreground py-3 text-center text-sm">
-              Ngày này chưa có việc nào.
+              {i18n("Ngày này chưa có việc nào.")}
             </p>
           ) : (
             <ul className="space-y-1.5">

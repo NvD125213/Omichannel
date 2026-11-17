@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Download, Settings2 } from "lucide-react";
 import { TicketCreateSheet } from "./ticket-sheet-sidebar";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,7 @@ const columnLabels: Record<string, string> = {
 };
 
 function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
+  const { tx: i18n } = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -38,11 +41,11 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
           className="ml-auto hidden h-8 cursor-pointer lg:flex"
         >
           <Settings2 className="size-4" />
-          Hiển thị
+          {i18n("Hiển thị")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[180px]">
-        <DropdownMenuLabel>Hiển thị cột</DropdownMenuLabel>
+        <DropdownMenuLabel>{i18n("Hiển thị cột")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()
@@ -71,10 +74,11 @@ export function DataTableToolbar<TData>({
   table,
   title = "Quản lý Ticket",
 }: DataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex flex-col sm:flex-row gap-4">
       <div className="flex flex-1 items-center gap-2">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{i18n(title)}</h2>
       </div>
       <div className="flex flex-wrap items-center gap-2 justify-end">
         <DataTableViewOptions table={table} />

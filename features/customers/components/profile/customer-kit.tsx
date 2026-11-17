@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   format,
   formatDistanceToNowStrict,
@@ -100,11 +104,11 @@ export function formatClock(iso?: string | null) {
 
 /** Nhãn nhóm theo ngày của dòng thời gian. */
 export function dayLabel(iso?: string | null) {
-  if (!iso) return "Không rõ thời gian";
+  if (!iso) return tr("Không rõ thời gian");
   const date = parseApiDateTime(iso);
-  if (Number.isNaN(date.getTime())) return "Không rõ thời gian";
-  if (isToday(date)) return "Hôm nay";
-  if (isYesterday(date)) return "Hôm qua";
+  if (Number.isNaN(date.getTime())) return tr("Không rõ thời gian");
+  if (isToday(date)) return tr("Hôm nay");
+  if (isYesterday(date)) return tr("Hôm qua");
   return format(date, "EEEE, dd/MM/yyyy", { locale: vi });
 }
 
@@ -126,8 +130,8 @@ export function formatTalkTimeShort(seconds?: number | null) {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   if (hours > 0) return `${hours}h ${String(minutes).padStart(2, "0")}p`;
-  if (minutes > 0) return `${minutes} phút`;
-  return `${total} giây`;
+  if (minutes > 0) return tr("{minutes} phút", { minutes: asText(minutes) });
+  return tr("{total} giây", { total: asText(total) });
 }
 
 export const CALL_STATUS_LABELS: Record<string, string> = {
@@ -157,8 +161,8 @@ const CHANNEL_LABELS: Record<string, string> = {
 };
 
 export function channelLabel(channel?: string | null) {
-  if (!channel) return "Hội thoại";
-  return CHANNEL_LABELS[channel] ?? channel.replace("Channel::", "");
+  if (!channel) return tr("Hội thoại");
+  return tr(CHANNEL_LABELS[channel]) ?? channel.replace("Channel::", "");
 }
 
 export function CustomerTagList({
@@ -214,6 +218,7 @@ export function CopyValue({
   icon?: ReactNode;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -222,7 +227,7 @@ export function CopyValue({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error("Không sao chép được");
+      toast.error(i18n("Không sao chép được"));
     }
   };
 
@@ -233,8 +238,8 @@ export function CopyValue({
       <button
         type="button"
         onClick={copy}
-        aria-label={`Sao chép ${label}`}
-        title={`Sao chép ${label}`}
+        aria-label={i18n("Sao chép {label}", { label: asText(label) })}
+        title={i18n("Sao chép {label}", { label: asText(label) })}
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2"
       >
         {copied ? (
@@ -256,6 +261,7 @@ export function Pager({
   totalPages: number;
   onChange: (page: number) => void;
 }) {
+  const { tx: i18n } = useLocale();
   if (totalPages <= 1) return null;
   return (
     <div className="flex items-center justify-end gap-2">
@@ -271,7 +277,7 @@ export function Pager({
         onClick={() => onChange(page - 1)}
       >
         <ChevronLeft className="size-4" />
-        <span className="sr-only">Trang trước</span>
+        <span className="sr-only">{i18n("Trang trước")}</span>
       </Button>
       <Button
         type="button"

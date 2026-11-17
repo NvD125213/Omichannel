@@ -83,6 +83,7 @@ export interface PlatformTenantDetail extends PlatformTenant {
     users: number;
     inboxes: number | null;
     ai_tokens_month: number | null;
+    zalo_personal_accounts?: number | null;
   };
   plans: Record<string, PlatformPlan>;
 }
@@ -94,6 +95,7 @@ export interface PlatformPlan {
   max_ai_tokens_month: number;
   max_documents: number;
   max_storage_mb: number;
+  max_zalo_personal_accounts?: number;
 }
 
 export interface PlatformTenantSettings {

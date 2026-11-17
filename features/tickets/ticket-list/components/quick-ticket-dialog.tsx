@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +64,7 @@ export function QuickTicketDialog({
   onSubmit: (values: QuickTicketValues) => void;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { user } = useAuth();
   const [title, setTitle] = useState(defaultTitle);
   const [description, setDescription] = useState(defaultDescription);
@@ -87,13 +90,13 @@ export function QuickTicketDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{heading}</DialogTitle>
-          <DialogDescription>{hint}</DialogDescription>
+          <DialogTitle>{i18n(heading)}</DialogTitle>
+          <DialogDescription>{i18n(hint)}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="quick-ticket-title">Tiêu đề</Label>
+            <Label htmlFor="quick-ticket-title">{i18n("Tiêu đề")}</Label>
             <Input
               id="quick-ticket-title"
               value={title}
@@ -102,7 +105,7 @@ export function QuickTicketDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="quick-ticket-description">Mô tả</Label>
+            <Label htmlFor="quick-ticket-description">{i18n("Mô tả")}</Label>
             <Textarea
               id="quick-ticket-description"
               value={description}
@@ -112,7 +115,7 @@ export function QuickTicketDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Mức ưu tiên</Label>
+              <Label>{i18n("Mức ưu tiên")}</Label>
               <Select value={priority} onValueChange={setPriority}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -120,20 +123,20 @@ export function QuickTicketDialog({
                 <SelectContent>
                   {PRIORITIES.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {i18n(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Luồng xử lý</Label>
+              <Label>{i18n("Luồng xử lý")}</Label>
               <Select value={flowId} onValueChange={setFlowId}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_FLOW}>Không dùng luồng</SelectItem>
+                  <SelectItem value={NO_FLOW}>{i18n("Không dùng luồng")}</SelectItem>
                   {flows.map((flow) => (
                     <SelectItem key={flow.id} value={flow.id}>
                       {flow.name}
@@ -147,14 +150,14 @@ export function QuickTicketDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
             disabled={!title.trim() || pending}
             onClick={submit}
           >
-            {pending ? "Đang tạo..." : "Tạo ticket"}
+            {pending ? i18n("Đang tạo...") : i18n("Tạo ticket")}
           </Button>
         </DialogFooter>
       </DialogContent>

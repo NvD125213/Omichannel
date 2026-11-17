@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/contexts/locale-context";
 import { Input } from "@/components/ui/input";
 import { normalizeHex } from "@/lib/appearance/theme-engine";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ export function ColorField({
   className?: string;
   inputClassName?: string;
 }) {
+  const { tx: i18n } = useLocale();
+  const { t } = useLocale();
   const [draft, setDraft] = React.useState<string | null>(null);
   const shown = draft ?? value ?? "";
   const invalid = draft !== null && normalizeHex(draft) === null;
@@ -38,7 +41,7 @@ export function ColorField({
       >
         <input
           type="color"
-          aria-label={label}
+          aria-label={i18n(label)}
           value={value ?? "#000000"}
           onChange={(event) => {
             setDraft(null);
@@ -48,7 +51,7 @@ export function ColorField({
         />
       </label>
       <Input
-        aria-label={`Mã màu: ${label}`}
+        aria-label={t("Mã màu: {label}", { label })}
         aria-invalid={invalid || undefined}
         value={shown}
         spellCheck={false}
@@ -85,14 +88,15 @@ export function ResetColorButton({
   onClick: () => void;
   label: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-sm"
       onClick={onClick}
-      aria-label={label}
-      title={label}
+      aria-label={i18n(label)}
+      title={i18n(label)}
       className="text-muted-foreground size-8"
     >
       <RotateCcw className="size-3.5" />

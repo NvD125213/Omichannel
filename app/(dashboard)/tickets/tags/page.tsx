@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { AppBreadcrumb } from "@/components/breadcrumb";
 import { ProtectedRoute } from "@/components/protected-route";
 import { PERMISSIONS } from "@/constants/permission";
@@ -21,6 +23,7 @@ import {
 const sortOptions: FilterOption[] = [];
 
 function TagsPageContent() {
+  const { tx: i18n } = useLocale();
   const [query, setQuery] = useQueryParams({
     page: withDefault(NumberParam, 1),
     page_size: withDefault(NumberParam, 10),
@@ -39,7 +42,7 @@ function TagsPageContent() {
     <div className="flex h-full bg-transparent">
       {/* Navigation Rail Filter (giống Users) */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm tag..."
+        searchPlaceholder={i18n("Tìm kiếm tag...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         onClearAll={handleClearFilters}

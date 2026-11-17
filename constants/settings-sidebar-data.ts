@@ -9,6 +9,7 @@ import {
   IconCategory2,
   IconClockHour4,
   IconFingerprint,
+  IconKeyboard,
   IconForms,
   IconListDetails,
   IconLock,
@@ -17,6 +18,7 @@ import {
   IconPalette,
   IconPhoneCall,
   IconShieldCheck,
+  IconShieldLock,
   IconTag,
   IconUserCheck,
   IconUserCog,
@@ -24,12 +26,16 @@ import {
   IconUsersGroup,
   IconWebhook,
   IconHeartHandshake,
+  IconMessageCircle,
 } from "@tabler/icons-react";
 import { Workflow } from "lucide-react";
 import { PERMISSIONS } from "@/constants/permission";
 import type { SidebarData } from "@/lib/types";
 
-/** Thay menu làm việc khi vào khu thiết lập, nên mỗi lúc chỉ có một menu. */
+/**
+ * Thay menu làm việc khi vào khu thiết lập, nên mỗi lúc chỉ có một menu.
+ * Nhóm đầu ("Quay lại làm việc") phải đứng đầu: ô tìm kiếm bỏ nhóm này bằng slice(1).
+ */
 export const settingsSidebarData: SidebarData = {
   teams: [],
   navGroups: [
@@ -46,6 +52,7 @@ export const settingsSidebarData: SidebarData = {
         { title: "Bảo mật", url: "/settings/account", icon: IconShieldCheck },
         { title: "Thông báo", url: "/settings/notifications", icon: IconBell },
         { title: "Giao diện", url: "/settings/appearance", icon: IconPalette },
+        { title: "Phím tắt", url: "/settings/shortcuts", icon: IconKeyboard },
       ],
     },
     {
@@ -62,24 +69,16 @@ export const settingsSidebarData: SidebarData = {
           ],
         },
         {
-          title: "Trường thông tin khách",
-          url: "/settings/object-schema",
-          module: "customers",
-          icon: IconListDetails,
-          permissions: [PERMISSIONS.EDIT_OWN_TENANT_SETTINGS],
+          title: "Bảo vệ dữ liệu AI",
+          url: "/settings/ai-privacy",
+          module: "ai_bot",
+          icon: IconShieldLock,
+          permissions: [
+            PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+            PERMISSIONS.MANAGE_AI_PRIVACY,
+            PERMISSIONS.MANAGE_KG_RESOURCES,
+          ],
         },
-        {
-          title: "Tag khách hàng",
-          url: "/customers/tags",
-          module: "customers",
-          icon: IconTag,
-          permissions: [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS],
-        },
-      ],
-    },
-    {
-      title: "Nhân sự",
-      items: [
         {
           title: "Người dùng",
           url: "/users",
@@ -117,6 +116,32 @@ export const settingsSidebarData: SidebarData = {
       ],
     },
     {
+      title: "Khách hàng",
+      items: [
+        {
+          title: "Trường thông tin khách",
+          url: "/settings/object-schema",
+          module: "customers",
+          icon: IconListDetails,
+          permissions: [PERMISSIONS.MANAGE_OBJECT_SCHEMAS],
+        },
+        {
+          title: "Tag khách hàng",
+          url: "/customers/tags",
+          module: "customers",
+          icon: IconTag,
+          permissions: [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS],
+        },
+        {
+          title: "Chăm sóc khách hàng",
+          url: "/settings/customer-care",
+          module: "customers",
+          icon: IconHeartHandshake,
+          permissions: [PERMISSIONS.MANAGE_CUSTOMER_CARE],
+        },
+      ],
+    },
+    {
       title: "Kênh liên lạc",
       items: [
         {
@@ -130,32 +155,44 @@ export const settingsSidebarData: SidebarData = {
           ],
         },
         {
+          title: "Tổng đài",
+          url: "/settings/telephony",
+          module: "calls",
+          icon: IconPhoneCall,
+          permissions: [
+            PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+            PERMISSIONS.MANAGE_CALL_SETTINGS,
+          ],
+        },
+        {
+          title: "Zalo ZBS và ZCC",
+          url: "/settings/zalo-zbs",
+          module: "zalo_zbs",
+          icon: IconMessageCircle,
+          permissions: [
+            PERMISSIONS.MANAGE_ZALO_TEMPLATES,
+            PERMISSIONS.VIEW_ZALO_WALLET,
+            PERMISSIONS.MANAGE_ZALO_CALL,
+          ],
+        },
+      ],
+    },
+    {
+      title: "Trò chuyện",
+      items: [
+        {
           title: "Chia chat",
           url: "/settings/chat-distribution",
           module: "messaging",
           icon: IconUserCheck,
-          permissions: [PERMISSIONS.EDIT_MESSAGING_INBOX],
+          permissions: [PERMISSIONS.MANAGE_CHAT_DISTRIBUTION],
         },
         {
           title: "Ca trực",
           url: "/settings/chat-shifts",
           module: "messaging",
           icon: IconCalendarTime,
-          permissions: [PERMISSIONS.EDIT_MESSAGING_INBOX],
-        },
-        {
-          title: "Chăm sóc khách hàng",
-          url: "/settings/customer-care",
-          module: "customers",
-          icon: IconHeartHandshake,
-          permissions: [PERMISSIONS.MANAGE_CUSTOMER_CARE],
-        },
-        {
-          title: "Tổng đài",
-          url: "/settings/telephony",
-          module: "calls",
-          icon: IconPhoneCall,
-          permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
+          permissions: [PERMISSIONS.MANAGE_CHAT_SHIFTS],
         },
         {
           title: "Tin nhắn nhanh",
@@ -175,25 +212,14 @@ export const settingsSidebarData: SidebarData = {
           ],
         },
         {
-          title: "Tự động hóa",
-          url: "/settings/automation",
-          module: "messaging",
-          icon: IconBolt,
-          permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
-        },
-        {
           title: "Thuộc tính tùy chỉnh",
           url: "/settings/custom-attribute",
           module: "messaging",
           icon: IconForms,
-          permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
-        },
-        {
-          title: "Webhook",
-          url: "/settings/webhook",
-          module: "messaging",
-          icon: IconWebhook,
-          permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
+          permissions: [
+            PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+            PERMISSIONS.MANAGE_CUSTOM_ATTRIBUTES,
+          ],
         },
       ],
     },
@@ -212,7 +238,10 @@ export const settingsSidebarData: SidebarData = {
           url: "/tickets/slas",
           module: "tickets",
           icon: IconClockHour4,
-          permissions: [PERMISSIONS.VIEW_TICKETS],
+          permissions: [
+            PERMISSIONS.VIEW_TICKETS,
+            PERMISSIONS.MANAGE_TICKET_SLAS,
+          ],
         },
         {
           title: "Mẫu ticket",
@@ -226,7 +255,10 @@ export const settingsSidebarData: SidebarData = {
           url: "/tickets/distribution",
           module: "tickets",
           icon: IconArrowsShuffle,
-          permissions: [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS],
+          permissions: [
+            PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+            PERMISSIONS.MANAGE_TICKET_DISTRIBUTION,
+          ],
         },
         {
           title: "Tag ticket",
@@ -234,6 +266,31 @@ export const settingsSidebarData: SidebarData = {
           module: "tickets",
           icon: IconTag,
           permissions: [PERMISSIONS.VIEW_TAGS],
+        },
+      ],
+    },
+    {
+      title: "Tự động và tích hợp",
+      items: [
+        {
+          title: "Tự động hóa",
+          url: "/settings/automation",
+          module: "messaging",
+          icon: IconBolt,
+          permissions: [
+            PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+            PERMISSIONS.MANAGE_AUTOMATION,
+          ],
+        },
+        {
+          title: "Webhook",
+          url: "/settings/webhook",
+          module: "messaging",
+          icon: IconWebhook,
+          permissions: [
+            PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+            PERMISSIONS.MANAGE_WEBHOOKS,
+          ],
         },
       ],
     },

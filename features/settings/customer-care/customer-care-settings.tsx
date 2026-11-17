@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +43,7 @@ import type {
   HealthPreview,
   HealthRule,
   HealthSignal,
+  OccasionKind,
 } from "@/services/customer-care/service";
 
 const NONE = "__none";
@@ -53,11 +58,12 @@ function Section({
   desc: string;
   children: ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <section className="space-y-3">
       <div>
-        <h4 className="text-sm font-semibold">{title}</h4>
-        <p className="text-muted-foreground text-sm">{desc}</p>
+        <h4 className="text-sm font-semibold">{i18n(title)}</h4>
+        <p className="text-muted-foreground text-sm">{i18n(desc)}</p>
       </div>
       {children}
     </section>
@@ -78,6 +84,7 @@ const MODES: { value: CustomerMode; label: string; hint: string }[] = [
 ];
 
 function ModeSection() {
+  const { tx: i18n } = useLocale();
   const { data: settings, isLoading } = useCareSettings();
   const update = useUpdateCareSettings();
   if (isLoading || !settings) return <Skeleton className="h-28 w-full" />;
@@ -100,14 +107,14 @@ function ModeSection() {
             )}
           >
             <div className="flex items-center gap-2 text-sm font-medium">
-              {mode.label}
+              {i18n(mode.label)}
               {active && (
                 <Badge variant="secondary" className="text-[11px]">
-                  Đang dùng
+                  {i18n("Đang dùng")}
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground mt-1 text-xs">{mode.hint}</p>
+            <p className="text-muted-foreground mt-1 text-xs">{i18n(mode.hint)}</p>
           </button>
         );
       })}
@@ -116,6 +123,7 @@ function ModeSection() {
 }
 
 function RuleRow({ rule }: { rule: CareRule }) {
+  const { tx: i18n } = useLocale();
   const update = useUpdateCareRule();
   const remove = useDeleteCareRule();
   const [days, setDays] = useState(String(rule.interval_days));
@@ -129,12 +137,12 @@ function RuleRow({ rule }: { rule: CareRule }) {
         <div className="truncate text-sm font-medium">{rule.name}</div>
         <div className="text-muted-foreground text-xs">
           {rule.is_default
-            ? "Áp cho mọi khách"
-            : `Áp cho khách có tag ${rule.tag?.name ?? ""}`}
+            ? i18n("Áp cho mọi khách")
+            : i18n("Áp cho khách có tag {v0}", { v0: asText(rule.tag?.name ?? "") })}
         </div>
       </div>
       <div className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground text-xs">Liên hệ lại sau</span>
+        <span className="text-muted-foreground text-xs">{i18n("Liên hệ lại sau")}</span>
         <Input
           type="number"
           min={1}
@@ -142,9 +150,9 @@ function RuleRow({ rule }: { rule: CareRule }) {
           value={days}
           onChange={(event) => setDays(event.target.value)}
           className="h-8 w-20 text-right"
-          aria-label={`Số ngày của quy tắc ${rule.name}`}
+          aria-label={i18n("Số ngày của quy tắc {name}", { name: asText(rule.name) })}
         />
-        <span className="text-muted-foreground text-xs">ngày</span>
+        <span className="text-muted-foreground text-xs">{i18n("ngày")}</span>
         {valid && parsed !== rule.interval_days && (
           <Button
             type="button"
@@ -155,7 +163,7 @@ function RuleRow({ rule }: { rule: CareRule }) {
               update.mutate({ id: rule.id, payload: { interval_days: parsed } })
             }
           >
-            Lưu
+            {i18n("Lưu")}
           </Button>
         )}
       </div>
@@ -165,7 +173,7 @@ function RuleRow({ rule }: { rule: CareRule }) {
         onCheckedChange={(checked) =>
           update.mutate({ id: rule.id, payload: { is_active: checked } })
         }
-        aria-label={`Bật quy tắc ${rule.name}`}
+        aria-label={i18n("Bật quy tắc {name}", { name: asText(rule.name) })}
       />
       <Button
         type="button"
@@ -174,7 +182,7 @@ function RuleRow({ rule }: { rule: CareRule }) {
         className="size-8"
         disabled={busy}
         onClick={() => remove.mutate(rule.id)}
-        aria-label={`Xóa quy tắc ${rule.name}`}
+        aria-label={i18n("Xóa quy tắc {name}", { name: asText(rule.name) })}
       >
         <Trash2 className="size-4" />
       </Button>
@@ -183,6 +191,7 @@ function RuleRow({ rule }: { rule: CareRule }) {
 }
 
 function RulesSection() {
+  const { tx: i18n } = useLocale();
   const { data: rules = [], isLoading } = useCareRules();
   const { data: tagData } = useGetTags({ tag_type: "customer" });
   const create = useCreateCareRule();
@@ -207,8 +216,7 @@ function RulesSection() {
     <div className="space-y-3">
       {rules.length === 0 ? (
         <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
-          Chưa có quy tắc nào, nên chưa khách nào có hạn chăm sóc. Thêm một quy
-          tắc mặc định để bắt đầu.
+          {i18n("Chưa có quy tắc nào, nên chưa khách nào có hạn chăm sóc. Thêm một quy tắc mặc định để bắt đầu.")}
         </p>
       ) : (
         <ul className="divide-y rounded-lg border">
@@ -220,7 +228,7 @@ function RulesSection() {
       {(!hasDefault || freeTags.length > 0) && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1">
-            <Label className="text-xs">Áp cho</Label>
+            <Label className="text-xs">{i18n("Áp cho")}</Label>
             <Select value={target} onValueChange={setTarget}>
               <SelectTrigger className="h-9 w-52">
                 <SelectValue />
@@ -228,19 +236,19 @@ function RulesSection() {
               <SelectContent>
                 {!hasDefault && (
                   <SelectItem value={DEFAULT_RULE}>
-                    Mọi khách (mặc định)
+                    {i18n("Mọi khách (mặc định)")}
                   </SelectItem>
                 )}
                 {freeTags.map((tag) => (
                   <SelectItem key={tag.id} value={tag.id}>
-                    Khách có tag {tag.name}
+                    {i18n("Khách có tag")} {tag.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Liên hệ lại sau (ngày)</Label>
+            <Label className="text-xs">{i18n("Liên hệ lại sau (ngày)")}</Label>
             <Input
               type="number"
               min={1}
@@ -262,13 +270,12 @@ function RulesSection() {
               });
             }}
           >
-            <Plus className="size-4" /> Thêm quy tắc
+            <Plus className="size-4" /> {i18n("Thêm quy tắc")}
           </Button>
         </div>
       )}
       <p className="text-muted-foreground text-xs">
-        Khách khớp nhiều quy tắc thì lấy khoảng ngắn nhất. Mỗi lần đổi quy tắc,
-        hạn của khách được tính lại, trừ khách đang có ngày do nhân viên tự hẹn.
+        {i18n("Khách khớp nhiều quy tắc thì lấy khoảng ngắn nhất. Mỗi lần đổi quy tắc, hạn của khách được tính lại, trừ khách đang có ngày do nhân viên tự hẹn.")}
       </p>
     </div>
   );
@@ -287,6 +294,7 @@ function PersonSelect({
   disabled: boolean;
   label: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { data: people = [] } = useTaskAssignees();
   return (
     <Select
@@ -294,11 +302,11 @@ function PersonSelect({
       disabled={disabled}
       onValueChange={(next) => onChange(next === NONE ? null : next)}
     >
-      <SelectTrigger className="h-8 w-44 text-xs" aria-label={label}>
+      <SelectTrigger className="h-8 w-44 text-xs" aria-label={i18n(label)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NONE}>Chưa chọn</SelectItem>
+        <SelectItem value={NONE}>{i18n("Chưa chọn")}</SelectItem>
         {people
           .filter((person) => person.id !== exclude)
           .map((person) => (
@@ -312,24 +320,25 @@ function PersonSelect({
 }
 
 function GroupRow({ group }: { group: CareGroup }) {
+  const { tx: i18n } = useLocale();
   const update = useUpdateCareGroup();
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{group.name}</div>
         <div className="text-muted-foreground text-xs">
-          {group.member_count} thành viên · {group.customer_count} khách
+          {group.member_count} {i18n("thành viên ·")} {group.customer_count} {i18n("khách")}
           {group.waiting_tasks > 0 &&
-            ` · ${group.waiting_tasks} việc chờ nhận`}
+            i18n(" · {waiting_tasks} việc chờ nhận", { waiting_tasks: asText(group.waiting_tasks) })}
           {group.overdue_customers > 0 &&
-            ` · ${group.overdue_customers} khách quá hạn`}
-          {group.risk_customers > 0 && ` · ${group.risk_customers} rủi ro`}
+            i18n(" · {overdue_customers} khách quá hạn", { overdue_customers: asText(group.overdue_customers) })}
+          {group.risk_customers > 0 && i18n(" · {risk_customers} rủi ro", { risk_customers: asText(group.risk_customers) })}
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-muted-foreground text-xs">Trưởng nhóm</span>
+        <span className="text-muted-foreground text-xs">{i18n("Trưởng nhóm")}</span>
         <PersonSelect
-          label={`Trưởng nhóm của ${group.name}`}
+          label={i18n("Trưởng nhóm của {name}", { name: asText(group.name) })}
           value={group.leader?.id ?? null}
           exclude={group.deputy?.id ?? null}
           disabled={update.isPending}
@@ -339,9 +348,9 @@ function GroupRow({ group }: { group: CareGroup }) {
         />
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-muted-foreground text-xs">Phó nhóm</span>
+        <span className="text-muted-foreground text-xs">{i18n("Phó nhóm")}</span>
         <PersonSelect
-          label={`Phó nhóm của ${group.name}`}
+          label={i18n("Phó nhóm của {name}", { name: asText(group.name) })}
           value={group.deputy?.id ?? null}
           exclude={group.leader?.id ?? null}
           disabled={update.isPending}
@@ -355,13 +364,13 @@ function GroupRow({ group }: { group: CareGroup }) {
 }
 
 function GroupsSection() {
+  const { tx: i18n } = useLocale();
   const { data: groups = [], isLoading } = useCareGroups();
   if (isLoading) return <Skeleton className="h-24 w-full" />;
   if (groups.length === 0)
     return (
       <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
-        Doanh nghiệp chưa có nhóm nào. Tạo nhóm và thêm thành viên trong mục
-        Phòng ban, rồi quay lại đây đặt trưởng nhóm.
+        {i18n("Doanh nghiệp chưa có nhóm nào. Tạo nhóm và thêm thành viên trong mục Phòng ban, rồi quay lại đây đặt trưởng nhóm.")}
       </p>
     );
   return (
@@ -393,6 +402,7 @@ function thresholdHint(signals: HealthSignal[], key: string) {
 }
 
 function HealthRulesSection() {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = useHealthRules();
   const { data: tagData } = useGetTags({ tag_type: "customer" });
   const preview = usePreviewHealthRules();
@@ -432,13 +442,12 @@ function HealthRulesSection() {
     <div className="space-y-3">
       {!data.customized && !dirty && (
         <p className="text-muted-foreground rounded-lg border border-dashed p-3 text-xs">
-          Đang dùng bộ quy tắc mặc định theo kiểu khách hàng của doanh nghiệp.
-          Sửa bất kỳ dòng nào rồi lưu để chuyển sang bộ riêng.
+          {i18n("Đang dùng bộ quy tắc mặc định theo kiểu khách hàng của doanh nghiệp. Sửa bất kỳ dòng nào rồi lưu để chuyển sang bộ riêng.")}
         </p>
       )}
       {draft.length === 0 ? (
         <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
-          Chưa có quy tắc nào nên mọi khách đều ở mức Ổn. Thêm quy tắc bên dưới.
+          {i18n("Chưa có quy tắc nào nên mọi khách đều ở mức Ổn. Thêm quy tắc bên dưới.")}
         </p>
       ) : (
         <ul className="divide-y rounded-lg border">
@@ -453,8 +462,8 @@ function HealthRulesSection() {
                 </div>
                 <div className="text-muted-foreground text-xs">
                   {rule.tag_id
-                    ? `Chỉ khách có tag ${rule.tag_name ?? tags.find((tag) => tag.id === rule.tag_id)?.name ?? ""}`
-                    : "Mọi khách"}
+                    ? i18n("Chỉ khách có tag {v0}", { v0: asText(rule.tag_name ?? tags.find((tag) => tag.id === rule.tag_id)?.name ?? "") })
+                    : i18n("Mọi khách")}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -470,7 +479,7 @@ function HealthRulesSection() {
                     patch(index, { threshold: Number(event.target.value) || 1 })
                   }
                   className="h-8 w-20 text-right"
-                  aria-label={`Ngưỡng của quy tắc ${signalLabel(data.signals, rule.signal)}`}
+                  aria-label={i18n("Ngưỡng của quy tắc {v0}", { v0: asText(signalLabel(data.signals, rule.signal)) })}
                 />
                 <span className="text-muted-foreground text-xs">
                   {thresholdHint(data.signals, rule.signal).after}
@@ -487,14 +496,14 @@ function HealthRulesSection() {
                     "h-8 w-32 text-xs",
                     rule.level === "risk" && "text-red-600",
                   )}
-                  aria-label="Mức kết quả"
+                  aria-label={i18n("Mức kết quả")}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {LEVELS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {i18n(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -502,7 +511,7 @@ function HealthRulesSection() {
               <Switch
                 checked={rule.active}
                 onCheckedChange={(checked) => patch(index, { active: checked })}
-                aria-label="Bật quy tắc"
+                aria-label={i18n("Bật quy tắc")}
               />
               <Button
                 type="button"
@@ -510,7 +519,7 @@ function HealthRulesSection() {
                 size="icon"
                 className="size-8"
                 onClick={() => change(draft.filter((_, i) => i !== index))}
-                aria-label="Xóa quy tắc"
+                aria-label={i18n("Xóa quy tắc")}
               >
                 <Trash2 className="size-4" />
               </Button>
@@ -521,7 +530,7 @@ function HealthRulesSection() {
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
-          <Label className="text-xs">Tín hiệu</Label>
+          <Label className="text-xs">{i18n("Tín hiệu")}</Label>
           <Select value={signal} onValueChange={setSignal}>
             <SelectTrigger className="h-9 w-72">
               <SelectValue />
@@ -529,14 +538,14 @@ function HealthRulesSection() {
             <SelectContent>
               {data.signals.map((item) => (
                 <SelectItem key={item.key} value={item.key}>
-                  {item.label}
+                  {i18n(item.label)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Ngưỡng</Label>
+          <Label className="text-xs">{i18n("Ngưỡng")}</Label>
           <Input
             type="number"
             min={1}
@@ -547,7 +556,7 @@ function HealthRulesSection() {
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Mức</Label>
+          <Label className="text-xs">{i18n("Mức")}</Label>
           <Select value={level} onValueChange={(v) => setLevel(v as HealthRule["level"])}>
             <SelectTrigger className="h-9 w-32">
               <SelectValue />
@@ -555,23 +564,23 @@ function HealthRulesSection() {
             <SelectContent>
               {LEVELS.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
-                  {item.label}
+                  {i18n(item.label)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Áp cho</Label>
+          <Label className="text-xs">{i18n("Áp cho")}</Label>
           <Select value={segment} onValueChange={setSegment}>
             <SelectTrigger className="h-9 w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ANY_SEGMENT}>Mọi khách</SelectItem>
+              <SelectItem value={ANY_SEGMENT}>{i18n("Mọi khách")}</SelectItem>
               {tags.map((tag) => (
                 <SelectItem key={tag.id} value={tag.id}>
-                  Khách có tag {tag.name}
+                  {i18n("Khách có tag")} {tag.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -594,7 +603,7 @@ function HealthRulesSection() {
             ])
           }
         >
-          <Plus className="size-4" /> Thêm quy tắc
+          <Plus className="size-4" /> {i18n("Thêm quy tắc")}
         </Button>
       </div>
 
@@ -607,7 +616,7 @@ function HealthRulesSection() {
             preview.mutate(draft, { onSuccess: (value) => setResult(value) })
           }
         >
-          Xem thử
+          {i18n("Xem thử")}
         </Button>
         <Button
           type="button"
@@ -621,7 +630,7 @@ function HealthRulesSection() {
             })
           }
         >
-          Lưu quy tắc
+          {i18n("Lưu quy tắc")}
         </Button>
         {(data.customized || dirty) && (
           <Button
@@ -639,12 +648,12 @@ function HealthRulesSection() {
               });
             }}
           >
-            Về bộ mặc định
+            {i18n("Về bộ mặc định")}
           </Button>
         )}
         {dirty && (
           <span className="text-muted-foreground text-xs">
-            Có thay đổi chưa lưu
+            {i18n("Có thay đổi chưa lưu")}
           </span>
         )}
       </div>
@@ -653,21 +662,21 @@ function HealthRulesSection() {
         <div className="bg-muted/40 space-y-2 rounded-lg border p-3 text-sm">
           <div className="flex flex-wrap gap-x-5 gap-y-1">
             <span>
-              <b className="text-red-600">{result.counts.risk}</b> rủi ro
+              <b className="text-red-600">{result.counts.risk}</b> {i18n("rủi ro")}
             </span>
             <span>
-              <b className="text-amber-600">{result.counts.attention}</b> cần chú ý
+              <b className="text-amber-600">{result.counts.attention}</b> {i18n("cần chú ý")}
             </span>
             <span>
-              <b>{result.counts.ok}</b> ổn
+              <b>{result.counts.ok}</b> {i18n("ổn")}
             </span>
           </div>
           <p className="text-muted-foreground text-xs">
-            So với hiện tại: {result.to_worse} khách xấu đi, {result.to_better}{" "}
-            khách tốt lên.
+            {i18n("So với hiện tại:")} {result.to_worse} {i18n("khách xấu đi,")} {result.to_better}{" "}
+            {i18n("khách tốt lên.")}
             {result.sampled &&
-              ` Chỉ xem thử trên ${result.counts.risk + result.counts.attention + result.counts.ok} khách đầu tiên trong tổng ${result.total}.`}{" "}
-            Lưu quy tắc không gửi cảnh báo hàng loạt: chỉ khách chuyển sang rủi ro sau đó mới báo trưởng nhóm.
+              i18n(" Chỉ xem thử trên {v0} khách đầu tiên trong tổng {total}.", { v0: asText(result.counts.risk + result.counts.attention + result.counts.ok), total: asText(result.total) })}{" "}
+            {i18n("Lưu quy tắc không gửi cảnh báo hàng loạt: chỉ khách chuyển sang rủi ro sau đó mới báo trưởng nhóm.")}
           </p>
           {result.examples.length > 0 && (
             <ul className="space-y-0.5 text-xs">
@@ -701,37 +710,39 @@ function ToggleRow({
   disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-start justify-between gap-4 px-3 py-3">
       <div className="min-w-0">
-        <div className="text-sm font-medium">{title}</div>
-        <p className="text-muted-foreground mt-0.5 text-xs">{desc}</p>
+        <div className="text-sm font-medium">{i18n(title)}</div>
+        <p className="text-muted-foreground mt-0.5 text-xs">{i18n(desc)}</p>
       </div>
       <Switch
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}
-        aria-label={title}
+        aria-label={i18n(title)}
       />
     </div>
   );
 }
 
 function AccessSection() {
+  const { tx: i18n } = useLocale();
   const { data: settings, isLoading } = useCareSettings();
   const update = useUpdateCareSettings();
   if (isLoading || !settings) return <Skeleton className="h-24 w-full" />;
   return (
     <div className="divide-y rounded-lg border">
       <ToggleRow
-        title="Nhân viên chỉ thấy khách và việc của nhóm mình"
+        title={i18n("Nhân viên chỉ thấy khách và việc của nhóm mình")}
         desc="Khách của nhóm khác coi như không tồn tại (danh sách, tìm kiếm, hồ sơ). Khách chưa có nhóm ai cũng thấy để còn nhận về chăm sóc. Việc thì thấy việc của nhóm mình, của đồng đội, được giao cho mình hoặc do mình tạo. Quản trị viên luôn thấy tất cả. Chưa áp dụng cho ticket, cuộc gọi và hội thoại."
         checked={settings.restrict_to_group}
         disabled={update.isPending}
         onChange={(checked) => update.mutate({ restrict_to_group: checked })}
       />
       <ToggleRow
-        title="Chat tự giao ưu tiên nhóm phụ trách"
+        title={i18n("Chat tự giao ưu tiên nhóm phụ trách")}
         desc="Khi chia chat theo hàng đợi hoặc ca trực, chat của khách đã có nhóm phụ trách được giao cho thành viên sẵn sàng của nhóm đó trước. Nhóm không ai sẵn sàng thì giao như thường, chat không bị kẹt."
         checked={settings.chat_prefer_owner_group}
         disabled={update.isPending}
@@ -744,6 +755,7 @@ function AccessSection() {
 }
 
 function ThresholdSection() {
+  const { tx: i18n } = useLocale();
   const { data: settings, isLoading } = useCareSettings();
   const update = useUpdateCareSettings();
   const [alertMinutes, setAlertMinutes] = useState("");
@@ -770,7 +782,7 @@ function ThresholdSection() {
     <div className="flex flex-wrap items-end gap-3">
       <div className="space-y-1">
         <Label className="text-xs">
-          Báo trưởng nhóm khi việc chưa ai nhận sau (phút)
+          {i18n("Báo trưởng nhóm khi việc chưa ai nhận sau (phút)")}
         </Label>
         <Input
           type="number"
@@ -783,7 +795,7 @@ function ThresholdSection() {
       </div>
       <div className="space-y-1">
         <Label className="text-xs">
-          Hạn của việc chăm sóc (giờ làm việc)
+          {i18n("Hạn của việc chăm sóc (giờ làm việc)")}
         </Label>
         <Input
           type="number"
@@ -804,47 +816,170 @@ function ThresholdSection() {
           })
         }
       >
-        Lưu
+        {i18n("Lưu")}
       </Button>
     </div>
   );
 }
 
+const OCCASION_KINDS: { key: OccasionKind; label: string; hint: string }[] = [
+  { key: "birthday", label: "Sinh nhật", hint: "Của khách lẻ hoặc từng đầu mối" },
+  { key: "founding_day", label: "Ngày thành lập", hint: "Của công ty" },
+  {
+    key: "customer_since",
+    label: "Ngày thành khách hàng",
+    hint: "Kỷ niệm số năm đồng hành",
+  },
+  {
+    key: "contract_end",
+    label: "Hết hạn hợp đồng",
+    hint: "Cần thời gian để trao đổi gia hạn",
+  },
+  { key: "custom", label: "Dịp khác", hint: "Ngày nhân viên tự đặt cho khách" },
+];
+
+function OccasionSection() {
+  const { tx: i18n } = useLocale();
+  const { data: settings, isLoading } = useCareSettings();
+  const update = useUpdateCareSettings();
+  const [lead, setLead] = useState<Record<string, string>>({});
+  const [quiet, setQuiet] = useState("");
+  useEffect(() => {
+    if (!settings) return;
+    setLead(
+      Object.fromEntries(
+        Object.entries(settings.occasion_lead_days).map(([kind, days]) => [
+          kind,
+          String(days),
+        ]),
+      ),
+    );
+    setQuiet(String(settings.occasion_quiet_days));
+  }, [settings]);
+  if (isLoading || !settings) return <Skeleton className="h-40 w-full" />;
+  const inRange = (value: string, max: number) =>
+    value !== "" &&
+    Number.isInteger(Number(value)) &&
+    Number(value) >= 0 &&
+    Number(value) <= max;
+  const valid =
+    OCCASION_KINDS.every((kind) => inRange(lead[kind.key] ?? "", 90)) &&
+    inRange(quiet, 60);
+  const changed =
+    OCCASION_KINDS.some(
+      (kind) => Number(lead[kind.key]) !== settings.occasion_lead_days[kind.key],
+    ) || Number(quiet) !== settings.occasion_quiet_days;
+  return (
+    <div className="space-y-3">
+      <div className="divide-y rounded-lg border">
+        {OCCASION_KINDS.map((kind) => (
+          <div
+            key={kind.key}
+            className="flex items-center justify-between gap-4 px-3 py-2.5"
+          >
+            <div className="min-w-0">
+              <div className="text-sm font-medium">{i18n(kind.label)}</div>
+              <p className="text-muted-foreground text-xs">{i18n(kind.hint)}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 text-xs">
+              <span className="text-muted-foreground">{i18n("Tạo việc trước")}</span>
+              <Input
+                type="number"
+                min={0}
+                max={90}
+                value={lead[kind.key] ?? ""}
+                onChange={(event) =>
+                  setLead((current) => ({
+                    ...current,
+                    [kind.key]: event.target.value,
+                  }))
+                }
+                className="h-8 w-20"
+                aria-label={i18n("Số ngày tạo việc trước {label}", { label: asText(kind.label) })}
+              />
+              <span className="text-muted-foreground">{i18n("ngày")}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1">
+          <Label className="text-xs">
+            {i18n("Việc định kỳ nhường khi sắp có dịp trong (ngày, 0 là không nhường)")}
+          </Label>
+          <Input
+            type="number"
+            min={0}
+            max={60}
+            value={quiet}
+            onChange={(event) => setQuiet(event.target.value)}
+            className="h-9 w-32"
+          />
+        </div>
+        <Button
+          type="button"
+          disabled={!valid || !changed || update.isPending}
+          onClick={() =>
+            update.mutate({
+              occasion_lead_days: Object.fromEntries(
+                OCCASION_KINDS.map((kind) => [kind.key, Number(lead[kind.key])]),
+              ),
+              occasion_quiet_days: Number(quiet),
+            })
+          }
+        >
+          {i18n("Lưu")}
+        </Button>
+      </div>
+      <p className="text-muted-foreground text-xs">
+        {i18n("Từng dịp có thể đặt số ngày riêng trong hồ sơ khách. Việc chúc mừng (sinh nhật, ngày thành lập, ngày thành khách hàng) quá ngày 7 hôm mà chưa làm thì tự hủy; việc hết hạn hợp đồng thì giữ tới khi xử lý.")}
+      </p>
+    </div>
+  );
+}
+
 export function CustomerCareSettings() {
+  const { tx: i18n } = useLocale();
   return (
     <div className="space-y-8">
       <Section
-        title="Kiểu khách hàng"
+        title={i18n("Kiểu khách hàng")}
         desc="Chọn theo cách doanh nghiệp bán hàng. Đổi sang công ty không làm mất dữ liệu: hồ sơ hiện có trở thành đầu mối."
       >
         <ModeSection />
       </Section>
       <Section
-        title="Quy tắc chăm sóc định kỳ"
+        title={i18n("Quy tắc chăm sóc định kỳ")}
         desc="Khách quá số ngày này mà chưa ai liên hệ thì hệ thống tự tạo việc trong hàng chờ của nhóm phụ trách."
       >
         <RulesSection />
       </Section>
       <Section
-        title="Tình trạng khách hàng"
+        title={i18n("Dịp chăm sóc")}
+        desc="Sinh nhật, ngày thành lập, hết hạn hợp đồng và các ngày đáng nhớ nhập trong hồ sơ khách. Tới gần ngày, hệ thống tạo việc cho nhóm phụ trách để lần liên hệ có lý do. Khách sắp có dịp thì việc định kỳ dời tới sau dịp, không liên hệ hai lần sát nhau; xong việc của dịp cũng tính là đã liên hệ."
+      >
+        <OccasionSection />
+      </Section>
+      <Section
+        title={i18n("Tình trạng khách hàng")}
         desc="Khách được xếp Ổn, Cần chú ý hoặc Rủi ro theo các quy tắc dưới đây, kèm lý do đọc được. Quy tắc có tag chỉ áp cho khách mang tag đó, ví dụ ngưỡng chặt hơn cho khách VIP."
       >
         <HealthRulesSection />
       </Section>
       <Section
-        title="Nhóm phụ trách"
+        title={i18n("Nhóm phụ trách")}
         desc="Trưởng nhóm được báo khi việc của nhóm chưa ai nhận và khi khách của nhóm đánh giá thấp. Phó nhóm nhận cùng thông báo."
       >
         <GroupsSection />
       </Section>
       <Section
-        title="Quyền xem và chia chat"
+        title={i18n("Quyền xem và chia chat")}
         desc="Giới hạn theo nhóm và cách chat tự giao nhắm tới nhóm phụ trách."
       >
         <AccessSection />
       </Section>
       <Section
-        title="Ngưỡng"
+        title={i18n("Ngưỡng")}
         desc="Thời gian chờ trước khi báo trưởng nhóm, và hạn xử lý của mỗi việc chăm sóc."
       >
         <ThresholdSection />

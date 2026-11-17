@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { ArrowUpRight, ChevronDown, CircleCheck, Info, OctagonAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,6 +30,7 @@ export function AlertList({
   alerts: AnalyticsAlert[];
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? alerts : alerts.slice(0, VISIBLE);
   const hidden = alerts.length - shown.length;
@@ -36,8 +41,8 @@ export function AlertList({
 
   return (
     <Panel
-      title="Cần xử lý"
-      description="Tính theo số liệu hiện tại và kỳ đang xem, xếp theo mức độ."
+      title={i18n("Cần xử lý")}
+      description={i18n("Tính theo số liệu hiện tại và kỳ đang xem, xếp theo mức độ.")}
       className={className}
       actions={
         counts.length > 0 && (
@@ -49,7 +54,10 @@ export function AlertList({
                   className="size-2 rounded-full"
                   style={{ backgroundColor: SEVERITY[severity].color }}
                 />
-                {count} {SEVERITY[severity].label.toLowerCase()}
+                {i18n("{count} {label}", {
+                  count: asText(count),
+                  label: asText(i18n(SEVERITY[severity].label).toLowerCase()),
+                })}
               </li>
             ))}
           </ul>
@@ -63,10 +71,9 @@ export function AlertList({
             style={{ color: "var(--viz-status-good)" }}
             aria-hidden
           />
-          <p className="text-sm font-medium">Không có gì cần xử lý gấp</p>
+          <p className="text-sm font-medium">{i18n("Không có gì cần xử lý gấp")}</p>
           <p className="text-muted-foreground max-w-sm text-xs">
-            Mọi chỉ số đang nằm trong ngưỡng cảnh báo. Hệ thống sẽ nêu ở đây khi có ticket quá hạn,
-            cuộc gọi nhỡ chưa gọi lại hay hạn mức sắp hết.
+            {i18n("Mọi chỉ số đang nằm trong ngưỡng cảnh báo. Hệ thống sẽ nêu ở đây khi có ticket quá hạn, cuộc gọi nhỡ chưa gọi lại hay hạn mức sắp hết.")}
           </p>
         </div>
       ) : (
@@ -79,8 +86,8 @@ export function AlertList({
                 <Icon className="mt-0.5 size-4 shrink-0" style={{ color }} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm leading-snug font-medium">
-                    <span className="sr-only">{label}: </span>
-                    {alert.title}
+                    <span className="sr-only">{i18n(label)}: </span>
+                    {i18n(alert.title)}
                   </p>
                   <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
                     {alert.detail}
@@ -93,9 +100,9 @@ export function AlertList({
                     // Vùng chạm cao ~40px (chữ chỉ cao 16px) mà không làm giãn dòng
                     "before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']",
                   )}
-                  aria-label={`${link.label}: ${alert.title}`}
+                  aria-label={`${i18n(link.label)}: ${i18n(alert.title)}`}
                 >
-                  Xem
+                  {i18n("Xem")}
                   <ArrowUpRight className="size-3.5" aria-hidden />
                 </Link>
               </li>
@@ -114,7 +121,7 @@ export function AlertList({
             className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
             aria-hidden
           />
-          {expanded ? "Thu gọn" : `Xem thêm ${hidden} mục`}
+          {expanded ? i18n("Thu gọn") : i18n("Xem thêm {hidden} mục", { hidden: asText(hidden) })}
         </button>
       )}
     </Panel>

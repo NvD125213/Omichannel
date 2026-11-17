@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState, useEffect, useMemo } from "react";
 import { Home, ArrowUpAZ, ArrowDownAZ, Clock } from "lucide-react";
 import { IconUsers } from "@tabler/icons-react";
@@ -61,6 +63,7 @@ const columnOptions: ColumnOption[] = [
 ];
 
 function CustomersPageContent() {
+  const { tx: i18n } = useLocale();
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
@@ -183,7 +186,7 @@ function CustomersPageContent() {
       style={{ backgroundImage: "var(--background-image)" }}
     >
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm khách hàng..."
+        searchPlaceholder={i18n("Tìm kiếm khách hàng...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -230,15 +233,15 @@ function CustomersPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa khách hàng"
+          title={i18n("Xóa khách hàng")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa khách hàng{" "}
+              {i18n("Bạn có chắc chắn muốn xóa khách hàng")}{" "}
               <span className="font-semibold">{deletingCustomer?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

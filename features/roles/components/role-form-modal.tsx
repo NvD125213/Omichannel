@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,6 +54,7 @@ export function RoleFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: RoleFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -124,19 +127,19 @@ export function RoleFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm vai trò
+            {i18n("Thêm vai trò")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? "Sửa vai trò" : "Thêm vai trò"}
+            {isEditMode ? i18n("Sửa vai trò") : i18n("Thêm vai trò")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin vai trò. Nhấn lưu khi hoàn tất."
-              : "Tạo vai trò mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin vai trò. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo vai trò mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -148,7 +151,7 @@ export function RoleFormDialog({
                   name="tenant_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Doanh nghiệp</FormLabel>
+                      <FormLabel>{i18n("Doanh nghiệp")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
@@ -159,8 +162,8 @@ export function RoleFormDialog({
                             <SelectValue
                               placeholder={
                                 isLoadingTenants
-                                  ? "Đang tải danh sách doanh nghiệp..."
-                                  : "Chọn doanh nghiệp"
+                                  ? i18n("Đang tải danh sách doanh nghiệp...")
+                                  : i18n("Chọn doanh nghiệp")
                               }
                             />
                           </SelectTrigger>
@@ -185,9 +188,9 @@ export function RoleFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên vai trò</FormLabel>
+                    <FormLabel>{i18n("Tên vai trò")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên vai trò" {...field} />
+                      <Input placeholder={i18n("Nhập tên vai trò")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -200,12 +203,12 @@ export function RoleFormDialog({
                 name="role_order"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Thứ tự</FormLabel>
+                    <FormLabel>{i18n("Thứ tự")}</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         min={1}
-                        placeholder="Nhập thứ tự hiển thị"
+                        placeholder={i18n("Nhập thứ tự hiển thị")}
                         {...field}
                         value={field.value ?? ""}
                         onChange={(e) =>
@@ -228,9 +231,9 @@ export function RoleFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mô tả</FormLabel>
+                    <FormLabel>{i18n("Mô tả")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập mô tả" {...field} />
+                      <Input placeholder={i18n("Nhập mô tả")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -250,11 +253,11 @@ export function RoleFormDialog({
               >
                 {isEditMode
                   ? updateRoleMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật vai trò"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật vai trò")
                   : createRoleMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu vai trò"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu vai trò")}
               </Button>
             </DialogFooter>
           </form>

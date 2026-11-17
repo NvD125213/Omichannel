@@ -5,6 +5,7 @@ import { CGVCallSDKProvider } from "@/components/cgv-call-sdk-provider";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { ProtectedRoute } from "@/components/protected-route";
 import { AppSidebarProvider } from "@/components/app-sidebar-provider";
+import { KeyboardShortcuts } from "@/components/shortcuts/keyboard-shortcuts";
 import { SidebarInset } from "@/components/ui/sidebar";
 import { SidebarConfigProvider } from "@/contexts/sidebar-context";
 import { ChatbotGraphGuard } from "@/components/chatbot-graph-guard";
@@ -27,6 +28,7 @@ export default function ChatbotLayout({
           <ChatbotGraphGuard>
             <SidebarConfigProvider>
               <AppSidebarProvider>
+                <KeyboardShortcuts />
                 <AppChatbotSidebar />
                 <SidebarInset className="flex h-svh min-h-0 flex-col overflow-hidden">
                   <Suspense>

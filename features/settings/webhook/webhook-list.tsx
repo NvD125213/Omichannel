@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Copy, Pencil, Plus, Trash2, Webhook } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -44,9 +48,9 @@ const EVENTS = [
 const copy = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text);
-    toast.success("Đã sao chép");
+    toast.success(tr("Đã sao chép"));
   } catch {
-    toast.error("Không sao chép được");
+    toast.error(tr("Không sao chép được"));
   }
 };
 
@@ -59,6 +63,7 @@ function WebhookDialog({
   item: any | null;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [url, setUrl] = useState<string>(item?.url ?? "");
   const [events, setEvents] = useState<string[]>(item?.subscriptions ?? ["message_created"]);
   const create = useCreateConfigItem(tenantId, "webhooks");
@@ -81,14 +86,14 @@ function WebhookDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{item ? "Sửa webhook" : "Thêm webhook"}</DialogTitle>
+          <DialogTitle>{item ? i18n("Sửa webhook") : i18n("Thêm webhook")}</DialogTitle>
           <DialogDescription>
-            Hệ thống gửi POST JSON tới địa chỉ này mỗi khi có sự kiện bạn chọn.
+            {i18n("Hệ thống gửi POST JSON tới địa chỉ này mỗi khi có sự kiện bạn chọn.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="webhook-url">Địa chỉ nhận (https)</Label>
+            <Label htmlFor="webhook-url">{i18n("Địa chỉ nhận (https)")}</Label>
             <Input
               id="webhook-url"
               placeholder="https://may-chu-cua-ban.vn/hook"
@@ -97,12 +102,12 @@ function WebhookDialog({
             />
             {item && !urlChanged && (
               <p className="text-muted-foreground text-xs">
-                Giữ nguyên địa chỉ cũ. Nhập địa chỉ mới nếu muốn đổi.
+                {i18n("Giữ nguyên địa chỉ cũ. Nhập địa chỉ mới nếu muốn đổi.")}
               </p>
             )}
           </div>
           <div className="space-y-2">
-            <Label>Sự kiện</Label>
+            <Label>{i18n("Sự kiện")}</Label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {EVENTS.map((event) => (
                 <label key={event.value} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -114,7 +119,7 @@ function WebhookDialog({
                       )
                     }
                   />
-                  {event.label}
+                  {i18n(event.label)}
                 </label>
               ))}
             </div>
@@ -122,10 +127,10 @@ function WebhookDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button type="button" disabled={!valid || pending} onClick={() => void submit()}>
-            {pending ? "Đang lưu..." : "Lưu"}
+            {pending ? i18n("Đang lưu...") : i18n("Lưu")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -134,10 +139,11 @@ function WebhookDialog({
 }
 
 export function WebhookSettings() {
+  const { tx: i18n } = useLocale();
   const { data: currentUser } = useMe();
   const tenantId = currentUser?.tenant_id ?? "";
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_OWN_TENANT_SETTINGS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_WEBHOOKS);
   const { data, isLoading } = useConfigItems<any>(tenantId, "webhooks");
   const remove = useDeleteConfigItem(tenantId, "webhooks");
   const [editing, setEditing] = useState<any | null>(null);
@@ -149,7 +155,7 @@ export function WebhookSettings() {
     <div className="space-y-4">
       <SettingsGuide
         id="webhook"
-        title="Hướng dẫn: gửi sự kiện sang hệ thống khác"
+        title={i18n("Hướng dẫn: gửi sự kiện sang hệ thống khác")}
         steps={[
           { title: "Chuẩn bị địa chỉ nhận", body: "Hệ thống của bạn (CRM, ERP, bot) cần một địa chỉ https nhận dữ liệu POST dạng JSON." },
           { title: "Thêm webhook và chọn sự kiện", body: "Chỉ chọn sự kiện cần thiết, ví dụ Tin nhắn mới, để tránh nhận dữ liệu thừa." },
@@ -159,18 +165,17 @@ export function WebhookSettings() {
           <div className="space-y-1.5 text-xs">
             <p className="text-sm font-medium">https://crm.congty.vn/hook</p>
             <div className="flex flex-wrap gap-1">
-              <span className="rounded-full border px-2 py-0.5">Tin nhắn mới</span>
-              <span className="rounded-full border px-2 py-0.5">Hội thoại mới</span>
+              <span className="rounded-full border px-2 py-0.5">{i18n("Tin nhắn mới")}</span>
+              <span className="rounded-full border px-2 py-0.5">{i18n("Hội thoại mới")}</span>
             </div>
-            <p className="text-muted-foreground">Sao chép khóa ký</p>
+            <p className="text-muted-foreground">{i18n("Sao chép khóa ký")}</p>
           </div>
         }
         exampleCaption="Một webhook mẫu"
       />
       <div className="flex items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
-          Đẩy sự kiện hội thoại sang hệ thống của bạn (CRM, ERP, bot riêng). Mỗi yêu cầu có chữ ký HMAC-SHA256 để hệ
-          thống nhận xác thực, tính bằng khóa ký của webhook.
+          {i18n("Đẩy sự kiện hội thoại sang hệ thống của bạn (CRM, ERP, bot riêng). Mỗi yêu cầu có chữ ký HMAC-SHA256 để hệ thống nhận xác thực, tính bằng khóa ký của webhook.")}
         </p>
         {canEdit && (
           <Button
@@ -181,7 +186,7 @@ export function WebhookSettings() {
               setOpen(true);
             }}
           >
-            <Plus className="size-4" /> Thêm webhook
+            <Plus className="size-4" /> {i18n("Thêm webhook")}
           </Button>
         )}
       </div>
@@ -190,7 +195,7 @@ export function WebhookSettings() {
       ) : data?.error ? (
         <p className="text-destructive text-sm">{data.error}</p>
       ) : items.length === 0 ? (
-        <EmptyData icon={Webhook} title="Chưa có webhook" description="Bấm Thêm webhook để kết nối hệ thống ngoài." showButton={false} />
+        <EmptyData icon={Webhook} title={i18n("Chưa có webhook")} description={i18n("Bấm Thêm webhook để kết nối hệ thống ngoài.")} showButton={false} />
       ) : (
         <ul className="divide-y rounded-lg border">
           {items.map((item) => (
@@ -198,14 +203,14 @@ export function WebhookSettings() {
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate text-sm font-medium">{item.url}</p>
-                  {item.system && <Badge variant="secondary">Hệ thống</Badge>}
+                  {item.system && <Badge variant="secondary">{i18n("Hệ thống")}</Badge>}
                 </div>
                 {!item.system && (
                   <>
                     <div className="flex flex-wrap gap-1">
                       {(item.subscriptions ?? []).map((s: string) => (
                         <Badge key={s} variant="outline" className="text-[10px]">
-                          {EVENTS.find((e) => e.value === s)?.label ?? s}
+                          {i18n(EVENTS.find((e) => e.value === s)?.label) ?? s}
                         </Badge>
                       ))}
                     </div>
@@ -215,7 +220,7 @@ export function WebhookSettings() {
                         className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs"
                         onClick={() => void copy(item.secret)}
                       >
-                        <Copy className="size-3" /> Sao chép khóa ký
+                        <Copy className="size-3" /> {i18n("Sao chép khóa ký")}
                       </button>
                     )}
                   </>
@@ -227,7 +232,7 @@ export function WebhookSettings() {
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label="Sửa webhook"
+                    aria-label={i18n("Sửa webhook")}
                     onClick={() => {
                       setEditing(item);
                       setOpen(true);
@@ -239,7 +244,7 @@ export function WebhookSettings() {
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label="Xóa webhook"
+                    aria-label={i18n("Xóa webhook")}
                     onClick={() => setDeleting(item)}
                   >
                     <Trash2 className="size-4" />
@@ -261,10 +266,10 @@ export function WebhookSettings() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(value) => !value && setDeleting(null)}
-        title="Xóa webhook"
-        description={<span>Hệ thống ngoài sẽ không nhận sự kiện từ webhook này nữa.</span>}
-        confirmText="Xóa"
-        cancelText="Hủy"
+        title={i18n("Xóa webhook")}
+        description={<span>{i18n("Hệ thống ngoài sẽ không nhận sự kiện từ webhook này nữa.")}</span>}
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleting) await remove.mutateAsync(deleting.id);

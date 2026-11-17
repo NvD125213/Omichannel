@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ChevronsUpDown, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +20,7 @@ export function TicketCustomerSelect({
   value?: string;
   onChange: (customerId: string | undefined) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedName, setSelectedName] = useState("");
@@ -37,7 +40,7 @@ export function TicketCustomerSelect({
             className="min-w-0 flex-1 justify-between font-normal"
           >
             <span className="truncate">
-              {value ? selectedName : "Chọn khách hàng"}
+              {value ? selectedName : i18n("Chọn khách hàng")}
             </span>
             <ChevronsUpDown className="size-4 opacity-50" />
           </Button>
@@ -45,7 +48,7 @@ export function TicketCustomerSelect({
         <PopoverContent align="start" className="w-72 space-y-2 p-2">
           <Input
             value={search}
-            placeholder="Tìm theo tên, số điện thoại, email"
+            placeholder={i18n("Tìm theo tên, số điện thoại, email")}
             onChange={(event) => setSearch(event.target.value)}
           />
           <div className="max-h-56 overflow-y-auto">
@@ -68,7 +71,7 @@ export function TicketCustomerSelect({
             ))}
             {customers.length === 0 && (
               <p className="text-muted-foreground py-3 text-center text-sm">
-                Không tìm thấy khách hàng
+                {i18n("Không tìm thấy khách hàng")}
               </p>
             )}
           </div>
@@ -79,7 +82,7 @@ export function TicketCustomerSelect({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Bỏ chọn khách hàng"
+          aria-label={i18n("Bỏ chọn khách hàng")}
           onClick={() => onChange(undefined)}
         >
           <X className="size-4" />

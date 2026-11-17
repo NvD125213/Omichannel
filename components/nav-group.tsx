@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NavCollapsible, NavItem, NavLink, type NavGroup } from "@/lib/types";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -32,15 +33,24 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
-export function NavGroup({ title, items }: NavGroup) {
+export function NavGroup({
+  title,
+  items,
+  hideLabel = false,
+}: NavGroup & { hideLabel?: boolean }) {
   const pathName = usePathname();
-  const { state } = useSidebar();
+  const { t } = useLocale();
+  const { state, isMobile } = useSidebar();
+  // Ngăn kéo trên điện thoại luôn đủ rộng: mục có mục con mở tại chỗ, không dùng menu bật ra bên phải
+  const isCollapsed = state === "collapsed" && !isMobile;
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="text-xs font-medium uppercase tracking-wider text-sidebar-foreground/70">
-        {title}
-      </SidebarGroupLabel>
+    <SidebarGroup className={cn("py-1.5", hideLabel && "py-2")}>
+      {!hideLabel && (
+        <SidebarGroupLabel className="min-w-0 truncate text-xs font-medium tracking-wide text-sidebar-foreground/70 uppercase">
+          {t(title)}
+        </SidebarGroupLabel>
+      )}
       <SidebarMenu className="gap-1">
         {items.map((item) => {
           const key = `${item.title}-${item.url}`;
@@ -48,7 +58,7 @@ export function NavGroup({ title, items }: NavGroup) {
           if (!item.items)
             return <SidebarMenuLink key={key} item={item} href={pathName} />;
 
-          if (state === "collapsed")
+          if (isCollapsed)
             return (
               <SidebarMenuCollapsedDropdown
                 key={key}
@@ -115,7 +125,10 @@ const NavBadge = ({
 };
 
 const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
+  const { tx: i18n } = useLocale();
   const { setOpenMobile } = useSidebar();
+  const { t } = useLocale();
+  const label = t(item.title);
   const isActive = checkIsActive(href, item);
 
   return (
@@ -123,7 +136,7 @@ const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
       <SidebarMenuButton
         asChild
         isActive={isActive}
-        tooltip={item.title}
+        tooltip={i18n(label)}
         className={cn(
           "group/link relative transition-all duration-200",
           isActive && "bg-sidebar-primary/10 text-sidebar-primary",
@@ -144,7 +157,7 @@ const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
               )}
             />
           )}
-          <span className="font-medium">{item.title}</span>
+          <span className="min-w-0 truncate font-medium">{i18n(label)}</span>
           {item.badge && (
             <NavBadge color={item.badgeColor}>{item.badge}</NavBadge>
           )}
@@ -161,7 +174,10 @@ const SidebarMenuCollapsible = ({
   item: NavCollapsible;
   href: string;
 }) => {
+  const { tx: i18n } = useLocale();
   const { setOpenMobile } = useSidebar();
+  const { t } = useLocale();
+  const label = t(item.title);
   const isActive = checkIsActive(href, item, true);
 
   return (
@@ -169,7 +185,7 @@ const SidebarMenuCollapsible = ({
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton
-            tooltip={item.title}
+            tooltip={i18n(label)}
             className={cn(
               "group/link transition-all duration-200",
               isActive && "text-sidebar-primary",
@@ -185,17 +201,18 @@ const SidebarMenuCollapsible = ({
                 )}
               />
             )}
-            <span className="font-medium">{item.title}</span>
+            <span className="min-w-0 truncate font-medium">{i18n(label)}</span>
             {item.badge && (
               <NavBadge color={item.badgeColor}>{item.badge}</NavBadge>
             )}
-            <ChevronRight className="ml-auto size-4 text-sidebar-foreground/70 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+            <ChevronRight className="ml-auto size-4 shrink-0 text-sidebar-foreground/70 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
           </SidebarMenuButton>
         </CollapsibleTrigger>
         <CollapsibleContent className="CollapsibleContent">
           <SidebarMenuSub className="border-l-2 border-sidebar-primary/20 ml-3.5">
             {item.items.map((subItem) => {
               const isSubActive = checkIsActive(href, subItem);
+              const subLabel = t(subItem.title);
               return (
                 <SidebarMenuSubItem key={subItem.title}>
                   <SidebarMenuSubButton
@@ -214,7 +231,7 @@ const SidebarMenuCollapsible = ({
                       {subItem.icon && (
                         <subItem.icon className="size-4 text-white!" />
                       )}
-                      <span>{subItem.title}</span>
+                      <span className="min-w-0 truncate">{subLabel}</span>
                       {subItem.badge && (
                         <NavBadge color={subItem.badgeColor}>
                           {subItem.badge}
@@ -239,6 +256,9 @@ const SidebarMenuCollapsedDropdown = ({
   item: NavCollapsible;
   href: string;
 }) => {
+  const { tx: i18n } = useLocale();
+  const { t } = useLocale();
+  const label = t(item.title);
   const isActive = checkIsActive(href, item, true);
 
   return (
@@ -246,7 +266,7 @@ const SidebarMenuCollapsedDropdown = ({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton
-            tooltip={item.title}
+            tooltip={i18n(label)}
             className={cn(
               "transition-all duration-200",
               isActive && "bg-sidebar-primary/10 text-sidebar-primary",
@@ -261,11 +281,11 @@ const SidebarMenuCollapsedDropdown = ({
                 )}
               />
             )}
-            <span className="font-medium">{item.title}</span>
+            <span className="min-w-0 truncate font-medium">{i18n(label)}</span>
             {item.badge && (
               <NavBadge color={item.badgeColor}>{item.badge}</NavBadge>
             )}
-            <ChevronRight className="ml-auto size-4 text-sidebar-foreground/70 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+            <ChevronRight className="ml-auto size-4 shrink-0 text-sidebar-foreground/70 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -275,7 +295,7 @@ const SidebarMenuCollapsedDropdown = ({
           className="min-w-52 rounded-xl border-border/50 bg-background/95 backdrop-blur-xl shadow-xl"
         >
           <DropdownMenuLabel className="text-xs text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-            {item.title}
+            {i18n(label)}
             {item.badge && (
               <span className="bg-violet-500/10 text-violet-600 dark:text-violet-400 px-1.5 py-0.5 rounded-full text-[10px]">
                 {item.badge}
@@ -285,6 +305,7 @@ const SidebarMenuCollapsedDropdown = ({
           <DropdownMenuSeparator className="bg-border/50" />
           {item.items.map((sub) => {
             const isSubActive = checkIsActive(href, sub);
+            const subLabel = t(sub.title);
             return (
               <DropdownMenuItem
                 key={`${sub.title}-${sub.url}`}
@@ -300,7 +321,7 @@ const SidebarMenuCollapsedDropdown = ({
                   )}
                 >
                   {sub.icon && <sub.icon className="size-4" />}
-                  <span className="max-w-52 text-wrap">{sub.title}</span>
+                  <span className="max-w-52 min-w-0 text-wrap leading-snug">{subLabel}</span>
                   {sub.badge && (
                     <span className="ml-auto text-xs bg-violet-500/10 text-violet-600 dark:text-violet-400 px-1.5 py-0.5 rounded-full">
                       {sub.badge}

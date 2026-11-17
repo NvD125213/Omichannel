@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppearance } from "@/contexts/appearance-context";
+import { useLocale } from "@/contexts/locale-context";
 import { OptionCard, SettingGroup } from "./setting-primitives";
 
 const RADIUS_OPTIONS: { value: string | null; label: string }[] = [
@@ -15,17 +16,20 @@ const RADIUS_OPTIONS: { value: string | null; label: string }[] = [
 
 export function ShapeSection() {
   const { state, setRadius } = useAppearance();
+  const { t } = useLocale();
 
   return (
     <SettingGroup
-      title="Độ bo góc"
-      description="Mức bo tròn của nút, ô nhập, thẻ và hộp thoại. Tự động là theo bảng màu đang chọn."
+      title={t("Độ bo góc")}
+      description={t(
+        "Mức bo tròn của nút, ô nhập, thẻ và hộp thoại. Tự động là theo bảng màu đang chọn.",
+      )}
     >
       {/* Theo bề rộng của chính khối này: hẹp thì 4 cột để nhãn "Tự động" không bị xuống dòng */}
       <div className="@container">
         <div
           role="group"
-          aria-label="Độ bo góc"
+          aria-label={t("Độ bo góc")}
           className="grid grid-cols-4 gap-2.5 @lg:grid-cols-7"
         >
           {RADIUS_OPTIONS.map((option) => (
@@ -43,7 +47,7 @@ export function ShapeSection() {
                   borderTopLeftRadius: option.value ?? "0.8rem",
                 }}
               />
-              <span className="text-xs font-medium">{option.label}</span>
+              <span className="text-center text-xs leading-tight font-medium">{t(option.label)}</span>
             </OptionCard>
           ))}
         </div>

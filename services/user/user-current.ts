@@ -27,6 +27,13 @@ export interface UserCurrentData {
   username: string;
   email: string;
   fullname: string;
+  phone?: string | null;
+  job_title?: string | null;
+  bio?: string | null;
+  /** Đổi mỗi lần thay ảnh đại diện; null khi chưa có ảnh */
+  avatar_version?: string | null;
+  tenant_name?: string | null;
+  create_day?: string | null;
   is_active: number;
   role: string;
   level: string;

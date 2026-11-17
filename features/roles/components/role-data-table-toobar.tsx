@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Building2, Download, PlusCircle, Search, Settings2, X } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import debounce from "lodash/debounce";
@@ -59,6 +61,7 @@ function FacetedFilter<TData>({
   title,
   options,
 }: FacetedFilterProps<TData>) {
+  const { tx: i18n } = useLocale();
   const column = table.getColumn(columnId);
   const facets = column?.getFacetedUniqueValues();
   const selectedValues = new Set(column?.getFilterValue() as string[]);
@@ -88,7 +91,7 @@ function FacetedFilter<TData>({
                     variant="secondary"
                     className="rounded-sm px-1 font-normal"
                   >
-                    {selectedValues.size} đã chọn
+                    {selectedValues.size} {i18n("đã chọn")}
                   </Badge>
                 ) : (
                   options
@@ -99,7 +102,7 @@ function FacetedFilter<TData>({
                         key={option.value}
                         className="cursor-pointer rounded-sm px-1 font-normal"
                       >
-                        {option.label}
+                        {i18n(option.label)}
                       </Badge>
                     ))
                 )}
@@ -112,7 +115,7 @@ function FacetedFilter<TData>({
         <Command>
           <CommandInput placeholder={title} />
           <CommandList>
-            <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
+            <CommandEmpty>{i18n("Không tìm thấy kết quả.")}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.has(option.value);
@@ -133,7 +136,7 @@ function FacetedFilter<TData>({
                     className="cursor-pointer"
                   >
                     <Checkbox checked={isSelected} className="mr-2" />
-                    <span>{option.label}</span>
+                    <span>{i18n(option.label)}</span>
                     {facets?.get(option.value) && (
                       <span className="ml-auto flex size-4 items-center justify-center font-mono text-xs">
                         {facets.get(option.value)}
@@ -151,7 +154,7 @@ function FacetedFilter<TData>({
                     onSelect={() => column?.setFilterValue(undefined)}
                     className="cursor-pointer justify-center text-center"
                   >
-                    Xóa bộ lọc
+                    {i18n("Xóa bộ lọc")}
                   </CommandItem>
                 </CommandGroup>
               </>
@@ -173,6 +176,7 @@ const columnLabels: Record<string, string> = {
 };
 
 function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
+  const { tx: i18n } = useLocale();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -182,11 +186,11 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
           className="ml-auto hidden h-8 cursor-pointer lg:flex"
         >
           <Settings2 className="size-4" />
-          Hiển thị
+          {i18n("Hiển thị")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[180px]">
-        <DropdownMenuLabel>Hiển thị cột</DropdownMenuLabel>
+        <DropdownMenuLabel>{i18n("Hiển thị cột")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()
@@ -218,6 +222,7 @@ export function DataTableToolbar<TData>({
   selectedTenantName,
   onSearchChange,
 }: DataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   const isFiltered = table.getState().columnFilters.length > 0;
 
   // Local state để nhập liệu không bị lag
@@ -247,7 +252,7 @@ export function DataTableToolbar<TData>({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-1 flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{i18n(title)}</h2>
           {selectedTenantName ? (
             <Badge variant="secondary" className="gap-1.5 font-medium">
               <Building2 className="size-3.5" />

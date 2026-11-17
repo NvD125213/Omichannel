@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useAppearance } from "@/contexts/appearance-context";
+import { useLocale } from "@/contexts/locale-context";
 import {
   DEFAULT_APPEARANCE,
   PALETTES,
@@ -15,6 +16,7 @@ import { OptionCard, SettingGroup, ThemeThumb } from "./setting-primitives";
 
 export function PaletteSection({ mode }: { mode: ThemeMode }) {
   const { state, setPreset, setImported } = useAppearance();
+  const { t } = useLocale();
   const [importOpen, setImportOpen] = React.useState(false);
 
   const thumbs = React.useMemo(
@@ -41,14 +43,16 @@ export function PaletteSection({ mode }: { mode: ThemeMode }) {
 
   return (
     <SettingGroup
-      title="Bảng màu"
-      description="Bộ màu nền của toàn ứng dụng. Chọn một bảng rồi tinh chỉnh tiếp ở các mục bên dưới; chọn bảng khác sẽ xóa các chỉnh màu đã làm."
+      title={t("Bảng màu")}
+      description={t(
+        "Bộ màu nền của toàn ứng dụng. Chọn một bảng rồi tinh chỉnh tiếp ở các mục bên dưới; chọn bảng khác sẽ xóa các chỉnh màu đã làm.",
+      )}
     >
       {/* Theo bề rộng của chính khối này (không phải của màn hình): hẹp thì 2 cột để tên bảng màu không bị cắt */}
       <div className="@container">
         <div
           role="group"
-          aria-label="Bảng màu"
+          aria-label={t("Bảng màu")}
           className="grid grid-cols-2 gap-2.5 @md:grid-cols-3"
         >
           {thumbs.map(({ palette, vars }) => (
@@ -59,7 +63,7 @@ export function PaletteSection({ mode }: { mode: ThemeMode }) {
               className="space-y-2"
             >
               <ThemeThumb vars={vars} />
-              <div className="truncate text-sm font-medium">{palette.name}</div>
+              <div className="truncate text-sm font-medium">{t(palette.name)}</div>
             </OptionCard>
           ))}
           {importedVars ? (
@@ -69,7 +73,7 @@ export function PaletteSection({ mode }: { mode: ThemeMode }) {
               className="space-y-2"
             >
               <ThemeThumb vars={importedVars} />
-              <div className="truncate text-sm font-medium">Màu đã nhập</div>
+              <div className="truncate text-sm font-medium">{t("Màu đã nhập")}</div>
             </OptionCard>
           ) : null}
         </div>
@@ -82,7 +86,7 @@ export function PaletteSection({ mode }: { mode: ThemeMode }) {
           onClick={() => setImportOpen(true)}
         >
           <Upload className="size-3.5" />
-          Nhập màu từ CSS
+          {t("Nhập màu từ CSS")}
         </Button>
         {state.imported ? (
           <Button
@@ -91,7 +95,7 @@ export function PaletteSection({ mode }: { mode: ThemeMode }) {
             size="sm"
             onClick={() => setImported(null)}
           >
-            Bỏ màu đã nhập
+            {t("Bỏ màu đã nhập")}
           </Button>
         ) : null}
       </div>

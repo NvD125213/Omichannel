@@ -1,6 +1,8 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { track, type UxEventName } from "@/lib/track";
+import { describeMasked, type PiiKind } from "@/services/ai-privacy/service";
 import {
   requestConversationAssist,
   type AssistAction,
@@ -29,7 +31,21 @@ export function useConversationAssist<T>(
       }
       track(EVENTS[action]);
       onDone(response.data);
+      // Báo nhân viên rằng AI không thấy dữ liệu cá nhân của khách (đã che rồi điền lại)
+      const masked = describeMasked(
+        (response.data as { privacy?: Partial<Record<PiiKind, number>> })
+          .privacy,
+      );
+      if (masked) {
+        toast.message(tr("Đã che dữ liệu cá nhân trước khi gửi AI"), {
+          description: tr(
+            "{masked} được thay bằng biến, kết quả đã điền lại thông tin thật.",
+            { masked: asText(masked) },
+          ),
+        });
+      }
     },
-    onError: () => toast.error("AI chưa phản hồi. Bạn thử lại sau ít phút."),
+    onError: () =>
+      toast.error(tr("AI chưa phản hồi. Bạn thử lại sau ít phút.")),
   });
 }

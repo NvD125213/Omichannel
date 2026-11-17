@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useId } from "react";
 
 const WIDTH = 100;
@@ -35,6 +39,7 @@ export function Sparkline({
   reduce?: "sum" | "mean";
   label: string;
 }) {
+  const { tx: i18n } = useLocale();
   const gradientId = useId();
   const points = shrink(values, reduce);
   if (points.length < 2) return null;
@@ -57,7 +62,7 @@ export function Sparkline({
     <div
       className="h-8 w-full px-1.5"
       role="img"
-      aria-label={`${label}: từ ${points[0]} đến ${last}`}
+      aria-label={i18n("{label}: từ {v1} đến {last}", { label: asText(label), v1: asText(points[0]), last: asText(last) })}
     >
       <div className="relative size-full">
         <svg

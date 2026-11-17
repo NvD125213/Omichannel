@@ -1,6 +1,9 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Keyboard, LogOut, Settings, UserRound } from "lucide-react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { ShortcutKeys } from "@/components/shortcuts/shortcut-keys";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,93 +12,82 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UserAvatar } from "@/components/user-avatar";
 import { useAuth } from "@/contexts/auth-context";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-
+import { useLocale } from "@/contexts/locale-context";
 import { useMe } from "@/hooks/user/use-me";
+import { useShortcutStore } from "@/lib/shortcuts/store";
 
 export function ProfileDropdown() {
   const { user: authUser, logout } = useAuth();
-  const { data: userProfile } = useMe();
-  const router = useRouter();
+  const { t } = useLocale();
+  const { data: me } = useMe();
+  const setHelpOpen = useShortcutStore((state) => state.setHelpOpen);
 
   const handleLogout = async () => {
     try {
       await logout();
-      toast.success("Đã đăng xuất thành công", {
-        description: "Bạn đã được đăng xuất khỏi tài khoản của mình.",
+      toast.success(t("Đã đăng xuất thành công"), {
+        description: t("Bạn đã được đăng xuất khỏi tài khoản của mình."),
       });
-      // NOTE: Không cần router.push() vì logout() đã xử lý navigation
     } catch {
-      toast.error("Đăng xuất thất bại", {
-        description: "Đã xảy ra lỗi khi đăng xuất.",
+      toast.error(t("Đăng xuất thất bại"), {
+        description: t("Đã xảy ra lỗi khi đăng xuất."),
       });
     }
   };
 
-  // Ưu tiên sử dụng thông tin từ API mới nhất, fallback về thông tin trong token (authUser)
-  const displayUser = userProfile
-    ? {
-        name: userProfile.fullname || userProfile.username,
-        email: userProfile.email,
-        avatar: "", // API chưa trả về avatar
-      }
-    : authUser
-      ? {
-          name: authUser.fullname,
-          email: authUser.email,
-        }
-      : null;
-
-  if (!displayUser) return null;
-
-  const initials = displayUser.name
-    ? displayUser.name
-        .split(" ")
-        .map((name) => name[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "U";
+  // Ưu tiên thông tin mới nhất từ API, chưa có thì dùng thông tin lúc đăng nhập
+  const name = me?.fullname || me?.username || authUser?.fullname;
+  const email = me?.email ?? authUser?.email;
+  if (!name && !email) return null;
 
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-          <Avatar className="h-8 w-8">
-            <AvatarImage src={displayUser.avatar} alt={displayUser.name} />
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
+        <Button variant="ghost" className="relative size-9 rounded-full p-0" aria-label={t("Tài khoản của bạn")}>
+          <UserAvatar userId={me?.id} version={me?.avatar_version} name={name} className="size-8" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
+      <DropdownMenuContent className="w-64" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm leading-none font-medium">
-              {displayUser.name}
-            </p>
-            <p className="text-muted-foreground text-xs leading-none">
-              {displayUser.email}
-            </p>
+          <div className="flex items-center gap-3">
+            <UserAvatar userId={me?.id} version={me?.avatar_version} name={name} className="size-9" />
+            <div className="min-w-0">
+              <p className="truncate text-sm leading-tight font-medium">{name}</p>
+              <p className="text-muted-foreground truncate text-xs leading-tight">
+                {me?.job_title || email}
+              </p>
+            </div>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
             <Link href="/settings">
-              Cài đặt
-              <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
+              <UserRound />
+              {t("Hồ sơ của tôi")}
             </Link>
           </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings">
+              <Settings />
+              {t("Thiết lập")}
+              <ShortcutKeys combo="g s" className="ml-auto" />
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setHelpOpen(true)}>
+            <Keyboard />
+            {t("Phím tắt")}
+            <ShortcutKeys combo="shift+/" className="ml-auto" />
+          </DropdownMenuItem>
         </DropdownMenuGroup>
-        <DropdownMenuItem onClick={handleLogout}>
-          Đăng xuất
-          <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleLogout} variant="destructive">
+          <LogOut />
+          {t("Đăng xuất")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

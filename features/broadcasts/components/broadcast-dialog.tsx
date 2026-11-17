@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -58,6 +62,7 @@ export function BroadcastDialog({
   /** Có sẵn khi chọn từ danh sách chat, bỏ qua bước lọc người nhận */
   recipients?: BroadcastRecipient[];
 }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [content, setContent] = useState("");
@@ -90,7 +95,7 @@ export function BroadcastDialog({
       setCount(response.data.count);
       setSample(response.data.sample);
     },
-    onError: () => toast.error("Chưa đếm được người nhận. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa đếm được người nhận. Bạn thử lại nhé.")),
   });
 
   const create = useMutation({
@@ -113,7 +118,7 @@ export function BroadcastDialog({
       void queryClient.invalidateQueries({ queryKey: ["broadcasts"] });
       onOpenChange(false);
     },
-    onError: () => toast.error("Chưa tạo được đợt gửi. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa tạo được đợt gửi. Bạn thử lại nhé.")),
   });
 
   const changeAudience = (apply: () => void) => {
@@ -128,58 +133,56 @@ export function BroadcastDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Nhắn hàng loạt</DialogTitle>
+          <DialogTitle>{i18n("Nhắn hàng loạt")}</DialogTitle>
           <DialogDescription>
-            Mỗi khách nhận một tin, gửi lần lượt khoảng 1 tin mỗi giây.
+            {i18n("Mỗi khách nhận một tin, gửi lần lượt khoảng 1 tin mỗi giây.")}
           </DialogDescription>
         </DialogHeader>
 
         {isConfirming ? (
           <div className="space-y-3 text-sm">
             <p>
-              Sẽ gửi cho <strong>{count} khách</strong>
-              {scheduledAt ? " vào giờ đã hẹn" : " ngay bây giờ"}. Tin đã gửi
-              không thu hồi được.
+              {i18n("Sẽ gửi cho")} <strong>{count} {i18n("khách")}</strong>
+              {scheduledAt ? i18n(" vào giờ đã hẹn") : i18n(" ngay bây giờ")}{i18n(". Tin đã gửi không thu hồi được.")}
             </p>
             <p className="bg-muted rounded-md p-3 whitespace-pre-wrap">
               {content.replaceAll("{{ten}}", sample[0] ?? "Lan")}
             </p>
             <p className="text-muted-foreground text-xs">
-              Zalo và Facebook có thể từ chối tin gửi cho khách đã lâu không
-              tương tác. Tin bị từ chối sẽ tính vào số lỗi.
+              {i18n("Zalo và Facebook có thể từ chối tin gửi cho khách đã lâu không tương tác. Tin bị từ chối sẽ tính vào số lỗi.")}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="broadcast-name">Tên đợt gửi</Label>
+              <Label htmlFor="broadcast-name">{i18n("Tên đợt gửi")}</Label>
               <Input
                 id="broadcast-name"
                 value={name}
                 maxLength={150}
-                placeholder="Khuyến mãi tháng 11"
+                placeholder={i18n("Khuyến mãi tháng 11")}
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="broadcast-content">Nội dung</Label>
+              <Label htmlFor="broadcast-content">{i18n("Nội dung")}</Label>
               <Textarea
                 id="broadcast-content"
                 rows={4}
                 maxLength={2000}
                 value={content}
-                placeholder="Chào {{ten}}, bên em có ưu đãi..."
+                placeholder={i18n("Chào {{ten}}, bên em có ưu đãi...")}
                 onChange={(event) => setContent(event.target.value)}
               />
               <p className="text-muted-foreground text-xs">
-                Dùng {"{{ten}}"} để chèn tên khách.
+                {i18n("Dùng")} {"{{ten}}"} {i18n("để chèn tên khách.")}
               </p>
             </div>
 
             {!recipients && (
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Label>Kênh</Label>
+                  <Label>{i18n("Kênh")}</Label>
                   <Select
                     value={inboxId}
                     onValueChange={(value) =>
@@ -190,7 +193,7 @@ export function BroadcastDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={ALL}>Tất cả kênh</SelectItem>
+                      <SelectItem value={ALL}>{i18n("Tất cả kênh")}</SelectItem>
                       {inboxes.map((inbox) => (
                         <SelectItem key={String(inbox.id)} value={String(inbox.id)}>
                           {String(inbox.name ?? inbox.id)}
@@ -200,7 +203,7 @@ export function BroadcastDialog({
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Nhãn</Label>
+                  <Label>{i18n("Nhãn")}</Label>
                   <Select
                     value={label}
                     onValueChange={(value) =>
@@ -211,7 +214,7 @@ export function BroadcastDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={ALL}>Tất cả nhãn</SelectItem>
+                      <SelectItem value={ALL}>{i18n("Tất cả nhãn")}</SelectItem>
                       {labels.map((item) => (
                         <SelectItem key={String(item.id)} value={String(item.title)}>
                           {String(item.title)}
@@ -221,7 +224,7 @@ export function BroadcastDialog({
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Trạng thái</Label>
+                  <Label>{i18n("Trạng thái")}</Label>
                   <Select
                     value={status}
                     onValueChange={(value) =>
@@ -234,10 +237,10 @@ export function BroadcastDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Tất cả</SelectItem>
-                      <SelectItem value="open">Đang mở</SelectItem>
-                      <SelectItem value="pending">Chờ xử lý</SelectItem>
-                      <SelectItem value="resolved">Đã giải quyết</SelectItem>
+                      <SelectItem value="all">{i18n("Tất cả")}</SelectItem>
+                      <SelectItem value="open">{i18n("Đang mở")}</SelectItem>
+                      <SelectItem value="pending">{i18n("Chờ xử lý")}</SelectItem>
+                      <SelectItem value="resolved">{i18n("Đã giải quyết")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -245,7 +248,7 @@ export function BroadcastDialog({
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="broadcast-time">Hẹn giờ (để trống là gửi ngay)</Label>
+              <Label htmlFor="broadcast-time">{i18n("Hẹn giờ (để trống là gửi ngay)")}</Label>
               <Input
                 id="broadcast-time"
                 type="datetime-local"
@@ -257,8 +260,8 @@ export function BroadcastDialog({
             <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm">
               <span>
                 {count === null
-                  ? "Chưa đếm người nhận"
-                  : `${count} khách sẽ nhận tin`}
+                  ? i18n("Chưa đếm người nhận")
+                  : i18n("{count} khách sẽ nhận tin", { count: asText(count) })}
                 {sample.length > 0 && (
                   <span className="text-muted-foreground block truncate text-xs">
                     {sample.join(", ")}
@@ -273,7 +276,7 @@ export function BroadcastDialog({
                   disabled={preview.isPending}
                   onClick={() => preview.mutate()}
                 >
-                  {preview.isPending ? "Đang đếm..." : "Đếm người nhận"}
+                  {preview.isPending ? i18n("Đang đếm...") : i18n("Đếm người nhận")}
                 </Button>
               )}
             </div>
@@ -288,7 +291,7 @@ export function BroadcastDialog({
               isConfirming ? setIsConfirming(false) : onOpenChange(false)
             }
           >
-            {isConfirming ? "Quay lại" : "Hủy"}
+            {isConfirming ? i18n("Quay lại") : i18n("Hủy")}
           </Button>
           {isConfirming ? (
             <Button
@@ -296,7 +299,7 @@ export function BroadcastDialog({
               disabled={create.isPending}
               onClick={() => create.mutate()}
             >
-              {create.isPending ? "Đang tạo..." : `Gửi cho ${count} khách`}
+              {create.isPending ? i18n("Đang tạo...") : i18n("Gửi cho {count} khách", { count: asText(count) })}
             </Button>
           ) : (
             <Button
@@ -304,7 +307,7 @@ export function BroadcastDialog({
               disabled={!isReady}
               onClick={() => setIsConfirming(true)}
             >
-              Tiếp tục
+              {i18n("Tiếp tục")}
             </Button>
           )}
         </DialogFooter>

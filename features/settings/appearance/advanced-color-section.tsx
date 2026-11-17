@@ -7,6 +7,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useAppearance } from "@/contexts/appearance-context";
+import { useLocale } from "@/contexts/locale-context";
 import { TOKEN_GROUPS, type ThemeMode } from "@/lib/appearance/theme-engine";
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
@@ -21,6 +22,7 @@ export function AdvancedColorSection({
   onModeChange: (mode: ThemeMode) => void;
 }) {
   const { state, setOverride, clearOverrides, resolveHex } = useAppearance();
+  const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
   const overrides = state.overrides[mode];
   const overrideCount =
@@ -30,8 +32,10 @@ export function AdvancedColorSection({
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <SettingGroup
-        title="Tinh chỉnh chi tiết từng màu"
-        description="Chỉnh riêng từng thành phần: nền, chữ, viền, nút, thanh menu, biểu đồ. Mỗi chế độ sáng và tối có bộ màu riêng."
+        title={t("Tinh chỉnh chi tiết từng màu")}
+        description={t(
+          "Chỉnh riêng từng thành phần: nền, chữ, viền, nút, thanh menu, biểu đồ. Mỗi chế độ sáng và tối có bộ màu riêng.",
+        )}
         headerClassName={open ? undefined : "mb-0"}
         action={
           <CollapsibleTrigger asChild>
@@ -41,7 +45,7 @@ export function AdvancedColorSection({
               size="sm"
               className="shrink-0"
             >
-              {open ? "Thu gọn" : "Mở ra"}
+              {open ? t("Thu gọn") : t("Mở ra")}
               <ChevronDown
                 className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
               />
@@ -52,18 +56,18 @@ export function AdvancedColorSection({
         <CollapsibleContent className="space-y-5">
           <div className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
             <p className="text-muted-foreground text-xs">
-              Đang chỉnh màu cho chế độ{" "}
+              {t("Đang chỉnh màu cho chế độ")}{" "}
               <strong className="text-foreground">
-                {mode === "dark" ? "Tối" : "Sáng"}
+                {mode === "dark" ? t("Tối") : t("Sáng")}
               </strong>
-              . Khung xem trước cũng hiện chế độ này.
+              {t(". Khung xem trước cũng hiện chế độ này.")}
             </p>
             <ModeToggle mode={mode} onModeChange={onModeChange} />
           </div>
 
           {TOKEN_GROUPS.map((group) => (
             <div key={group.title}>
-              <div className="mb-1 text-sm font-medium">{group.title}</div>
+              <div className="mb-1 text-sm font-medium break-words">{t(group.title)}</div>
               <div className="divide-y">
                 {group.tokens.map(({ token, label }) => {
                   const overridden = Boolean(overrides[token]);
@@ -72,17 +76,17 @@ export function AdvancedColorSection({
                       key={token}
                       className="flex items-center justify-between gap-3 py-2"
                     >
-                      <span className="min-w-0 text-sm">{label}</span>
+                      <span className="min-w-0 text-sm leading-snug break-words">{t(label)}</span>
                       <div className="flex shrink-0 items-center gap-1">
                         <ColorField
-                          label={`${label} (${mode === "dark" ? "tối" : "sáng"})`}
+                          label={`${t(label)} (${mode === "dark" ? t("tối") : t("sáng")})`}
                           value={resolveHex(mode, token)}
                           onChange={(hex) => setOverride(mode, token, hex)}
                         />
                         <span className="flex size-8 shrink-0 items-center justify-center">
                           {overridden ? (
                             <ResetColorButton
-                              label={`Bỏ chỉnh: ${label}`}
+                              label={t("Bỏ chỉnh: {label}", { label: t(label) })}
                               onClick={() => setOverride(mode, token, null)}
                             />
                           ) : null}
@@ -102,7 +106,7 @@ export function AdvancedColorSection({
               size="sm"
               onClick={clearOverrides}
             >
-              Bỏ mọi màu đã chỉnh tay ({overrideCount})
+              {t("Bỏ mọi màu đã chỉnh tay")} ({overrideCount})
             </Button>
           ) : null}
         </CollapsibleContent>

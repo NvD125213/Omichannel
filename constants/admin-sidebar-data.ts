@@ -1,4 +1,8 @@
-import { IconBuildingSkyscraper, IconHistory } from "@tabler/icons-react";
+import {
+  IconMessageCircle,
+  IconBuildingSkyscraper,
+  IconHistory,
+} from "@tabler/icons-react";
 import type { SidebarData } from "@/lib/types";
 
 /** Menu riêng của workspace Super Admin, tách khỏi menu vận hành của tenant. */
@@ -12,6 +16,12 @@ export const adminSidebarData: SidebarData = {
           title: "Doanh nghiệp",
           url: "/admin",
           icon: IconBuildingSkyscraper,
+          requirePlatformAdmin: true,
+        },
+        {
+          title: "Zalo ZBS",
+          url: "/admin/zalo",
+          icon: IconMessageCircle,
           requirePlatformAdmin: true,
         },
         {

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +37,7 @@ export function ConfirmDialog({
   loading = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl rounded-2xl border-border bg-background px-10 py-8">
@@ -54,9 +57,9 @@ export function ConfirmDialog({
           <div className="flex gap-3 rounded-md border border-destructive/25 border-l-4 border-l-destructive bg-destructive/10 p-4 dark:border-destructive/40 dark:bg-destructive/15">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <div>
-              <p className="font-semibold text-destructive">Cảnh báo</p>
+              <p className="font-semibold text-destructive">{i18n("Cảnh báo")}</p>
               <p className="text-sm text-destructive/90">
-                Hành động này không thể hoàn tác sau khi thực hiện.
+                {i18n("Hành động này không thể hoàn tác sau khi thực hiện.")}
               </p>
             </div>
           </div>
@@ -71,7 +74,7 @@ export function ConfirmDialog({
             className="px-8"
           >
             <X className="mr-2 h-4 w-4" />
-            {cancelText}
+            {i18n(cancelText)}
           </Button>
 
           <Button
@@ -86,7 +89,7 @@ export function ConfirmDialog({
             ) : (
               <Check className="mr-2 h-4 w-4" />
             )}
-            {confirmText}
+            {i18n(confirmText)}
           </Button>
         </DialogFooter>
       </DialogContent>

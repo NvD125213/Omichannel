@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -58,6 +60,7 @@ export function DataTable<T>({
   emptyText?: string;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [sort, setSort] = useState<Sort>(initialSort);
 
   const sorted = useMemo(() => {
@@ -90,7 +93,7 @@ export function DataTable<T>({
     );
 
   if (rows.length === 0) {
-    return <p className="text-muted-foreground py-8 text-center text-sm">{emptyText}</p>;
+    return <p className="text-muted-foreground py-8 text-center text-sm">{i18n(emptyText)}</p>;
   }
 
   return (
@@ -108,7 +111,7 @@ export function DataTable<T>({
                     index > 0 && group.label && "border-l",
                   )}
                 >
-                  {group.label}
+                  {i18n(group.label)}
                 </TableHead>
               ))}
             </TableRow>
@@ -140,11 +143,11 @@ export function DataTable<T>({
                         column.align === "right" && "flex-row-reverse",
                       )}
                     >
-                      {column.label}
+                      {i18n(column.label)}
                       <Icon className="size-3" aria-hidden />
                     </button>
                   ) : (
-                    column.label
+                    i18n(column.label)
                   )}
                 </TableHead>
               );

@@ -31,9 +31,11 @@ import { chatbotSidebarData } from "@/constants/chatbot-sidebar-data";
 import { isChatbotPath } from "@/constants/chatbot-routes";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { filterNavGroupsByPermissions } from "@/lib/filter-nav-items";
 import { flattenNavGroupsForSearch } from "@/lib/flatten-nav-for-search";
 import { globalSearch } from "@/services/search/service";
+import { ShortcutKeys } from "@/components/shortcuts/shortcut-keys";
 
 const DEBOUNCE_MS = 250;
 const MIN_QUERY_LENGTH = 2;
@@ -102,6 +104,7 @@ interface CommandSearchProps {
 
 export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
   const { permissions, isPlatformAdmin, modules } = useAuth();
+  const { t } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const isChatbot = isChatbotPath(pathname ?? "");
@@ -150,7 +153,9 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
 
   const needle = fold(query.trim());
   const matchedPages = needle
-    ? pages.filter((page) => fold(page.title).includes(needle))
+    ? pages.filter(
+        (page) => fold(page.title).includes(needle) || fold(t(page.title)).includes(needle),
+      )
     : pages.slice(0, 6);
   const groups = canSearch ? (data?.groups ?? []) : [];
   const hasResults = groups.length > 0 || matchedPages.length > 0;
@@ -167,25 +172,25 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
       open={open}
       onOpenChange={onOpenChange}
       shouldFilter={false}
-      title="Tìm kiếm"
-      description="Tìm khách hàng, ticket, hội thoại, tin nhắn, cuộc gọi và hơn thế nữa"
+      title={t("Tìm kiếm")}
+      description={t("Tìm khách hàng, ticket, hội thoại, tin nhắn, cuộc gọi và hơn thế nữa")}
       className="sm:max-w-2xl"
     >
       <CommandInput
         value={query}
         onValueChange={setQuery}
-        placeholder="Tìm khách hàng, ticket, hội thoại, số điện thoại..."
+        placeholder={t("Tìm khách hàng, ticket, hội thoại, số điện thoại...")}
       />
       {isWaiting && <div className="ai-shimmer-block h-0.5 w-full" />}
       <CommandList className="max-h-[60vh]">
         {!hasResults && !isWaiting && (
-          <p className="text-muted-foreground py-8 text-center text-sm">
-            Không tìm thấy kết quả cho “{query.trim()}”.
+          <p className="text-muted-foreground px-4 py-8 text-center text-sm text-pretty break-words">
+            {t("Không tìm thấy kết quả cho")} “{query.trim()}”.
           </p>
         )}
 
         {!query && recent.length > 0 && (
-          <CommandGroup heading="Tìm gần đây">
+          <CommandGroup heading={t("Tìm gần đây")}>
             {recent.map((item) => (
               <CommandItem
                 key={item}
@@ -202,7 +207,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
         {groups.map((group) => {
           const Icon = GROUP_ICONS[group.type] ?? Search;
           return (
-            <CommandGroup key={group.type} heading={group.label}>
+            <CommandGroup key={group.type} heading={t(group.label)}>
               {group.items.map((item) => (
                 <CommandItem
                   key={`${group.type}-${item.id}`}
@@ -225,7 +230,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
         })}
 
         {matchedPages.length > 0 && (
-          <CommandGroup heading="Trang">
+          <CommandGroup heading={t("Trang")}>
             {matchedPages.map((page) => {
               const Icon = page.icon;
               return (
@@ -234,8 +239,8 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
                   value={`page-${page.url}`}
                   onSelect={() => go(page.url)}
                 >
-                  <Icon className="text-muted-foreground mr-2 size-4" />
-                  {page.title}
+                  <Icon className="text-muted-foreground mr-2 size-4 shrink-0" />
+                  <span className="min-w-0 flex-1 leading-snug break-words">{t(page.title)}</span>
                 </CommandItem>
               );
             })}
@@ -243,7 +248,7 @@ export function CommandSearch({ open, onOpenChange }: CommandSearchProps) {
         )}
       </CommandList>
       <div className="text-muted-foreground flex items-center justify-between border-t px-3 py-2 text-xs">
-        <span>↑↓ chọn · Enter mở · Esc đóng</span>
+        <span className="min-w-0 leading-snug break-words">{t("↑↓ chọn · Enter mở · Esc đóng")}</span>
         {canSearch && data && <span>{data.took_ms} ms</span>}
       </div>
     </CommandDialog>
@@ -257,20 +262,21 @@ export function SearchTrigger({
   onClick: () => void;
   className?: string;
 }) {
+  const { t } = useLocale();
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-label={t("Tìm kiếm")}
+      // Điện thoại: chỉ còn nút kính lúp để không chèn lên các nút bên phải. Từ sm trở lên là ô tìm kiếm đầy đủ.
       className={cn(
-        "relative inline-flex h-9 w-full min-w-56 items-center justify-start gap-2 rounded-md border border-input bg-transparent px-3 text-sm font-medium text-muted-foreground shadow-sm hover:bg-accent hover:text-accent-foreground sm:pr-12 md:min-w-72 lg:min-w-96",
+        "relative inline-flex size-9 shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground sm:w-full sm:min-w-0 sm:justify-start sm:border sm:border-input sm:px-3 sm:shadow-sm",
         className,
       )}
     >
-      <Search className="size-4" />
-      <span>Tìm mọi thứ...</span>
-      <kbd className="bg-muted ml-auto hidden rounded px-1.5 text-[10px] sm:block">
-        Ctrl K
-      </kbd>
+      <Search className="size-4 shrink-0" />
+      <span className="hidden truncate sm:inline">{t("Tìm mọi thứ...")}</span>
+      <ShortcutKeys combo="mod+k" className="ml-auto hidden shrink-0 lg:inline-flex" />
     </button>
   );
 }

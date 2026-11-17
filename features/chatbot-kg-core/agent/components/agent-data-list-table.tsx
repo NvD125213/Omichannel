@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import { PermissionGuard } from "@/components/permission-guard";
 import { PERMISSIONS } from "@/constants/permission";
 import {
@@ -129,6 +133,7 @@ function StatusPulseDot({ active }: { active: boolean }) {
 }
 
 function AgentEnabledCell({ enabled }: { enabled: boolean }) {
+  const { tx: i18n } = useLocale();
   return (
     <Badge
       variant="outline"
@@ -138,7 +143,7 @@ function AgentEnabledCell({ enabled }: { enabled: boolean }) {
       )}
     >
       <StatusPulseDot active={enabled} />
-      {enabled ? "Đang bật" : "Đã tắt"}
+      {enabled ? i18n("Đang bật") : i18n("Đã tắt")}
     </Badge>
   );
 }
@@ -153,6 +158,7 @@ function SortableHeader({
     toggleSorting: (desc?: boolean) => void;
   };
 }) {
+  const { tx: i18n } = useLocale();
   const sorted = column.getIsSorted();
 
   return (
@@ -161,7 +167,7 @@ function SortableHeader({
       className={headerButtonClass}
       onClick={() => column.toggleSorting(sorted === "asc")}
     >
-      {label}
+      {i18n(label)}
       {sorted === "asc" ? (
         <ArrowUp className="ml-1.5 size-3.5 opacity-60" />
       ) : sorted === "desc" ? (
@@ -174,6 +180,7 @@ function SortableHeader({
 }
 
 export function AgentDataListTable() {
+  const { tx: i18n } = useLocale();
   const graphId = useGraphId();
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<KgAgent | null>(null);
@@ -315,7 +322,7 @@ export function AgentDataListTable() {
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Chọn tất cả"
+            aria-label={i18n("Chọn tất cả")}
             className="rounded-md"
           />
         </div>
@@ -325,7 +332,7 @@ export function AgentDataListTable() {
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Chọn dòng"
+            aria-label={i18n("Chọn dòng")}
             className="rounded-md"
           />
         </div>
@@ -371,7 +378,7 @@ export function AgentDataListTable() {
     {
       accessorKey: "enabled",
       header: ({ column }) => (
-        <SortableHeader label="Trạng thái" column={column} />
+        <SortableHeader label={i18n("Trạng thái")} column={column} />
       ),
       cell: ({ row }) => <AgentEnabledCell enabled={row.original.enabled} />,
       size: 132,
@@ -382,7 +389,7 @@ export function AgentDataListTable() {
       enableSorting: false,
       header: () => (
         <span className={cn("px-2 text-sm font-medium", tableHeaderLabelClass)}>
-          Thao tác
+          {i18n("Thao tác")}
         </span>
       ),
       cell: ({ row }) => {
@@ -398,7 +405,7 @@ export function AgentDataListTable() {
               onClick={() => handleDeleteAgent(agent)}
             >
               <Trash2 className="size-4" />
-              <span className="sr-only">Xóa</span>
+              <span className="sr-only">{i18n("Xóa")}</span>
             </Button>
 </PermissionGuard>
             <DropdownMenu>
@@ -409,7 +416,7 @@ export function AgentDataListTable() {
                   className={tableActionButtonClass}
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Mở thao tác</span>
+                  <span className="sr-only">{i18n("Mở thao tác")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl">
@@ -418,7 +425,7 @@ export function AgentDataListTable() {
                   onClick={() => handleOpenDetail(agent)}
                 >
                   <FileText className="size-4" />
-                  Chi tiết
+                  {i18n("Chi tiết")}
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer rounded-lg">
                   <Link
@@ -426,7 +433,7 @@ export function AgentDataListTable() {
                     className="flex items-center gap-2"
                   >
                     <Pencil className="size-4" />
-                    Sửa
+                    {i18n("Sửa")}
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -494,7 +501,7 @@ export function AgentDataListTable() {
             <div className="shrink-0">
               <AgentDataTableToolbar
                 title="Agent"
-                description="Quản lý và xem cấu hình các agent tri thức"
+                description={i18n("Quản lý và xem cấu hình các agent tri thức")}
                 enabledCount={enabledOnPage}
                 totalCount={agents.length}
               />
@@ -519,10 +526,10 @@ export function AgentDataListTable() {
                               >
                                 {header.isPlaceholder
                                   ? null
-                                  : flexRender(
+                                  : textOrNode(flexRender(
                                       header.column.columnDef.header,
                                       header.getContext(),
-                                    )}
+                                    ), i18n)}
                               </TableHead>
                             ))}
                           </TableRow>
@@ -564,8 +571,8 @@ export function AgentDataListTable() {
                             <TableCell colSpan={columns.length}>
                               <EmptyData
                                 icon={IconMoodEmpty}
-                                title="Chưa có agent"
-                                description="Tạo agent đầu tiên để bắt đầu tư vấn tự động"
+                                title={i18n("Chưa có agent")}
+                                description={i18n("Tạo agent đầu tiên để bắt đầu tư vấn tự động")}
                                 showButton={false}
                                 buttonText=""
                                 onButtonClick={() => {}}
@@ -597,11 +604,11 @@ export function AgentDataListTable() {
         <SidebarDetailPanel
           contentKey={detailAgent?.id ?? "empty"}
           eyebrow="Chi tiết"
-          title={detailAgent?.name ?? detailAgent?.key ?? "Chi tiết agent"}
+          title={detailAgent?.name ?? detailAgent?.key ?? i18n("Chi tiết agent")}
           description={
             detailAgent?.enabled
-              ? "Agent đang bật — xem cấu hình vận hành"
-              : "Agent đã tắt — xem cấu hình vận hành"
+              ? i18n("Agent đang bật — xem cấu hình vận hành")
+              : i18n("Agent đã tắt — xem cấu hình vận hành")
           }
         >
           {detailAgent ? <AgentDataDetailPanel agent={detailAgent} /> : null}

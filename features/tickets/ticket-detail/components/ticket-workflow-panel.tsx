@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { ArrowRight, Check, CornerUpLeft, Play, Users } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +39,7 @@ const INSTANCE_LABELS: Record<string, string> = {
 
 function stepOwner(step: TicketWorkflowStep) {
   return (
-    step.assignee_user_name ?? step.assignee_group_name ?? "Chưa phân công"
+    step.assignee_user_name ?? step.assignee_group_name ?? tr("Chưa phân công")
   );
 }
 
@@ -81,6 +85,7 @@ function StepNode({
 }
 
 export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
+  const { tx: i18n } = useLocale();
   const { data: workflow, isLoading } = useTicketWorkflow(ticketId);
   const advance = useAdvanceTicketWorkflow(ticketId);
   const sendBack = useReturnTicketWorkflow(ticketId);
@@ -92,7 +97,7 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
   if (!workflow?.flow) {
     return (
       <p className="text-muted-foreground text-sm">
-        Ticket này chưa gắn luồng xử lý.
+        {i18n("Ticket này chưa gắn luồng xử lý.")}
       </p>
     );
   }
@@ -133,7 +138,7 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
           <h3 className="text-sm font-semibold">{workflow.flow.name}</h3>
           {workflow.instance && (
             <Badge variant="secondary">
-              {INSTANCE_LABELS[workflow.instance.status] ??
+              {i18n(INSTANCE_LABELS[workflow.instance.status]) ??
                 workflow.instance.status}
             </Badge>
           )}
@@ -147,7 +152,7 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
               onClick={() => start.mutate(undefined)}
             >
               <Play className="size-4" />
-              Bắt đầu luồng
+              {i18n("Bắt đầu luồng")}
             </Button>
           )}
           {workflow.can_return && (
@@ -158,7 +163,7 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
               onClick={() => setDialog("return")}
             >
               <CornerUpLeft className="size-4" />
-              Trả lại
+              {i18n("Trả lại")}
             </Button>
           )}
           {workflow.can_advance && (
@@ -193,14 +198,14 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
               : "text-muted-foreground",
           )}
         >
-          {stepOverdue ? "Bước này đã quá hạn: " : "Hạn xử lý bước này: "}
+          {stepOverdue ? i18n("Bước này đã quá hạn: ") : i18n("Hạn xử lý bước này: ")}
           {stepDue.date} {stepDue.time}
         </p>
       )}
 
       {currentStep && !workflow.can_advance && (
         <p className="text-muted-foreground text-xs">
-          Đang chờ {stepOwner(currentStep)} xử lý bước “{currentStep.name}”.
+          {i18n("Đang chờ")} {stepOwner(currentStep)} {i18n("xử lý bước “")}{currentStep.name}”.
         </p>
       )}
 
@@ -211,12 +216,12 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {isReturn ? "Trả về bước trước" : advanceLabel}
+              {isReturn ? i18n("Trả về bước trước") : advanceLabel}
             </DialogTitle>
             <DialogDescription>
               {isReturn
-                ? "Người phụ trách bước trước sẽ nhận thông báo kèm lý do."
-                : "Người phụ trách tiếp theo sẽ nhận thông báo kèm ghi chú."}
+                ? i18n("Người phụ trách bước trước sẽ nhận thông báo kèm lý do.")
+                : i18n("Người phụ trách tiếp theo sẽ nhận thông báo kèm ghi chú.")}
             </DialogDescription>
           </DialogHeader>
           <Textarea
@@ -224,20 +229,20 @@ export function TicketWorkflowPanel({ ticketId }: { ticketId: string }) {
             maxLength={1000}
             rows={4}
             placeholder={
-              isReturn ? "Lý do trả lại (bắt buộc)" : "Ghi chú bàn giao"
+              isReturn ? i18n("Lý do trả lại (bắt buộc)") : i18n("Ghi chú bàn giao")
             }
             onChange={(event) => setNote(event.target.value)}
           />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={closeDialog}>
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button
               type="button"
               disabled={isPending || (isReturn && !note.trim())}
               onClick={submit}
             >
-              {isPending ? "Đang xử lý..." : "Xác nhận"}
+              {isPending ? i18n("Đang xử lý...") : i18n("Xác nhận")}
             </Button>
           </DialogFooter>
         </DialogContent>

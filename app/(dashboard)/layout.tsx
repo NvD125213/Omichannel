@@ -10,6 +10,7 @@ import { ProtectedRoute } from "@/components/protected-route";
 import { TenantViewBanner } from "@/components/tenant-view-banner";
 import { SidebarResponsiveDefault } from "@/components/sidebar-responsive-default";
 import { AppSidebarProvider } from "@/components/app-sidebar-provider";
+import { KeyboardShortcuts } from "@/components/shortcuts/keyboard-shortcuts";
 import { SidebarInset } from "@/components/ui/sidebar";
 import { SidebarConfigProvider } from "@/contexts/sidebar-context";
 import { Suspense } from "react";
@@ -30,6 +31,7 @@ export default function DashboardLayout({
         <CGVCallSDKProvider>
           <SidebarConfigProvider>
             <AppSidebarProvider>
+              <KeyboardShortcuts />
               <SidebarResponsiveDefault />
               <AppSidebar />
               <SidebarInset>

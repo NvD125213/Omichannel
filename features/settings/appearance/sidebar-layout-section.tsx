@@ -1,6 +1,7 @@
 "use client";
 
 import { useSidebar } from "@/components/ui/sidebar";
+import { useLocale } from "@/contexts/locale-context";
 import {
   useSidebarConfig,
   type SidebarConfig,
@@ -107,18 +108,21 @@ function Diagram({
 
 export function SidebarLayoutSection() {
   const { config, updateConfig } = useSidebarConfig();
+  const { t } = useLocale();
   const { open, setOpen } = useSidebar();
 
   return (
     <SettingGroup
-      title="Thanh menu"
-      description="Hình dạng, cách thu gọn và vị trí của thanh menu bên cạnh màn hình làm việc."
+      title={t("Thanh menu")}
+      description={t(
+        "Hình dạng, cách thu gọn và vị trí của thanh menu bên cạnh màn hình làm việc.",
+      )}
     >
       <div>
-        <SubLabel>Kiểu</SubLabel>
+        <SubLabel>{t("Kiểu")}</SubLabel>
         <div
           role="group"
-          aria-label="Kiểu thanh menu"
+          aria-label={t("Kiểu thanh menu")}
           className="grid grid-cols-3 gap-2.5"
         >
           {VARIANTS.map((item) => (
@@ -130,9 +134,9 @@ export function SidebarLayoutSection() {
             >
               <Diagram variant={item.value} />
               <div>
-                <div className="text-xs font-medium">{item.label}</div>
-                <div className="text-muted-foreground text-[11px] leading-snug">
-                  {item.hint}
+                <div className="text-xs leading-tight font-medium break-words">{t(item.label)}</div>
+                <div className="text-muted-foreground text-[11px] leading-snug break-words">
+                  {t(item.hint)}
                 </div>
               </div>
             </OptionCard>
@@ -141,10 +145,10 @@ export function SidebarLayoutSection() {
       </div>
 
       <div>
-        <SubLabel>Cách thu gọn</SubLabel>
+        <SubLabel>{t("Cách thu gọn")}</SubLabel>
         <div
           role="group"
-          aria-label="Cách thu gọn thanh menu"
+          aria-label={t("Cách thu gọn thanh menu")}
           className="grid grid-cols-3 gap-2.5"
         >
           {COLLAPSIBLES.map((item) => (
@@ -160,9 +164,9 @@ export function SidebarLayoutSection() {
             >
               <Diagram collapsible={item.value} />
               <div>
-                <div className="text-xs font-medium">{item.label}</div>
-                <div className="text-muted-foreground text-[11px] leading-snug">
-                  {item.hint}
+                <div className="text-xs leading-tight font-medium break-words">{t(item.label)}</div>
+                <div className="text-muted-foreground text-[11px] leading-snug break-words">
+                  {t(item.hint)}
                 </div>
               </div>
             </OptionCard>
@@ -171,10 +175,10 @@ export function SidebarLayoutSection() {
       </div>
 
       <div>
-        <SubLabel>Vị trí</SubLabel>
+        <SubLabel>{t("Vị trí")}</SubLabel>
         <div
           role="group"
-          aria-label="Vị trí thanh menu"
+          aria-label={t("Vị trí thanh menu")}
           className="grid grid-cols-2 gap-2.5"
         >
           {SIDES.map((item) => (
@@ -185,7 +189,7 @@ export function SidebarLayoutSection() {
               className="space-y-2"
             >
               <Diagram side={item.value} />
-              <div className="text-xs font-medium">{item.label}</div>
+              <div className="text-xs leading-tight font-medium break-words">{t(item.label)}</div>
             </OptionCard>
           ))}
         </div>

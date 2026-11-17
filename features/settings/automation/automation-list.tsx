@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Pencil, Plus, Trash2, Workflow } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -90,6 +94,7 @@ function RuleDialog({
   sources: SourceOptions;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const isRule = kind === "automation-rules";
   const [name, setName] = useState<string>(item?.name ?? "");
   const [description, setDescription] = useState<string>(item?.description ?? "");
@@ -131,19 +136,19 @@ function RuleDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            {item ? "Sửa" : "Thêm"} {COPY[kind].noun}
+            {item ? i18n("Sửa") : i18n("Thêm")} {COPY[kind].noun}
           </DialogTitle>
-          <DialogDescription>{COPY[kind].hint}</DialogDescription>
+          <DialogDescription>{i18n(COPY[kind].hint)}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="rule-name">Tên</Label>
+              <Label htmlFor="rule-name">{i18n("Tên")}</Label>
               <Input id="rule-name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             {isRule ? (
               <div className="space-y-1.5">
-                <Label>Khi nào chạy</Label>
+                <Label>{i18n("Khi nào chạy")}</Label>
                 <Select value={event} onValueChange={setEvent}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -151,7 +156,7 @@ function RuleDialog({
                   <SelectContent>
                     {EVENTS.map((e) => (
                       <SelectItem key={e.value} value={e.value}>
-                        {e.label}
+                        {i18n(e.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -159,14 +164,14 @@ function RuleDialog({
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label>Ai dùng được</Label>
+                <Label>{i18n("Ai dùng được")}</Label>
                 <Select value={visibility} onValueChange={setVisibility}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="global">Mọi nhân viên</SelectItem>
-                    <SelectItem value="personal">Chỉ mình tôi</SelectItem>
+                    <SelectItem value="global">{i18n("Mọi nhân viên")}</SelectItem>
+                    <SelectItem value="personal">{i18n("Chỉ mình tôi")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -175,26 +180,26 @@ function RuleDialog({
           {isRule && (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="rule-desc">Mô tả</Label>
+                <Label htmlFor="rule-desc">{i18n("Mô tả")}</Label>
                 <Input id="rule-desc" value={description} onChange={(e) => setDescription(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Điều kiện (tất cả phải đúng)</Label>
+                <Label>{i18n("Điều kiện (tất cả phải đúng)")}</Label>
                 <ConditionEditor rows={conditions} onChange={setConditions} sources={sources} />
               </div>
             </>
           )}
           <div className="space-y-2">
-            <Label>Hành động</Label>
+            <Label>{i18n("Hành động")}</Label>
             <ActionEditor rows={actions} onChange={setActions} sources={sources} />
           </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button type="button" disabled={!valid || pending} onClick={() => void submit()}>
-            {pending ? "Đang lưu..." : "Lưu"}
+            {pending ? i18n("Đang lưu...") : i18n("Lưu")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -203,6 +208,7 @@ function RuleDialog({
 }
 
 function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; canEdit: boolean }) {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = useConfigItems<any>(tenantId, kind);
   const sources = useSourceOptions(tenantId);
   const update = useUpdateConfigItem(tenantId, kind);
@@ -216,7 +222,7 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">{COPY[kind].hint}</p>
+        <p className="text-muted-foreground text-sm">{i18n(COPY[kind].hint)}</p>
         {canEdit && (
           <Button
             size="sm"
@@ -226,7 +232,7 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
               setOpen(true);
             }}
           >
-            <Plus className="size-4" /> Thêm
+            <Plus className="size-4" /> {i18n("Thêm")}
           </Button>
         )}
       </div>
@@ -235,7 +241,7 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
       ) : data?.error ? (
         <p className="text-destructive text-sm">{data.error}</p>
       ) : items.length === 0 ? (
-        <EmptyData icon={Workflow} title={COPY[kind].empty} description="Bấm Thêm để tạo mới." showButton={false} />
+        <EmptyData icon={Workflow} title={COPY[kind].empty} description={i18n("Bấm Thêm để tạo mới.")} showButton={false} />
       ) : (
         <ul className="divide-y rounded-lg border">
           {items.map((item) => {
@@ -247,18 +253,18 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
                     <p className="text-sm font-medium">{item.name}</p>
                     {!isRule && (
                       <Badge variant="outline">
-                        {item.visibility === "personal" ? "Cá nhân" : "Dùng chung"}
+                        {item.visibility === "personal" ? i18n("Cá nhân") : i18n("Dùng chung")}
                       </Badge>
                     )}
                     {isRule && (
                       <Badge variant="outline">
-                        {EVENTS.find((e) => e.value === item.event_name)?.label ?? item.event_name}
+                        {i18n(EVENTS.find((e) => e.value === item.event_name)?.label) ?? item.event_name}
                       </Badge>
                     )}
                   </div>
                   {isRule && conds.length > 0 && (
                     <p className="text-muted-foreground text-xs">
-                      Nếu{" "}
+                      {i18n("Nếu")}{" "}
                       {conds
                         .map((c) => `${conditionDef(c.key)?.label ?? c.key} ${c.values.join(", ")}`)
                         .join(" và ")}
@@ -272,7 +278,7 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
                   <Switch
                     checked={item.active !== false}
                     disabled={!canEdit || update.isPending}
-                    aria-label={`Bật/tắt ${item.name}`}
+                    aria-label={i18n("Bật/tắt {name}", { name: asText(item.name) })}
                     onCheckedChange={(active) =>
                       update.mutate({ id: item.id, payload: { active } })
                     }
@@ -284,7 +290,7 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
                       size="icon"
                       variant="ghost"
                       className="size-8"
-                      aria-label={`Sửa ${item.name}`}
+                      aria-label={i18n("Sửa {name}", { name: asText(item.name) })}
                       onClick={() => {
                         setEditing(item);
                         setOpen(true);
@@ -296,7 +302,7 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
                       size="icon"
                       variant="ghost"
                       className="size-8"
-                      aria-label={`Xóa ${item.name}`}
+                      aria-label={i18n("Xóa {name}", { name: asText(item.name) })}
                       onClick={() => setDeleting(item)}
                     >
                       <Trash2 className="size-4" />
@@ -321,14 +327,14 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(value) => !value && setDeleting(null)}
-        title={`Xóa ${COPY[kind].noun}`}
+        title={i18n("Xóa {noun}", { noun: asText(COPY[kind].noun) })}
         description={
           <span>
-            Xóa <span className="font-semibold">{deleting?.name}</span>?
+            {i18n("Xóa")} <span className="font-semibold">{deleting?.name}</span>?
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleting) await remove.mutateAsync(deleting.id);
@@ -340,16 +346,17 @@ function RuleList({ kind, tenantId, canEdit }: { kind: Kind; tenantId: string; c
 }
 
 export function AutomationSettings() {
+  const { tx: i18n } = useLocale();
   const { data: currentUser } = useMe();
   const tenantId = currentUser?.tenant_id ?? "";
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_OWN_TENANT_SETTINGS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_AUTOMATION);
 
   return (
     <div className="space-y-4">
     <SettingsGuide
       id="automation"
-      title="Hướng dẫn: tự động hóa việc lặp lại"
+      title={i18n("Hướng dẫn: tự động hóa việc lặp lại")}
       steps={[
         { title: "Quy tắc tự động chạy một mình", body: "Chọn khi nào chạy (hội thoại mới, tin nhắn mới...), thêm điều kiện, rồi chọn việc cần làm." },
         { title: "Macro là nút bấm cho nhân viên", body: "Gộp nhiều thao tác (giao việc, gắn nhãn, trả lời) thành một lần bấm trong hội thoại." },
@@ -357,17 +364,17 @@ export function AutomationSettings() {
       ]}
       example={
         <div className="space-y-1.5 text-xs">
-          <p className="text-sm font-medium">Khách mới từ website</p>
-          <p className="text-muted-foreground">Khi: có hội thoại mới</p>
-          <p className="text-muted-foreground">Nếu: Kênh chat là Website bán hàng</p>
-          <p>Giao cho đội Kinh doanh → Gắn nhãn: khách mới</p>
+          <p className="text-sm font-medium">{i18n("Khách mới từ website")}</p>
+          <p className="text-muted-foreground">{i18n("Khi: có hội thoại mới")}</p>
+          <p className="text-muted-foreground">{i18n("Nếu: Kênh chat là Website bán hàng")}</p>
+          <p>{i18n("Giao cho đội Kinh doanh → Gắn nhãn: khách mới")}</p>
         </div>
       }
       exampleCaption="Một quy tắc mẫu"
     />
     <Tabs defaultValue="automation-rules">
       <TabsList>
-        <TabsTrigger value="automation-rules">Quy tắc tự động</TabsTrigger>
+        <TabsTrigger value="automation-rules">{i18n("Quy tắc tự động")}</TabsTrigger>
         <TabsTrigger value="macros">Macro</TabsTrigger>
       </TabsList>
       <TabsContent value="automation-rules" className="pt-4">

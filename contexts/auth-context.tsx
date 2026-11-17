@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   clearTokens,
   getAccessToken,
@@ -101,6 +103,7 @@ function createUserFromMe(meData: {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
   const isLoggingOutRef = useRef(false);
@@ -233,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (sessionInvalidatedRef.current) return;
 
     sessionInvalidatedRef.current = true;
-    toast.error("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
+    toast.error(i18n("Phiên đăng nhập không hợp lệ hoặc đã hết hạn"));
     void logout();
   }, [error, isError, logout]);
 

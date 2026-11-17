@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -123,6 +127,7 @@ export function TicketKanbanCardView({
   onChangePriority,
   ...cardProps
 }: TicketCardViewProps) {
+  const { tx: i18n } = useLocale();
   const priority = PRIORITY_STYLES[ticket.priority?.toLowerCase()];
   const detailHref = `/tickets/${ticket.id || ticket.code}`;
   const tags = ticket.tags ?? [];
@@ -159,7 +164,7 @@ export function TicketKanbanCardView({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Thao tác ticket"
+              aria-label={i18n("Thao tác ticket")}
               className="text-muted-foreground size-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
             >
               <MoreHorizontal className="size-4" />
@@ -169,21 +174,21 @@ export function TicketKanbanCardView({
             <DropdownMenuItem asChild>
               <Link href={detailHref}>
                 <Eye className="mr-2 size-4" />
-                Xem chi tiết
+                {i18n("Xem chi tiết")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onEditTicket?.(ticket)}>
               <Pencil className="mr-2 size-4" />
-              Chỉnh sửa
+              {i18n("Chỉnh sửa")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onAssignToMe?.(ticket)}>
               <UserCheck className="mr-2 size-4" />
-              Giao cho tôi
+              {i18n("Giao cho tôi")}
             </DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <Flag className="mr-2 size-4" />
-                Độ ưu tiên
+                {i18n("Độ ưu tiên")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 {Object.entries(PRIORITY_STYLES).map(([value, style]) => (
@@ -192,7 +197,7 @@ export function TicketKanbanCardView({
                     disabled={ticket.priority?.toLowerCase() === value}
                     onClick={() => onChangePriority?.(ticket, value)}
                   >
-                    {style.label}
+                    {i18n(style.label)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuSubContent>
@@ -203,7 +208,7 @@ export function TicketKanbanCardView({
               onClick={() => ticket.id && onDeleteTicket?.(ticket.id)}
             >
               <Trash2 className="mr-2 size-4" />
-              Xóa
+              {i18n("Xóa")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -222,7 +227,7 @@ export function TicketKanbanCardView({
       {ticket.customer_name && (
         <p
           className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs"
-          title="Khách hàng"
+          title={i18n("Khách hàng")}
         >
           <UserRound className="size-3 shrink-0" />
           <span className="truncate">{ticket.customer_name}</span>
@@ -267,23 +272,23 @@ export function TicketKanbanCardView({
               priority.chip,
             )}
           >
-            {priority.label}
+            {i18n(priority.label)}
           </span>
         )}
         {ticket.created_at && (
           <span
             className="text-muted-foreground shrink-0 text-[11px]"
-            title="Ngày tạo"
+            title={i18n("Ngày tạo")}
           >
             {convertDateTime(ticket.created_at, "short").date}
           </span>
         )}
         <span
           className="ml-auto flex min-w-0 items-center gap-1.5"
-          title={`Đảm nhiệm: ${ticket.assigned_to_name || "Chưa giao"}`}
+          title={i18n("Đảm nhiệm: {v0}", { v0: asText(ticket.assigned_to_name || "Chưa giao") })}
         >
           <span className="text-muted-foreground truncate text-[11px]">
-            {ticket.assigned_to_name || "Chưa giao"}
+            {ticket.assigned_to_name || i18n("Chưa giao")}
           </span>
           <Avatar className="size-5 shrink-0">
             <AvatarFallback className="bg-muted text-muted-foreground text-[9px] font-medium">

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ExternalLink, MessageSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +38,7 @@ function hostOf(url: string) {
 
 /** Nguồn lead: cách thu, kênh, inbox, hội thoại, trang web khách đang xem, số lần khách quay lại */
 export function LeadSourceCell({ lead }: { lead: CustomerProvidedInfo }) {
+  const { tx: i18n } = useLocale();
   const detail = lead.source_detail ?? {};
   const conversationId = detail.conversation_id;
   const returns = Math.max((detail.touches?.length ?? 0) - 1, 0);
@@ -58,7 +61,7 @@ export function LeadSourceCell({ lead }: { lead: CustomerProvidedInfo }) {
             <MessageSquare className="size-3" aria-hidden />#{conversationId}
           </Link>
         )}
-        {returns > 0 && <span>quay lại {returns} lần</span>}
+        {returns > 0 && <span>{i18n("quay lại")} {returns} {i18n("lần")}</span>}
       </div>
       {typeof detail.referer === "string" && detail.referer && (
         <a
@@ -77,6 +80,7 @@ export function LeadSourceCell({ lead }: { lead: CustomerProvidedInfo }) {
 }
 
 export function LeadStatusSelect({ lead, disabled }: { lead: CustomerProvidedInfo; disabled?: boolean }) {
+  const { tx: i18n } = useLocale();
   const patch = usePatchLead();
   const status = lead.status ?? "new";
   if (disabled || status === "converted") {
@@ -95,7 +99,7 @@ export function LeadStatusSelect({ lead, disabled }: { lead: CustomerProvidedInf
       <SelectTrigger
         size="sm"
         className={cn("h-7 w-[9.5rem] border-0 text-xs font-medium shadow-none", STATUS_TONE[status])}
-        aria-label="Trạng thái lead"
+        aria-label={i18n("Trạng thái lead")}
       >
         <SelectValue />
       </SelectTrigger>
@@ -105,7 +109,7 @@ export function LeadStatusSelect({ lead, disabled }: { lead: CustomerProvidedInf
           .filter(([key]) => key !== "converted")
           .map(([key, label]) => (
             <SelectItem key={key} value={key}>
-              {label}
+              {i18n(label)}
             </SelectItem>
           ))}
       </SelectContent>
@@ -124,16 +128,17 @@ function FilterSelect({
   allLabel: string;
   options: Record<string, string>;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Select value={value || ALL} onValueChange={(next) => onChange(next === ALL ? undefined : next)}>
       <SelectTrigger size="sm" className="w-44">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>{allLabel}</SelectItem>
+        <SelectItem value={ALL}>{i18n(allLabel)}</SelectItem>
         {Object.entries(options).map(([key, label]) => (
           <SelectItem key={key} value={key}>
-            {label}
+            {i18n(label)}
           </SelectItem>
         ))}
       </SelectContent>

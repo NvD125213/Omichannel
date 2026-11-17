@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { useLocale } from "@/contexts/locale-context";
 
 const Form = FormProvider;
 
@@ -136,9 +137,11 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
   );
 }
 
-function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
+function FormMessage({ className, children, ...props }: React.ComponentProps<"p">) {
+  const { t } = useLocale();
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error?.message ?? "") : props.children;
+  const raw = error ? String(error?.message ?? "") : children;
+  const body = typeof raw === "string" ? t(raw) : raw;
 
   if (!body) {
     return null;
@@ -148,7 +151,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="form-message"
       id={formMessageId}
-      className={cn("text-destructive text-sm", className)}
+      className={cn("text-destructive text-sm text-pretty", className)}
       {...props}
     >
       {body}

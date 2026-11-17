@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Area,
   Bar,
@@ -61,6 +63,7 @@ function TrendTooltip({
   series: TrendSeries[];
   formatValue: (value: number) => string;
 }) {
+  const { tx: i18n } = useLocale();
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-popover text-popover-foreground min-w-40 rounded-lg border px-3 py-2 text-xs shadow-md">
@@ -78,7 +81,7 @@ function TrendTooltip({
             <span className="text-foreground font-semibold tabular-nums">
               {formatValue(Number(item.value ?? 0))}
             </span>
-            <span className="text-muted-foreground">{meta.label}</span>
+            <span className="text-muted-foreground">{i18n(meta.label)}</span>
           </div>
         );
       })}
@@ -114,6 +117,7 @@ export function TrendChart({
   emptyText?: string;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const rows = data as Record<string, unknown>[];
   const config: ChartConfig = Object.fromEntries(
     series.map((entry) => [entry.key, { label: entry.label, color: entry.color }]),
@@ -153,7 +157,7 @@ export function TrendChart({
       legend={legend}
       table={table}
       empty={isEmpty}
-      emptyText={emptyText}
+      emptyText={i18n(emptyText)}
       className={className}
     >
       <ChartContainer

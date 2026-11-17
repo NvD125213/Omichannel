@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { use, useState, useEffect } from "react";
 import { DepartmentDetailCard } from "@/features/departments/components/department-detail-card";
 import { useGetDepartmentDetail } from "@/hooks/department/use-get-department";
@@ -75,6 +77,7 @@ function DepartmentDetailPageContent({
 }: {
   departmentId: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { data: department, isLoading } = useGetDepartmentDetail(departmentId);
 
   // States for Edit/Delete actions
@@ -182,8 +185,8 @@ function DepartmentDetailPageContent({
     return (
       <EmptyData
         icon={IconMoodEmpty}
-        title="Không tìm thấy dữ liệu chi tiết nào"
-        description="Hãy thử thêm mới thông tin phòng ban hoặc thay đổi thông tin tìm kiếm"
+        title={i18n("Không tìm thấy dữ liệu chi tiết nào")}
+        description={i18n("Hãy thử thêm mới thông tin phòng ban hoặc thay đổi thông tin tìm kiếm")}
         buttonText=""
       />
     );
@@ -193,7 +196,7 @@ function DepartmentDetailPageContent({
     <div className="flex h-full bg-transparent">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm nhóm..."
+        searchPlaceholder={i18n("Tìm kiếm nhóm...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -251,15 +254,15 @@ function DepartmentDetailPageContent({
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa nhóm"
+          title={i18n("Xóa nhóm")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa nhóm{" "}
+              {i18n("Bạn có chắc chắn muốn xóa nhóm")}{" "}
               <span className="font-semibold">{deletingGroup?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

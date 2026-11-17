@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 import apiClient from "@/lib/api-client";
 
@@ -38,6 +39,7 @@ export function OnboardingChecklist() {
     },
   });
 
+  const { t } = useLocale();
   const steps = data ?? [];
   const doneCount = steps.filter((step) => step.done).length;
   if (dismissed || steps.length === 0 || doneCount === steps.length) return null;
@@ -54,15 +56,18 @@ export function OnboardingChecklist() {
   return (
     <section className="mb-4 rounded-lg border p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">
-          Bắt đầu với OMNI HUB ({doneCount}/{steps.length})
+        <h2 className="min-w-0 text-sm font-semibold text-balance">
+          {t("Bắt đầu với OMNI HUB ({done}/{total})", {
+            done: String(doneCount),
+            total: String(steps.length),
+          })}
         </h2>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-7"
-          aria-label="Ẩn hướng dẫn"
+          className="size-7 shrink-0"
+          aria-label={t("Ẩn hướng dẫn")}
           onClick={dismiss}
         >
           <X className="size-4" />
@@ -86,7 +91,7 @@ export function OnboardingChecklist() {
               >
                 {step.done && <Check className="size-3" />}
               </span>
-              {step.label}
+              <span className="break-words">{t(step.label)}</span>
             </Link>
           </li>
         ))}

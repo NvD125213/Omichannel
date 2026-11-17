@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Ticket, TicketSlaStatus } from "@/services/ticket/tickets/get-tickets";
@@ -25,13 +29,13 @@ function useNow(intervalMs: number) {
 
 function spanText(ms: number) {
   const total = Math.abs(ms);
-  if (total < MINUTE) return "dưới 1 phút";
+  if (total < MINUTE) return tr("dưới 1 phút");
   const days = Math.floor(total / DAY);
   const hours = Math.floor((total % DAY) / HOUR);
   const minutes = Math.floor((total % HOUR) / MINUTE);
-  if (days > 0) return hours > 0 ? `${days} ngày ${hours} giờ` : `${days} ngày`;
-  if (hours > 0) return minutes > 0 ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
-  return `${minutes} phút`;
+  if (days > 0) return hours > 0 ? tr("{days} ngày {hours} giờ", { days: asText(days), hours: asText(hours) }) : tr("{days} ngày", { days: asText(days) });
+  if (hours > 0) return minutes > 0 ? tr("{hours} giờ {minutes} phút", { hours: asText(hours), minutes: asText(minutes) }) : tr("{hours} giờ", { hours: asText(hours) });
+  return tr("{minutes} phút", { minutes: asText(minutes) });
 }
 
 const BAR_TONE: Record<TicketSlaStatus, string> = {
@@ -63,6 +67,7 @@ function Deadline({
   status: TicketSlaStatus | null;
   now: number;
 }) {
+  const { tx: i18n } = useLocale();
   const start = parseApiDateTime(startedAt).getTime();
   const due = parseApiDateTime(dueAt).getTime();
   const done = doneAt ? parseApiDateTime(doneAt).getTime() : null;
@@ -86,12 +91,12 @@ function Deadline({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-medium">{label}</span>
+        <span className="font-medium">{i18n(label)}</span>
         <TicketSlaBadge status={status} compact />
       </div>
       <div
         role="progressbar"
-        aria-label={label}
+        aria-label={i18n(label)}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(percent)}
@@ -103,8 +108,8 @@ function Deadline({
         />
       </div>
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className={cn("font-medium", TEXT_TONE[tone])}>{caption}</span>
-        <span className="text-muted-foreground" title="Hạn chót">
+        <span className={cn("font-medium", TEXT_TONE[tone])}>{i18n(caption)}</span>
+        <span className="text-muted-foreground" title={i18n("Hạn chót")}>
           {formatStamp(dueAt)}
         </span>
       </div>
@@ -114,6 +119,7 @@ function Deadline({
 
 /** Đồng hồ SLA: phản hồi lần đầu và xử lý xong, kèm thời gian còn lại hoặc quá hạn. */
 export function TicketSlaPanel({ ticket }: { ticket: Ticket }) {
+  const { tx: i18n } = useLocale();
   const now = useNow(30_000);
   if (!ticket.sla_id || ticket.sla_status === null) return null;
   if (!ticket.first_response_due_at && !ticket.resolution_due_at) return null;
@@ -121,7 +127,7 @@ export function TicketSlaPanel({ ticket }: { ticket: Ticket }) {
   return (
     <section className="space-y-4 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Thời hạn SLA</h3>
+        <h3 className="text-sm font-semibold">{i18n("Thời hạn SLA")}</h3>
         {ticket.sla_name && (
           <span className="text-muted-foreground max-w-40 truncate text-xs">
             {ticket.sla_name}
@@ -130,7 +136,7 @@ export function TicketSlaPanel({ ticket }: { ticket: Ticket }) {
       </div>
       {ticket.first_response_due_at && (
         <Deadline
-          label="Phản hồi lần đầu"
+          label={i18n("Phản hồi lần đầu")}
           startedAt={ticket.created_at}
           dueAt={ticket.first_response_due_at}
           doneAt={ticket.first_responded_at}
@@ -140,7 +146,7 @@ export function TicketSlaPanel({ ticket }: { ticket: Ticket }) {
       )}
       {ticket.resolution_due_at && (
         <Deadline
-          label="Xử lý xong"
+          label={i18n("Xử lý xong")}
           startedAt={ticket.created_at}
           dueAt={ticket.resolution_due_at}
           doneAt={ticket.resolved_at}

@@ -1,4 +1,6 @@
 "use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { TicketFlowDataTable } from "@/features/tickets/ticket-flow/components/ticket-flow-data-list";
 import { TicketFlowFormDialog } from "@/features/tickets/ticket-flow/components/ticket-flow-form";
 // import { UserStateCards } from "@/features/ticket/components/role-state-cards";
@@ -62,6 +64,7 @@ const columnOptions: ColumnOption[] = [
  * Chỉ được render khi đã qua lớp bảo mật
  */
 function TicketFlowsPageContent() {
+  const { tx: i18n } = useLocale();
   // State để quản lý edit dialog
   const [editingFlow, setEditingFlow] = useState<TicketFlow | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -149,7 +152,7 @@ function TicketFlowsPageContent() {
     <div className="flex h-full bg-transparent animate-in fade-in duration-500">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm luồng xử lý..."
+        searchPlaceholder={i18n("Tìm kiếm luồng xử lý...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -202,15 +205,15 @@ function TicketFlowsPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa luồng xử lý"
+          title={i18n("Xóa luồng xử lý")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa luồng xử lý{" "}
+              {i18n("Bạn có chắc chắn muốn xóa luồng xử lý")}{" "}
               <span className="font-semibold">{deletingTicketFlow?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

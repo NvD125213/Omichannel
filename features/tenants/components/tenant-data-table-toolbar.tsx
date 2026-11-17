@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import debounce from "lodash/debounce";
@@ -22,6 +24,7 @@ export function TenantTableToolbar<TData>({
   title = "Danh sách doanh nghiệp",
   description,
 }: TenantTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   const isFiltered = table.getState().columnFilters.length > 0;
 
   const [localSearch, setLocalSearch] = useState(search ?? "");
@@ -48,7 +51,7 @@ export function TenantTableToolbar<TData>({
     <div className="space-y-4">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{i18n(title)}</h2>
           {description && (
             <p className="text-sm text-muted-foreground">{description}</p>
           )}

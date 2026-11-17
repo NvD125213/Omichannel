@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,6 +57,7 @@ export function TicketFlowFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: TicketFlowFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -131,19 +134,19 @@ export function TicketFlowFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm luồng mới
+            {i18n("Thêm luồng mới")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? "Sửa luồng ticket" : "Thêm luồng ticket"}
+            {isEditMode ? i18n("Sửa luồng ticket") : i18n("Thêm luồng ticket")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin luồng ticket. Nhấn lưu khi hoàn tất."
-              : "Tạo luồng ticket mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin luồng ticket. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo luồng ticket mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -155,9 +158,9 @@ export function TicketFlowFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên luồng ticket</FormLabel>
+                    <FormLabel>{i18n("Tên luồng ticket")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên luồng ticket" {...field} />
+                      <Input placeholder={i18n("Nhập tên luồng ticket")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -170,9 +173,9 @@ export function TicketFlowFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mô tả</FormLabel>
+                    <FormLabel>{i18n("Mô tả")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập mô tả" {...field} />
+                      <Input placeholder={i18n("Nhập mô tả")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -192,11 +195,11 @@ export function TicketFlowFormDialog({
               >
                 {isEditMode
                   ? updateTicketFlowMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật luồng ticket"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật luồng ticket")
                   : createTicketFlowMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu luồng ticket"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu luồng ticket")}
               </Button>
             </DialogFooter>
           </form>

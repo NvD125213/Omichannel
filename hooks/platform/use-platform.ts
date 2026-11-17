@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { toastApiMutation } from "@/lib/toast-api-mutation";
@@ -80,6 +81,6 @@ export const useEnterTenantView = () =>
     },
     onSuccess: enterTenantView,
     onError: () => {
-      toast.error("Không chuyển được sang tenant này");
+      toast.error(tr("Không chuyển được sang tenant này"));
     },
   });

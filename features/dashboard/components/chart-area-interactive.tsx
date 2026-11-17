@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import * as React from "react";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
@@ -138,6 +140,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function ChartAreaInteractive() {
+  const { tx: i18n } = useLocale();
   const isMobile = useIsMobile();
   const [timeRange, setTimeRange] = React.useState("90d");
 
@@ -164,7 +167,7 @@ export function ChartAreaInteractive() {
   return (
     <Card className="@container/card bg-linear-to-br from-violet-500/5 via-background to-background border-border/50 shadow-sm">
       <CardHeader>
-        <CardTitle>Hiệu suất nhân viên</CardTitle>
+        <CardTitle>{i18n("Hiệu suất nhân viên")}</CardTitle>
         <CardDescription>
           <span className="hidden @[540px]/card:block">
             Total for the last 3 months

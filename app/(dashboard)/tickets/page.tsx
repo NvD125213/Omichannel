@@ -1,5 +1,11 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
+
 import {
   ActiveFilterChips,
   type ActiveFilterChip,
@@ -145,6 +151,7 @@ const priorityOptions: FilterOption[] = [
  * Chỉ được render khi đã qua lớp bảo mật
  */
 function TicketListPageContent() {
+  const { tx: i18n } = useLocale();
   // State để quản lý delete dialog
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingTicket, setDeletingTicket] = useState<Ticket | null>(null);
@@ -333,27 +340,11 @@ function TicketListPageContent() {
     }
   };
 
-  // Phím N tạo ticket, trừ khi đang gõ trong ô nhập
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (
-        event.key.toLowerCase() !== "n" ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        target.isContentEditable ||
-        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
-      ) {
-        return;
-      }
-      event.preventDefault();
-      setEditingTicket(null);
-      setEditSheetOpen(true);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  // Phím N tạo ticket (bộ phím tắt chung tự bỏ qua khi đang gõ trong ô nhập)
+  useShortcut("tickets.new", () => {
+    setEditingTicket(null);
+    setEditSheetOpen(true);
+  });
 
   const handleRailLayoutTransition = useCallback((animating: boolean) => {
     setRailLayoutAnimating(animating);
@@ -446,7 +437,7 @@ function TicketListPageContent() {
     <div className="flex h-full bg-transparent relative">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm theo mã ticket..."
+        searchPlaceholder={i18n("Tìm kiếm theo mã ticket...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         appliedSearch={query.code ?? ""}
@@ -520,7 +511,7 @@ function TicketListPageContent() {
 
           <div
             role="group"
-            aria-label="Chế độ xem ticket"
+            aria-label={i18n("Chế độ xem ticket")}
             className="flex shrink-0 flex-wrap gap-1"
           >
             {TICKET_VIEWS.map((view) => {
@@ -541,7 +532,7 @@ function TicketListPageContent() {
                     });
                   }}
                 >
-                  {view.label}
+                  {i18n(view.label)}
                 </Button>
               );
             })}
@@ -551,12 +542,12 @@ function TicketListPageContent() {
           {viewMode === "kanban" && (
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
               <h2 className="text-foreground text-lg font-semibold">
-                Quản lý Ticket
+                {i18n("Quản lý Ticket")}
               </h2>
               <span className="text-muted-foreground text-sm">
                 {totalCount > loadedCount
-                  ? `Đang hiện ${loadedCount}/${totalCount} ticket, chuyển trang trong Bộ lọc`
-                  : `${totalCount} ticket`}
+                  ? i18n("Đang hiện {loadedCount}/{totalCount} ticket, chuyển trang trong Bộ lọc", { loadedCount: asText(loadedCount), totalCount: asText(totalCount) })
+                  : i18n("{n} ticket", { n: asText(totalCount) })}
               </span>
               <ActiveFilterChips
                 chips={activeChips}
@@ -565,7 +556,7 @@ function TicketListPageContent() {
               <Button
                 size="sm"
                 className="ml-auto h-8 gap-1"
-                title="Phím tắt: N"
+                title={i18n("Phím tắt: N")}
                 onClick={() => {
                   setEditingTicket(null);
                   setEditSheetOpen(true);
@@ -573,7 +564,7 @@ function TicketListPageContent() {
               >
                 <PlusCircle className="size-3.5" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                  Thêm mới
+                  {i18n("Thêm mới")}
                 </span>
               </Button>
             </div>
@@ -624,15 +615,15 @@ function TicketListPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa Ticket"
+          title={i18n("Xóa Ticket")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa ticket{" "}
+              {i18n("Bạn có chắc chắn muốn xóa ticket")}{" "}
               <span className="font-semibold">{deletingTicket?.code}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

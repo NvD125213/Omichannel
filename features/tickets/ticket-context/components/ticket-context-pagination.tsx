@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { Table } from "@tanstack/react-table";
 import {
   ChevronLeft,
@@ -38,6 +40,7 @@ export function DataTablePagination<TData>({
   onPageChange,
   onPageSizeChange,
 }: DataTablePaginationProps<TData>) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination?.total_pages || table.getPageCount();
 
   const canPreviousPage = pagination
@@ -71,7 +74,7 @@ export function DataTablePagination<TData>({
 
       {/* Page info */}
       <span className="text-xs text-slate-600 shrink-0">
-        Trang {currentPage} trên {totalPages}
+        Trang {currentPage} {i18n("trên")} {totalPages}
       </span>
 
       {/* Controls */}

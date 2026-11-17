@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { memo, useCallback, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import {
@@ -121,6 +125,7 @@ function ConversationHoverPreview({
 }: {
   conversation: ChatConversation;
 }) {
+  const { tx: i18n } = useLocale();
   const isMenuOpen = useSyncExternalStore(
     subscribeConversationMenuOpen,
     getConversationMenuOpen,
@@ -134,9 +139,9 @@ function ConversationHoverPreview({
         <span className="min-w-0 truncate">{conversation.name}</span>
         <ConversationStatusChip status={conversation.status} />
       </p>
-      <p className="text-muted-foreground text-xs">Tin nhắn cuối</p>
+      <p className="text-muted-foreground text-xs">{i18n("Tin nhắn cuối")}</p>
       <p className="max-h-48 overflow-y-auto text-sm break-words whitespace-pre-wrap">
-        {conversation.lastMessage.content || "Chưa có tin nhắn"}
+        {conversation.lastMessage.content || i18n("Chưa có tin nhắn")}
       </p>
     </HoverCardContent>
   );
@@ -183,6 +188,7 @@ export const ConversationListItem = memo(function ConversationListItem({
   onToggleChecked,
   registerRef,
 }: ConversationListItemProps) {
+  const { tx: i18n } = useLocale();
   const conversationId = conversation.id;
   const conversationTime = formatConversationTimeParts(
     conversation.lastMessage.timestamp,
@@ -246,7 +252,7 @@ export const ConversationListItem = memo(function ConversationListItem({
             <Checkbox
               className="mt-3.5 shrink-0"
               checked={isChecked}
-              aria-label={`Chọn ${conversation.name}`}
+              aria-label={i18n("Chọn {name}", { name: asText(conversation.name) })}
             />
           )}
           <div className="relative mt-0.5 shrink-0">
@@ -335,7 +341,7 @@ export const ConversationListItem = memo(function ConversationListItem({
                   hasUnread ? "font-bold" : "font-normal text-foreground/65",
                 )}
               >
-                {conversation.lastMessage.content || "Chưa có tin nhắn"}
+                {conversation.lastMessage.content || i18n("Chưa có tin nhắn")}
               </p>
               <span
                 className={cn(

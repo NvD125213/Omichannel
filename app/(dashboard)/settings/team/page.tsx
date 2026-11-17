@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Home, Settings, UsersRound } from "lucide-react";
@@ -17,6 +19,7 @@ import {
 } from "@/features/settings/team/components/team-list-data";
 
 export default function TeamPage() {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const { user } = useAuth();
   const tenantId = user?.tenant_id ?? "";
@@ -66,15 +69,15 @@ export default function TeamPage() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">
-              Quản lý đội nhóm
+              {i18n("Quản lý đội nhóm")}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Tạo và quản lý các đội nhóm làm việc trong hệ thống.
+              {i18n("Tạo và quản lý các đội nhóm làm việc trong hệ thống.")}
             </p>
           </div>
           <Button onClick={handleCreate}>
             <Plus className="mr-2 size-4" />
-            Tạo đội nhóm
+            {i18n("Tạo đội nhóm")}
           </Button>
         </div>
 
@@ -89,15 +92,15 @@ export default function TeamPage() {
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Xóa đội nhóm"
+        title={i18n("Xóa đội nhóm")}
         description={
           <span>
-            Bạn có chắc chắn muốn xóa đội nhóm{" "}
+            {i18n("Bạn có chắc chắn muốn xóa đội nhóm")}{" "}
             <span className="font-semibold">{deletingTeam?.name}</span>?
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         onConfirm={handleConfirmDelete}
         confirmVariant="destructive"
         loading={deleteTeam.isPending}

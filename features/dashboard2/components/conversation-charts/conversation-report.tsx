@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   TimeseriesBarChart,
   type TimeseriesValueKind,
@@ -48,6 +50,7 @@ export function GroupedConversationChart({
   options,
   className,
 }: GroupedConversationChartProps) {
+  const { tx: i18n } = useLocale();
   const [metric, setMetric] = useState(options[0]?.metric ?? "");
   const [rangeValue, setRangeValue] = useState<StartEndDateTimeValue>(
     getDefaultLast7DaysRange,
@@ -65,7 +68,7 @@ export function GroupedConversationChart({
       until={range.until}
       metric={selected.metric}
       title={title}
-      description={selected.description}
+      description={i18n(selected.description)}
       seriesLabel={selected.seriesLabel}
       valueKind={selected.valueKind}
       color={selected.color}
@@ -85,7 +88,7 @@ export function GroupedConversationChart({
               <SelectContent>
                 {options.map((option) => (
                   <SelectItem key={option.metric} value={option.metric}>
-                    {option.label}
+                    {i18n(option.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -95,7 +98,7 @@ export function GroupedConversationChart({
             value={rangeValue}
             onChange={setRangeValue}
             numberOfMonths={2}
-            placeholder="Chọn khoảng thời gian"
+            placeholder={i18n("Chọn khoảng thời gian")}
             align="end"
             className="w-full min-w-0 shrink-0 sm:w-auto"
           />
@@ -168,20 +171,21 @@ const TIME_OPTIONS: ConversationMetricOption[] = [
 
 /** Hàng trên 50:50 (Hội thoại | Tin nhắn), Thời gian xử lý full-width hàng dưới */
 export function ConversationGroupedCharts() {
+  const { tx: i18n } = useLocale();
   return (
     <div className="grid grid-cols-12 gap-5">
       <GroupedConversationChart
-        title="Hội thoại"
+        title={i18n("Hội thoại")}
         options={VOLUME_OPTIONS}
         className="col-span-12 lg:col-span-6"
       />
       <GroupedConversationChart
-        title="Tin nhắn"
+        title={i18n("Tin nhắn")}
         options={MESSAGE_OPTIONS}
         className="col-span-12 lg:col-span-6"
       />
       <GroupedConversationChart
-        title="Thời gian xử lý"
+        title={i18n("Thời gian xử lý")}
         options={TIME_OPTIONS}
         className="col-span-12"
       />

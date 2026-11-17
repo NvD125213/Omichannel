@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import React from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -29,6 +31,7 @@ type AppBreadcrumbProps = {
 };
 
 export function AppBreadcrumb({ items }: AppBreadcrumbProps) {
+  const { tx: i18n } = useLocale();
   // Lấy link trước link hiện tại (item trước item cuối cùng)
   const previousItem = items.length > 1 ? items[items.length - 2] : null;
   const backHref = previousItem?.href ?? "#";
@@ -51,7 +54,7 @@ export function AppBreadcrumb({ items }: AppBreadcrumbProps) {
                           {item.icon}
                         </span>
                       )}
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{i18n(item.label)}</span>
                     </BreadcrumbPage>
                   ) : (
                     <BreadcrumbLink asChild>
@@ -64,7 +67,7 @@ export function AppBreadcrumb({ items }: AppBreadcrumbProps) {
                             {item.icon}
                           </span>
                         )}
-                        {item.label}
+                        {i18n(item.label)}
                       </Link>
                     </BreadcrumbLink>
                   )}
@@ -86,10 +89,10 @@ export function AppBreadcrumb({ items }: AppBreadcrumbProps) {
             <Link
               href={backHref}
               className="flex items-center gap-1.5"
-              aria-label="Quay lại"
+              aria-label={i18n("Quay lại")}
             >
               <ArrowLeft className="size-4" />
-              <span className="max-sm:sr-only">Quay lại</span>
+              <span className="max-sm:sr-only">{i18n("Quay lại")}</span>
             </Link>
           </Button>
         )}

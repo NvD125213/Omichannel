@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -190,6 +194,7 @@ function LeadsDataTable({
   onPageChange,
   onPageSizeChange,
 }: LeadsDataTableProps) {
+  const { tx: i18n } = useLocale();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [internalColumnVisibility, setInternalColumnVisibility] =
     useState<VisibilityState>({});
@@ -211,7 +216,7 @@ function LeadsDataTable({
     if (value === null || value === undefined || value === "") {
       return (
         <span className="text-muted-foreground text-xs italic">
-          Không có dữ liệu
+          {i18n("Không có dữ liệu")}
         </span>
       );
     }
@@ -232,7 +237,7 @@ function LeadsDataTable({
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Chọn tất cả"
+            aria-label={i18n("Chọn tất cả")}
           />
         </div>
       ),
@@ -241,7 +246,7 @@ function LeadsDataTable({
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Chọn dòng"
+            aria-label={i18n("Chọn dòng")}
           />
         </div>
       ),
@@ -257,7 +262,7 @@ function LeadsDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Thông tin liên hệ
+          {i18n("Thông tin liên hệ")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -336,7 +341,7 @@ function LeadsDataTable({
               onClick={() => onEditLead(lead)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -346,7 +351,7 @@ function LeadsDataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -357,7 +362,7 @@ function LeadsDataTable({
                       className="cursor-pointer"
                     >
                       <UserCheck className="size-4" />
-                      Mở khách hàng
+                      {i18n("Mở khách hàng")}
                     </Link>
                   </DropdownMenuItem>
                 )}
@@ -367,13 +372,13 @@ function LeadsDataTable({
                     onClick={() => onConvertLead(lead)}
                   >
                     <UserPlus className="size-4" />
-                    Chuyển thành khách hàng
+                    {i18n("Chuyển thành khách hàng")}
                   </DropdownMenuItem>
                 )}
                 {onCreateTask && (
                   <DropdownMenuItem className="cursor-pointer" onClick={() => onCreateTask(lead)}>
                     <ListTodo className="size-4" />
-                    Tạo công việc
+                    {i18n("Tạo công việc")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
@@ -382,7 +387,7 @@ function LeadsDataTable({
                   onClick={() => onDeleteLead(lead.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -425,10 +430,10 @@ function LeadsDataTable({
                   <TableHead key={header.id} colSpan={header.colSpan}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
+                      : textOrNode(flexRender(
                           header.column.columnDef.header,
                           header.getContext(),
-                        )}
+                        ), i18n)}
                   </TableHead>
                 ))}
               </TableRow>
@@ -469,8 +474,8 @@ function LeadsDataTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Chưa có khách hàng tiềm năng."
-                    description="Thêm mới hoặc thử đổi từ khóa tìm kiếm."
+                    title={i18n("Chưa có khách hàng tiềm năng.")}
+                    description={i18n("Thêm mới hoặc thử đổi từ khóa tìm kiếm.")}
                     showButton={false}
                     buttonText=""
                     onButtonClick={() => null}
@@ -494,6 +499,7 @@ function LeadsDataTable({
 }
 
 export function LeadsCustomerFeature() {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const { convert, dialog } = useLeadConversion();
   const [editingLead, setEditingLead] = useState<CustomerProvidedInfo | null>(
@@ -569,7 +575,7 @@ export function LeadsCustomerFeature() {
       style={{ backgroundImage: "var(--background-image)" }}
     >
       <NavigationRailFilter
-        searchPlaceholder="Tìm theo tên, email, SĐT, mô tả..."
+        searchPlaceholder={i18n("Tìm theo tên, email, SĐT, mô tả...")}
         onSearchChange={(value) =>
           setQuery({ search: value || undefined, page: 1 })
         }
@@ -679,15 +685,15 @@ export function LeadsCustomerFeature() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa khách hàng tiềm năng"
+          title={i18n("Xóa khách hàng tiềm năng")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa{" "}
+              {i18n("Bạn có chắc chắn muốn xóa")}{" "}
               <span className="font-semibold">{deletingLead?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

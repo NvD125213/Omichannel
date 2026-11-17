@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,6 +61,7 @@ export function TemplateFormDialog({
   onOpenChange,
   ticketId,
 }: TemplateFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -167,19 +170,19 @@ export function TemplateFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer" size="sm">
             <Plus className="size-4" />
-            Thêm Template
+            {i18n("Thêm Template")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? "Sửa Template" : "Thêm Template"}
+            {isEditMode ? i18n("Sửa Template") : i18n("Thêm Template")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin template. Nhấn lưu khi hoàn tất."
-              : "Tạo template mới cho ticket. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin template. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo template mới cho ticket. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -189,9 +192,9 @@ export function TemplateFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tên template</FormLabel>
+                  <FormLabel>{i18n("Tên template")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Nhập tên template" {...field} />
+                    <Input placeholder={i18n("Nhập tên template")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -203,10 +206,10 @@ export function TemplateFormDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mô tả</FormLabel>
+                  <FormLabel>{i18n("Mô tả")}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Nhập mô tả template"
+                      placeholder={i18n("Nhập mô tả template")}
                       className="resize-none"
                       rows={3}
                       {...field}
@@ -222,7 +225,7 @@ export function TemplateFormDialog({
               name="flow_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Luồng xử lý</FormLabel>
+                  <FormLabel>{i18n("Luồng xử lý")}</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
@@ -232,7 +235,7 @@ export function TemplateFormDialog({
                       <SelectTrigger className="cursor-pointer w-full">
                         <SelectValue
                           placeholder={
-                            isLoadingFlows ? "Đang tải..." : "Chọn luồng xử lý"
+                            isLoadingFlows ? i18n("Đang tải...") : i18n("Chọn luồng xử lý")
                           }
                         />
                       </SelectTrigger>
@@ -263,7 +266,7 @@ export function TemplateFormDialog({
                   >
                     <FormControl>
                       <SelectTrigger className="cursor-pointer w-full">
-                        <SelectValue placeholder="Chọn SLA" />
+                        <SelectValue placeholder={i18n("Chọn SLA")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -291,11 +294,11 @@ export function TemplateFormDialog({
               >
                 {isEditMode
                   ? updateMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật template"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật template")
                   : createMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu template"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu template")}
               </Button>
             </DialogFooter>
           </form>

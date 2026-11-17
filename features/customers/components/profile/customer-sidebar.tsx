@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Combine,
   Mail,
@@ -14,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import { CareCard } from "@/features/customer-care/components/care-card";
+import { ZaloMessagesCard } from "@/features/zalo-zbs/components/zalo-messages-card";
 import { MergeConfirmDialog } from "@/features/customers/components/customer-duplicates-dialog";
 import { formatObjectFieldValue } from "@/features/customers/components/object-field-input";
 import type { CustomerProfile } from "@/services/customer/crm-service";
@@ -45,24 +48,25 @@ function SideCard({
 }
 
 function ContactCard({ profile }: { profile: CustomerProfile }) {
+  const { tx: i18n } = useLocale();
   const { customer } = profile;
   const others = customer.merged_contacts.filter(
     (contact) => contact.phone || contact.email,
   );
 
   return (
-    <SideCard title="Liên hệ" icon={UserRound}>
+    <SideCard title={i18n("Liên hệ")} icon={UserRound}>
       <div className="space-y-2.5 text-sm">
         {customer.phone ? (
           <CopyValue
             value={customer.phone}
-            label="số điện thoại"
+            label={i18n("số điện thoại")}
             icon={<Phone className="text-muted-foreground size-4 shrink-0" />}
           />
         ) : (
           <p className="text-muted-foreground flex items-center gap-1.5">
             <Phone className="size-4" />
-            Chưa có số điện thoại
+            {i18n("Chưa có số điện thoại")}
           </p>
         )}
         {customer.email ? (
@@ -74,13 +78,13 @@ function ContactCard({ profile }: { profile: CustomerProfile }) {
         ) : (
           <p className="text-muted-foreground flex items-center gap-1.5">
             <Mail className="size-4" />
-            Chưa có email
+            {i18n("Chưa có email")}
           </p>
         )}
       </div>
       {others.length > 0 && (
         <div className="mt-3 space-y-1.5 border-t pt-3">
-          <p className="text-muted-foreground text-xs">Liên hệ khác (từ khách đã gộp)</p>
+          <p className="text-muted-foreground text-xs">{i18n("Liên hệ khác (từ khách đã gộp)")}</p>
           {others.map((contact, index) => (
             <p key={index} className="text-sm break-words">
               {[contact.phone, contact.email].filter(Boolean).join(" · ")}
@@ -93,6 +97,7 @@ function ContactCard({ profile }: { profile: CustomerProfile }) {
 }
 
 function CustomFieldsCard({ profile }: { profile: CustomerProfile }) {
+  const { tx: i18n } = useLocale();
   const { customer, fields, sections } = profile;
   const groups = useMemo(
     () =>
@@ -108,12 +113,12 @@ function CustomFieldsCard({ profile }: { profile: CustomerProfile }) {
   if (groups.length === 0) return null;
 
   return (
-    <SideCard title="Thông tin bổ sung">
+    <SideCard title={i18n("Thông tin bổ sung")}>
       <div className="space-y-4">
         {groups.map(({ section, fields: sectionFields }) => (
           <div key={section.id} className="space-y-2">
             {groups.length > 1 && (
-              <p className="text-xs font-medium">{section.title}</p>
+              <p className="text-xs font-medium">{i18n(section.title)}</p>
             )}
             <dl className="space-y-2">
               {sectionFields.map((field) => {
@@ -123,7 +128,7 @@ function CustomFieldsCard({ profile }: { profile: CustomerProfile }) {
                 );
                 return (
                   <div key={field.key}>
-                    <dt className="text-muted-foreground text-xs">{field.label}</dt>
+                    <dt className="text-muted-foreground text-xs">{i18n(field.label)}</dt>
                     <dd
                       className={
                         value ? "text-sm break-words" : "text-muted-foreground text-sm"
@@ -143,9 +148,10 @@ function CustomFieldsCard({ profile }: { profile: CustomerProfile }) {
 }
 
 function ChannelsCard({ profile }: { profile: CustomerProfile }) {
+  const { tx: i18n } = useLocale();
   if (profile.channels.length === 0) return null;
   return (
-    <SideCard title="Kênh đã liên hệ" icon={MessageSquare}>
+    <SideCard title={i18n("Kênh đã liên hệ")} icon={MessageSquare}>
       <ul className="space-y-2">
         {profile.channels.map((item) => (
           <li
@@ -154,7 +160,7 @@ function ChannelsCard({ profile }: { profile: CustomerProfile }) {
           >
             <span>{channelLabel(item.channel)}</span>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {item.conversations} hội thoại
+              {item.conversations} {i18n("hội thoại")}
             </span>
           </li>
         ))}
@@ -164,9 +170,10 @@ function ChannelsCard({ profile }: { profile: CustomerProfile }) {
 }
 
 function HandledByCard({ profile }: { profile: CustomerProfile }) {
+  const { tx: i18n } = useLocale();
   if (profile.handled_by.length === 0) return null;
   return (
-    <SideCard title="Nhân viên đã làm việc">
+    <SideCard title={i18n("Nhân viên đã làm việc")}>
       <ul className="space-y-2">
         {profile.handled_by.map((agent) => (
           <li
@@ -175,19 +182,20 @@ function HandledByCard({ profile }: { profile: CustomerProfile }) {
           >
             <span className="truncate">{agent.name}</span>
             <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-              {agent.interactions} lần
+              {agent.interactions} {i18n("lần")}
             </span>
           </li>
         ))}
       </ul>
       <p className="text-muted-foreground mt-2 text-xs">
-        Tính theo ticket được giao và cuộc gọi.
+        {i18n("Tính theo ticket được giao và cuộc gọi.")}
       </p>
     </SideCard>
   );
 }
 
 function SystemCard({ profile }: { profile: CustomerProfile }) {
+  const { tx: i18n } = useLocale();
   const { customer } = profile;
   const rows: [string, ReactNode][] = [
     ["Trạng thái", customer.is_active ? "Đang hoạt động" : "Ngừng hoạt động"],
@@ -201,13 +209,13 @@ function SystemCard({ profile }: { profile: CustomerProfile }) {
     ],
   ];
   return (
-    <SideCard title="Thông tin hệ thống">
+    <SideCard title={i18n("Thông tin hệ thống")}>
       <dl className="space-y-2 text-sm">
         {rows
           .filter(([, value]) => value)
           .map(([label, value]) => (
             <div key={label} className="flex items-start justify-between gap-3">
-              <dt className="text-muted-foreground shrink-0">{label}</dt>
+              <dt className="text-muted-foreground shrink-0">{i18n(label)}</dt>
               <dd className="text-right break-words">{value}</dd>
             </div>
           ))}
@@ -218,6 +226,7 @@ function SystemCard({ profile }: { profile: CustomerProfile }) {
 
 /** Khách khác trùng SĐT hoặc email; người có quyền gộp được mở bước xem trước ngay tại đây. */
 export function DuplicatesNotice({ profile }: { profile: CustomerProfile }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const [isMergeOpen, setIsMergeOpen] = useState(false);
   const { duplicates, customer } = profile;
@@ -227,7 +236,7 @@ export function DuplicatesNotice({ profile }: { profile: CustomerProfile }) {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3">
       <div className="min-w-0 space-y-1 text-sm">
         <p className="font-medium text-amber-700 dark:text-amber-300">
-          Có {duplicates.length} khách hàng khác trùng số điện thoại hoặc email
+          {i18n("Có")} {duplicates.length} {i18n("khách hàng khác trùng số điện thoại hoặc email")}
         </p>
         <p className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
           {duplicates.map((item) => (
@@ -251,7 +260,7 @@ export function DuplicatesNotice({ profile }: { profile: CustomerProfile }) {
             onClick={() => setIsMergeOpen(true)}
           >
             <Combine className="size-4" />
-            Gộp vào khách này
+            {i18n("Gộp vào khách này")}
           </Button>
           {isMergeOpen && (
             <MergeConfirmDialog
@@ -271,6 +280,7 @@ export function CustomerSidebar({ profile }: { profile: CustomerProfile }) {
     <div className="space-y-4">
       <ContactCard profile={profile} />
       <CareCard customerId={profile.customer.id} />
+      <ZaloMessagesCard customerId={profile.customer.id} phone={profile.customer.phone} />
       <CustomFieldsCard profile={profile} />
       <ChannelsCard profile={profile} />
       <HandledByCard profile={profile} />

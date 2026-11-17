@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Pencil, Plus, Timer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -48,10 +52,11 @@ function priorityLabel(priority: string) {
 }
 
 export function SlaList() {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
-  const canCreate = hasPermission(PERMISSIONS.CREATE_TICKET_TEMPLATE);
-  const canEdit = hasPermission(PERMISSIONS.EDIT_TICKET_TEMPLATE);
-  const canDelete = hasPermission(PERMISSIONS.DELETE_TICKET_TEMPLATE);
+  const canCreate = hasPermission(PERMISSIONS.MANAGE_TICKET_SLAS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_TICKET_SLAS);
+  const canDelete = hasPermission(PERMISSIONS.MANAGE_TICKET_SLAS);
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -82,7 +87,7 @@ export function SlaList() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Input
           className="sm:max-w-xs"
-          placeholder="Tìm theo tên hoặc mô tả..."
+          placeholder={i18n("Tìm theo tên hoặc mô tả...")}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
@@ -92,7 +97,7 @@ export function SlaList() {
         {canCreate && (
           <Button size="sm" onClick={() => openForm(null)}>
             <Plus className="size-4" />
-            Thêm SLA
+            {i18n("Thêm SLA")}
           </Button>
         )}
       </div>
@@ -102,8 +107,8 @@ export function SlaList() {
       ) : slas.length === 0 ? (
         <EmptyData
           icon={Timer}
-          title="Chưa có SLA"
-          description="Tạo SLA để ticket có hạn phản hồi và hạn xử lý."
+          title={i18n("Chưa có SLA")}
+          description={i18n("Tạo SLA để ticket có hạn phản hồi và hạn xử lý.")}
           showButton={false}
         />
       ) : (
@@ -111,12 +116,12 @@ export function SlaList() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Tên</TableHead>
-                <TableHead>Ưu tiên</TableHead>
-                <TableHead>Phản hồi</TableHead>
-                <TableHead>Xử lý</TableHead>
-                <TableHead>Tính giờ</TableHead>
-                <TableHead>Áp dụng</TableHead>
+                <TableHead>{i18n("Tên")}</TableHead>
+                <TableHead>{i18n("Ưu tiên")}</TableHead>
+                <TableHead>{i18n("Phản hồi")}</TableHead>
+                <TableHead>{i18n("Xử lý")}</TableHead>
+                <TableHead>{i18n("Tính giờ")}</TableHead>
+                <TableHead>{i18n("Áp dụng")}</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -147,7 +152,7 @@ export function SlaList() {
                     <Switch
                       checked={sla.is_active}
                       disabled={!canEdit || updateSla.isPending}
-                      aria-label={`Áp dụng ${sla.name}`}
+                      aria-label={i18n("Áp dụng {name}", { name: asText(sla.name) })}
                       onCheckedChange={(is_active) =>
                         updateSla.mutate({
                           id: sla.id,
@@ -163,7 +168,7 @@ export function SlaList() {
                           size="icon"
                           variant="ghost"
                           className="size-8"
-                          aria-label={`Sửa ${sla.name}`}
+                          aria-label={i18n("Sửa {name}", { name: asText(sla.name) })}
                           onClick={() => openForm(sla)}
                         >
                           <Pencil className="size-4" />
@@ -174,7 +179,7 @@ export function SlaList() {
                           size="icon"
                           variant="ghost"
                           className="size-8"
-                          aria-label={`Xóa ${sla.name}`}
+                          aria-label={i18n("Xóa {name}", { name: asText(sla.name) })}
                           onClick={() => setDeleting(sla)}
                         >
                           <Trash2 className="size-4" />
@@ -197,7 +202,7 @@ export function SlaList() {
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
           >
-            Trước
+            {i18n("Trước")}
           </Button>
           <span className="text-muted-foreground">
             Trang {page}/{totalPages}
@@ -218,15 +223,14 @@ export function SlaList() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Xóa SLA"
+        title={i18n("Xóa SLA")}
         description={
           <span>
-            Xóa <span className="font-semibold">{deleting?.name}</span>? SLA
-            đang được ticket hoặc mẫu dùng thì chỉ tắt được, không xóa được.
+            {i18n("Xóa")} <span className="font-semibold">{deleting?.name}</span>{i18n("? SLA đang được ticket hoặc mẫu dùng thì chỉ tắt được, không xóa được.")}
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleting) await deleteSla.mutateAsync(deleting.id);

@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import { Save, User, Users, Clock, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -43,13 +46,14 @@ export function TicketFlowStepperPreview({
   isPending,
   isEditMode,
 }: StepperPreviewProps) {
+  const { tx: i18n } = useLocale();
   if (steps.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full">
         <div className="text-center space-y-2">
-          <div className="text-sm text-muted-foreground">Chưa có bước nào.</div>
+          <div className="text-sm text-muted-foreground">{i18n("Chưa có bước nào.")}</div>
           <div className="text-xs text-muted-foreground">
-            Hãy điền form bên trái và nhấn &quot;Thêm bước&quot;
+            {i18n("Hãy điền form bên trái và nhấn “Thêm bước”")}
           </div>
         </div>
       </div>
@@ -63,10 +67,10 @@ export function TicketFlowStepperPreview({
           <div className="flex items-center gap-4">
             <h3 className="font-semibold text-sm text-gray-900">
               {isEditMode
-                ? "Các bước trong flow hiện tại"
-                : "Lựa chọn bước cần xử lý"}
+                ? i18n("Các bước trong flow hiện tại")
+                : i18n("Lựa chọn bước cần xử lý")}
             </h3>
-            <Badge variant="outline">{steps.length} bước</Badge>
+            <Badge variant="outline">{steps.length} {i18n("bước")}</Badge>
           </div>
 
           <div className="relative">
@@ -176,7 +180,7 @@ export function TicketFlowStepperPreview({
                                 >
                                   <User className="w-3 h-3" />
                                   {step.assignee_user.username ||
-                                    "Không xác định"}
+                                    i18n("Không xác định")}
                                 </Badge>
                               ) : (
                                 <Badge
@@ -190,7 +194,7 @@ export function TicketFlowStepperPreview({
                                 >
                                   <Users className="w-3 h-3" />
                                   {step.assignee_group?.name ||
-                                    "Không xác định"}
+                                    i18n("Không xác định")}
                                 </Badge>
                               )}
                             </div>
@@ -216,7 +220,7 @@ export function TicketFlowStepperPreview({
             size="lg"
           >
             <Save className="w-4 h-4 mr-2" />
-            {isPending ? "Đang lưu..." : "Lưu các bước mới"}
+            {isPending ? i18n("Đang lưu...") : i18n("Lưu các bước mới")}
           </Button>
         </div>
       )}

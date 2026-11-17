@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Ticket } from "@/services/ticket/tickets/get-tickets";
@@ -31,6 +33,7 @@ function extensionRows(data: unknown): ExtensionRow[] {
 
 /** Mô tả đầy đủ của ticket và các trường mở rộng theo mẫu. */
 export function TicketDescriptionCard({ ticket }: { ticket: Ticket }) {
+  const { tx: i18n } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const description = (ticket.description ?? "").trim();
   const rows = extensionRows(ticket.extension_data);
@@ -42,7 +45,7 @@ export function TicketDescriptionCard({ ticket }: { ticket: Ticket }) {
     <section className="space-y-4 rounded-lg border p-4">
       {description && (
         <div className="space-y-1.5">
-          <h3 className="text-sm font-semibold">Mô tả</h3>
+          <h3 className="text-sm font-semibold">{i18n("Mô tả")}</h3>
           <p className="text-sm break-words whitespace-pre-line">
             {isLong && !expanded
               ? `${description.slice(0, COLLAPSED_LENGTH).trimEnd()}…`
@@ -56,14 +59,14 @@ export function TicketDescriptionCard({ ticket }: { ticket: Ticket }) {
               className="h-auto p-0 text-xs"
               onClick={() => setExpanded((current) => !current)}
             >
-              {expanded ? "Thu gọn" : "Xem đầy đủ"}
+              {expanded ? i18n("Thu gọn") : i18n("Xem đầy đủ")}
             </Button>
           )}
         </div>
       )}
       {rows.length > 0 && (
         <div className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0">
-          <h3 className="text-sm font-semibold">Thông tin bổ sung</h3>
+          <h3 className="text-sm font-semibold">{i18n("Thông tin bổ sung")}</h3>
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {rows.map((row) => (
               <div key={row.key} className="min-w-0">

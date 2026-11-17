@@ -1,5 +1,11 @@
 "use client";
 
+
+
+
+import { tr } from "@/lib/i18n/translate";
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -68,6 +74,7 @@ function CallLogRowTimeline({
   sipCallId: string;
   enabled: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const { data, isLoading, isError } = useGetCallLogEvents(
     sipCallId,
     { page: 1, page_size: 50 },
@@ -86,7 +93,7 @@ function CallLogRowTimeline({
   if (isError) {
     return (
       <p className="py-6 text-center text-sm text-red-600">
-        Không tải được timeline cuộc gọi
+        {i18n("Không tải được timeline cuộc gọi")}
       </p>
     );
   }
@@ -94,7 +101,7 @@ function CallLogRowTimeline({
   if (events.length === 0) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        Cuộc gọi này chưa ghi nhận sự kiện để vẽ timeline.
+        {i18n("Cuộc gọi này chưa ghi nhận sự kiện để vẽ timeline.")}
       </p>
     );
   }
@@ -182,7 +189,7 @@ function getStatusLabel(status: string | null | undefined) {
     cancelled: "Đã hủy",
     canceled: "Đã hủy",
   };
-  return labels[value] || status || "Không rõ";
+  return labels[value] || status || tr("Không rõ");
 }
 
 function getStatusClassName(status: string | null | undefined) {
@@ -262,6 +269,7 @@ export function CallLogsListTable({
   columnVisibility: externalColumnVisibility,
   onColumnVisibilityChange,
 }: CallLogsListTableProps) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
     "page_size",
@@ -317,7 +325,7 @@ export function CallLogsListTable({
               onCheckedChange={(value) =>
                 table.toggleAllPageRowsSelected(!!value)
               }
-              aria-label="Chọn tất cả"
+              aria-label={i18n("Chọn tất cả")}
             />
           </div>
         ),
@@ -326,7 +334,7 @@ export function CallLogsListTable({
             <Checkbox
               checked={row.getIsSelected()}
               onCheckedChange={(value) => row.toggleSelected(!!value)}
-              aria-label="Chọn hàng"
+              aria-label={i18n("Chọn hàng")}
             />
           </div>
         ),
@@ -349,7 +357,7 @@ export function CallLogsListTable({
           return (
             <div className="flex min-w-48 items-end gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] text-muted-foreground">Số gọi đi</p>
+                <p className="text-[11px] text-muted-foreground">{i18n("Số gọi đi")}</p>
                 <p
                   className={cn(
                     "mt-0.5 tabular-nums",
@@ -366,7 +374,7 @@ export function CallLogsListTable({
                 aria-hidden
               />
               <div className="min-w-0">
-                <p className="text-[11px] text-muted-foreground">Số gọi đến</p>
+                <p className="text-[11px] text-muted-foreground">{i18n("Số gọi đến")}</p>
                 <p
                   className={cn(
                     "mt-0.5 tabular-nums",
@@ -407,7 +415,7 @@ export function CallLogsListTable({
               className={cn("gap-1 font-medium", meta.className)}
             >
               <Icon className="size-3.5" />
-              {meta.label}
+              {i18n(meta.label)}
             </Badge>
           );
         },
@@ -462,7 +470,7 @@ export function CallLogsListTable({
               className={cn("gap-1 font-medium", meta.className)}
             >
               <Icon className="size-3.5" />
-              {meta.label}
+              {i18n(meta.label)}
             </Badge>
           );
         },
@@ -493,7 +501,7 @@ export function CallLogsListTable({
           return (
             <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2 py-1 text-sm font-medium tabular-nums text-foreground sm:min-w-20 sm:gap-2 sm:px-3">
               <TimerReset className="size-3.5 text-muted-foreground" />
-              {label}
+              {i18n(label)}
             </div>
           );
         },
@@ -517,7 +525,7 @@ export function CallLogsListTable({
           if (!url) {
             return (
               <span className="text-muted-foreground text-sm px-1 italic">
-                Không có ghi âm
+                {i18n("Không có ghi âm")}
               </span>
             );
           }
@@ -528,7 +536,7 @@ export function CallLogsListTable({
               className="h-9 w-full min-w-48 sm:min-w-64"
               src={url}
             >
-              Trình duyệt không hỗ trợ phát audio.
+              {i18n("Trình duyệt không hỗ trợ phát audio.")}
             </audio>
           );
         },
@@ -549,7 +557,7 @@ export function CallLogsListTable({
                 size="icon"
                 className="size-10 cursor-pointer sm:size-8"
                 onClick={() => toggleTimeline(row.original)}
-                title={isExpanded ? "Thu gọn timeline" : "Xem timeline"}
+                title={isExpanded ? i18n("Thu gọn timeline") : "Xem timeline"}
                 aria-expanded={isExpanded}
               >
                 <ChevronDown
@@ -559,7 +567,7 @@ export function CallLogsListTable({
                   )}
                 />
                 <span className="sr-only">
-                  {isExpanded ? "Thu gọn timeline" : "Xem timeline"}
+                  {isExpanded ? i18n("Thu gọn timeline") : "Xem timeline"}
                 </span>
               </Button>
 
@@ -568,10 +576,10 @@ export function CallLogsListTable({
                 size="icon"
                 className="size-10 cursor-pointer sm:size-8"
                 onClick={() => openDetail(row.original)}
-                title="Xem chi tiết"
+                title={i18n("Xem chi tiết")}
               >
                 <Eye className="size-4" />
-                <span className="sr-only">Xem chi tiết</span>
+                <span className="sr-only">{i18n("Xem chi tiết")}</span>
               </Button>
 
               <CallLogRowActions log={row.original} />
@@ -599,7 +607,7 @@ export function CallLogsListTable({
         },
       },
     ],
-    [expandedSipCallIds],
+    [expandedSipCallIds, i18n],
   );
 
   const table = useReactTable({
@@ -631,10 +639,10 @@ export function CallLogsListTable({
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
-            Lịch sử cuộc gọi
+            {i18n("Lịch sử cuộc gọi")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Theo dõi các cuộc gọi theo số điện thoại, chiều gọi và trạng thái.
+            {i18n("Theo dõi các cuộc gọi theo số điện thoại, chiều gọi và trạng thái.")}
           </p>
         </div>
       </div>
@@ -648,10 +656,10 @@ export function CallLogsListTable({
                   <TableHead key={header.id} colSpan={header.colSpan}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
+                      : textOrNode(flexRender(
                           header.column.columnDef.header,
                           header.getContext(),
-                        )}
+                        ), i18n)}
                   </TableHead>
                 ))}
               </TableRow>
@@ -720,8 +728,8 @@ export function CallLogsListTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Chưa có lịch sử cuộc gọi."
-                    description="Hãy thử đổi bộ lọc hoặc tìm theo số điện thoại."
+                    title={i18n("Chưa có lịch sử cuộc gọi.")}
+                    description={i18n("Hãy thử đổi bộ lọc hoặc tìm theo số điện thoại.")}
                     showButton={false}
                     buttonText=""
                     onButtonClick={() => null}

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import {
   keepPreviousData,
   useMutation,
@@ -61,7 +62,7 @@ export function useCreateWorkTask() {
   return useMutation({
     mutationFn: (payload: WorkTaskCreate) => workTaskService.create(payload),
     onSuccess: () => {
-      toast.success("Đã tạo công việc");
+      toast.success(tr("Đã tạo công việc"));
       void queryClient.invalidateQueries({ queryKey: WORK_TASKS_KEY });
       void queryClient.invalidateQueries({ queryKey: DASHBOARD_TODAY_KEY });
     },
@@ -97,7 +98,7 @@ export function useClaimWorkTask() {
   return useMutation({
     mutationFn: (id: string) => workTaskService.claim(id),
     onSuccess: () => {
-      toast.success("Bạn đã nhận việc này");
+      toast.success(tr("Bạn đã nhận việc này"));
       refresh();
     },
     onError: (error) => {

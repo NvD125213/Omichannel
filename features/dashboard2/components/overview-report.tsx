@@ -39,6 +39,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
+import type { Locale } from "@/lib/i18n/translate";
 import { useListTenantInboxes } from "@/hooks/chatwoot/use-chatwoot";
 import { useGetReportsOverview } from "@/hooks/reports/use-reports";
 import {
@@ -96,22 +98,30 @@ export type OverviewReportProps = {
 const formatNumber = (value: number) =>
   new Intl.NumberFormat("vi-VN").format(value);
 
-const formatDuration = (seconds: number) => {
+function durationPiece(locale: Locale, count: number, vi: string, one: string, many: string) {
+  if (locale !== "en") return `${count} ${vi}`;
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+const formatDuration = (seconds: number, locale: Locale = "vi") => {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
-  if (seconds < 60) return `${Math.round(seconds)} giây`;
+  if (seconds < 60) return durationPiece(locale, Math.round(seconds), "giây", "second", "seconds");
   if (seconds < 3600) {
     const m = Math.floor(seconds / 60);
     const s = Math.round(seconds % 60);
-    return s > 0 ? `${m} phút ${s} giây` : `${m} phút`;
+    const minutes = durationPiece(locale, m, "phút", "minute", "minutes");
+    return s > 0 ? `${minutes} ${durationPiece(locale, s, "giây", "second", "seconds")}` : minutes;
   }
   if (seconds < 86400) {
     const h = Math.floor(seconds / 3600);
     const m = Math.round((seconds % 3600) / 60);
-    return m > 0 ? `${h} giờ ${m} phút` : `${h} giờ`;
+    const hours = durationPiece(locale, h, "giờ", "hour", "hours");
+    return m > 0 ? `${hours} ${durationPiece(locale, m, "phút", "minute", "minutes")}` : hours;
   }
   const d = Math.floor(seconds / 86400);
   const h = Math.round((seconds % 86400) / 3600);
-  return h > 0 ? `${d} ngày ${h} giờ` : `${d} ngày`;
+  const days = durationPiece(locale, d, "ngày", "day", "days");
+  return h > 0 ? `${days} ${durationPiece(locale, h, "giờ", "hour", "hours")}` : days;
 };
 
 const liveChartConfig = {
@@ -249,14 +259,18 @@ function GrowthBadge({
 }
 
 function MetricBody({ metric }: { metric: MetricItem }) {
+  const { tx: i18n } = useLocale();
+  const { t } = useLocale();
   const Icon = metric.icon;
+  const label = t(metric.label);
+  const unit = metric.unit ? t(metric.unit) : "";
 
   return (
     <div className="@container/metric flex min-w-0 flex-1 flex-col gap-2.5 @min-[13rem]/metric:gap-3 @min-[18rem]/metric:gap-4">
       <div className="flex items-start justify-between gap-2 @min-[13rem]/metric:items-center">
         <div className="flex min-w-0 items-center gap-1.5">
           <p className="text-muted-foreground min-w-0 text-pretty text-sm font-medium leading-snug @min-[13rem]/metric:text-base @min-[18rem]/metric:text-[18px]">
-            {metric.label}
+            {i18n(label)}
           </p>
           {metric.helpText ? (
             <TooltipProvider>
@@ -265,13 +279,13 @@ function MetricBody({ metric }: { metric: MetricItem }) {
                   <button
                     type="button"
                     className="text-muted-foreground/80 hover:text-foreground inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors @min-[13rem]/metric:size-4.5"
-                    aria-label={`Giải thích ${metric.label}`}
+                    aria-label={t("Giải thích {label}", { label })}
                   >
                     <CircleHelp className="size-3.5 @min-[13rem]/metric:size-4" />
                   </button>
                 </TooltipTrigger>
                 <HintTooltipContent side="top" align="start" sideOffset={6}>
-                  {metric.helpText}
+                  {t(metric.helpText)}
                 </HintTooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -309,7 +323,7 @@ function MetricBody({ metric }: { metric: MetricItem }) {
           </span>
           {metric.unit ? (
             <span className="text-muted-foreground text-[clamp(0.7rem,2.7cqi,0.95rem)] font-medium">
-              {metric.unit}
+              {unit}
             </span>
           ) : null}
         </p>
@@ -317,12 +331,12 @@ function MetricBody({ metric }: { metric: MetricItem }) {
 
       <div className="flex items-center justify-end">
         <span className="inline-flex max-w-full flex-wrap items-center justify-end gap-1 rounded-md bg-muted/80 px-1.5 py-0.5 text-sm leading-snug @min-[13rem]/metric:gap-1.5 @min-[13rem]/metric:px-2.5 @min-[13rem]/metric:py-1 @min-[13rem]/metric:text-xs dark:bg-muted/40">
-          <span className="text-muted-foreground">Kỳ trước</span>
+          <span className="text-muted-foreground">{t("Kỳ trước")}</span>
           <span className="font-semibold tabular-nums" translate="no">
             {metric.previousLabel}
           </span>
           {metric.unit ? (
-            <span className="text-muted-foreground">{metric.unit}</span>
+            <span className="text-muted-foreground">{unit}</span>
           ) : null}
         </span>
       </div>
@@ -411,11 +425,12 @@ const METRIC_SPAN_CLASS = {
 } as const;
 
 function MetricsGrid({ items }: { items: MetricsGridItem[] }) {
+  const { t } = useLocale();
   return (
     <div
       className="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-6"
       role="list"
-      aria-label="Chỉ số tổng quan"
+      aria-label={t("Chỉ số tổng quan")}
     >
       {items.map((item) =>
         item.type === "single" ? (
@@ -616,6 +631,7 @@ function CsatOverview({
   metrics: TenantRatingsMetricsData;
   showByInbox: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const ratingsCount = metrics.ratings_count ?? {};
   const totalCount = metrics.total_count ?? 0;
   const sentCount = metrics.total_sent_messages_count ?? 0;
@@ -679,7 +695,7 @@ function CsatOverview({
         "grid w-full items-start gap-5",
         showInboxColumn && "lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)]",
       )}
-      aria-label="Tổng quan CSAT"
+      aria-label={i18n("Tổng quan CSAT")}
     >
       <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
@@ -696,8 +712,7 @@ function CsatOverview({
               </span>
             </div>
             <p className="text-muted-foreground mt-1.5 text-xs">
-              {formatNumber(totalCount)} phản hồi · {formatNumber(sentCount)} đã
-              gửi
+              {formatNumber(totalCount)} {i18n("phản hồi ·")} {formatNumber(sentCount)} {i18n("đã gửi")}
             </p>
           </div>
 
@@ -709,10 +724,10 @@ function CsatOverview({
                   "min-w-16 px-2.5 py-0.5 sm:min-w-0 sm:flex-1 sm:px-3",
                   index > 0 && "border-l border-border/60",
                 )}
-                title={item.title}
+                title={i18n(item.title)}
               >
                 <dt className="text-muted-foreground text-xs font-medium">
-                  {item.label}
+                  {i18n(item.label)}
                 </dt>
                 <dd
                   className="mt-0.5 text-base font-semibold tracking-tight tabular-nums"
@@ -727,9 +742,9 @@ function CsatOverview({
 
         <div className="min-w-0">
           <p className="text-muted-foreground mb-3 text-xs font-medium">
-            Phân bố
+            {i18n("Phân bố")}
           </p>
-          <ul className="space-y-3" aria-label="Phân bố điểm đánh giá">
+          <ul className="space-y-3" aria-label={i18n("Phân bố điểm đánh giá")}>
             {distribution.map((item) => {
               const LevelIcon = item.icon;
               const barWidth = Math.max(item.percentage, 0);
@@ -754,7 +769,7 @@ function CsatOverview({
                         {item.rating}
                       </span>
                       <span className="truncate text-xs font-medium">
-                        {item.label}
+                        {i18n(item.label)}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-baseline gap-1.5 text-xs tabular-nums">
@@ -803,7 +818,7 @@ function CsatOverview({
         <div className="min-w-0">
           <div className="mb-2.5 flex items-baseline justify-between gap-2">
             <p className="text-muted-foreground text-xs font-medium">
-              Theo từng kênh
+              {i18n("Theo từng kênh")}
             </p>
             <p className="text-muted-foreground text-xs tabular-nums">
               {formatNumber(byInbox.length)}
@@ -849,10 +864,10 @@ function CsatOverview({
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold tracking-tight">
-                        {label}
+                        {i18n(label)}
                       </p>
                       <p className="mt-0.5 truncate text-xs font-medium text-white/80">
-                        Điểm{" "}
+                        {i18n("Điểm")}{" "}
                         <span className="tabular-nums" translate="no">
                           {inboxAvg}
                         </span>
@@ -912,6 +927,7 @@ function CsatRatingCell({ rating }: { rating: number | null }) {
 }
 
 function CsatStatusBadge({ status }: { status: string }) {
+  const { tx: i18n } = useLocale();
   const normalized = status.trim().toLowerCase();
   if (normalized === "submitted") {
     return (
@@ -919,7 +935,7 @@ function CsatStatusBadge({ status }: { status: string }) {
         variant="outline"
         className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
       >
-        Đã gửi
+        {i18n("Đã gửi")}
       </Badge>
     );
   }
@@ -929,14 +945,14 @@ function CsatStatusBadge({ status }: { status: string }) {
         variant="outline"
         className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
       >
-        Chờ đánh giá
+        {i18n("Chờ đánh giá")}
       </Badge>
     );
   }
   if (normalized === "expired") {
     return (
       <Badge variant="secondary" className="text-muted-foreground">
-        Hết hạn
+        {i18n("Hết hạn")}
       </Badge>
     );
   }
@@ -1006,6 +1022,7 @@ function CsatResponsesDetail({
   inboxOptions: CsatInboxOption[];
   onBack: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(CSAT_PAGE_SIZE_DEFAULT);
   const [status, setStatus] = useState(CSAT_STATUS_ALL);
@@ -1084,10 +1101,10 @@ function CsatResponsesDetail({
             onClick={onBack}
           >
             <ChevronLeft className="size-3.5" aria-hidden />
-            Tổng quan
+            {i18n("Tổng quan")}
           </Button>
           <span className="bg-border hidden h-4 w-px sm:block" aria-hidden />
-          <p className="text-sm font-bold">Chi tiết đánh giá</p>
+          <p className="text-sm font-bold">{i18n("Chi tiết đánh giá")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1095,15 +1112,15 @@ function CsatResponsesDetail({
             <SelectTrigger
               size="sm"
               className="h-8 w-full min-w-[10rem] cursor-pointer sm:w-[11rem]"
-              aria-label="Lọc theo trạng thái"
+              aria-label={i18n("Lọc theo trạng thái")}
             >
-              <SelectValue placeholder="Trạng thái" />
+              <SelectValue placeholder={i18n("Trạng thái")} />
             </SelectTrigger>
 
             <SelectContent>
               {CSAT_STATUS_OPTIONS.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
-                  {item.label}
+                  {i18n(item.label)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1113,17 +1130,17 @@ function CsatResponsesDetail({
             <SelectTrigger
               size="sm"
               className="h-8 w-full min-w-40 cursor-pointer sm:w-52"
-              aria-label="Lọc theo inbox"
+              aria-label={i18n("Lọc theo inbox")}
             >
-              <SelectValue placeholder="Tất cả inbox" />
+              <SelectValue placeholder={i18n("Tất cả inbox")} />
             </SelectTrigger>
 
             <SelectContent>
-              <SelectItem value={CSAT_INBOX_ALL}>Tất cả inbox</SelectItem>
+              <SelectItem value={CSAT_INBOX_ALL}>{i18n("Tất cả inbox")}</SelectItem>
 
               {inboxOptions.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
-                  {item.label}
+                  {i18n(item.label)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -1133,7 +1150,7 @@ function CsatResponsesDetail({
             <SelectTrigger
               size="sm"
               className="h-8 w-28 cursor-pointer"
-              aria-label="Số dòng mỗi trang"
+              aria-label={i18n("Số dòng mỗi trang")}
             >
               <SelectValue />
             </SelectTrigger>
@@ -1158,13 +1175,13 @@ function CsatResponsesDetail({
         </div>
       ) : isError ? (
         <p className="text-destructive text-sm">
-          Không thể tải danh sách đánh giá.
+          {i18n("Không thể tải danh sách đánh giá.")}
         </p>
       ) : rows.length === 0 ? (
         <EmptyData
           icon={Smile}
-          title="Không có đánh giá"
-          description="Thay đổi lọc để tìm kiếm đánh giá."
+          title={i18n("Không có đánh giá")}
+          description={i18n("Thay đổi lọc để tìm kiếm đánh giá.")}
         />
       ) : (
         <Table
@@ -1175,13 +1192,13 @@ function CsatResponsesDetail({
         >
           <TableHeader>
             <TableRow>
-              <TableHead>Khách hàng</TableHead>
-              <TableHead>Kênh</TableHead>
-              <TableHead>Điểm</TableHead>
-              <TableHead>Phản hồi</TableHead>
-              <TableHead>Trạng thái</TableHead>
+              <TableHead>{i18n("Khách hàng")}</TableHead>
+              <TableHead>{i18n("Kênh")}</TableHead>
+              <TableHead>{i18n("Điểm")}</TableHead>
+              <TableHead>{i18n("Phản hồi")}</TableHead>
+              <TableHead>{i18n("Trạng thái")}</TableHead>
               <TableHead>Agent</TableHead>
-              <TableHead className="text-right">Thời gian</TableHead>
+              <TableHead className="text-right">{i18n("Thời gian")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1263,7 +1280,7 @@ function CsatResponsesDetail({
                         rel="noopener noreferrer"
                         className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
                       >
-                        Link đánh giá
+                        {i18n("Link đánh giá")}
                         <ExternalLink className="size-3" aria-hidden />
                       </a>
                     ) : (
@@ -1296,14 +1313,14 @@ function CsatResponsesDetail({
       {showPager ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-muted-foreground text-xs tabular-nums">
-            {formatNumber(total)} đánh giá
+            {formatNumber(total)} {i18n("đánh giá")}
             {total > 0
               ? ` · ${(currentPage - 1) * currentPageSize + 1}–${Math.min(currentPage * currentPageSize, total)}`
               : ""}
           </p>
           <nav
             className="flex flex-wrap items-center gap-1"
-            aria-label="Phân trang đánh giá"
+            aria-label={i18n("Phân trang đánh giá")}
           >
             <Button
               type="button"
@@ -1312,7 +1329,7 @@ function CsatResponsesDetail({
               className="cursor-pointer"
               disabled={!canPrev || isFetching}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              aria-label="Trang trước"
+              aria-label={i18n("Trang trước")}
             >
               <ChevronLeft />
             </Button>
@@ -1370,6 +1387,7 @@ export function CsatPanel({
   since: number;
   until: number;
 }) {
+  const { tx: i18n } = useLocale();
   const [showDetail, setShowDetail] = useState(false);
   const [inboxId, setInboxId] = useState(CSAT_INBOX_ALL);
 
@@ -1422,21 +1440,21 @@ export function CsatPanel({
 
   const toolbar = (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xl font-bold">Điểm đánh giá</p>
+      <p className="text-xl font-bold">{i18n("Điểm đánh giá")}</p>
       <div className="flex min-w-0 flex-nowrap items-center justify-end gap-2">
         <Select value={inboxId} onValueChange={setInboxId}>
           <SelectTrigger
             size="sm"
             className="h-8 w-[min(100%,13rem)] cursor-pointer"
-            aria-label="Lọc theo inbox"
+            aria-label={i18n("Lọc theo inbox")}
           >
-            <SelectValue placeholder="Tất cả inbox" />
+            <SelectValue placeholder={i18n("Tất cả inbox")} />
           </SelectTrigger>
           <SelectContent align="end">
-            <SelectItem value={CSAT_INBOX_ALL}>Tất cả inbox</SelectItem>
+            <SelectItem value={CSAT_INBOX_ALL}>{i18n("Tất cả inbox")}</SelectItem>
             {inboxOptions.map((item) => (
               <SelectItem key={item.value} value={item.value}>
-                {item.label}
+                {i18n(item.label)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -1448,7 +1466,7 @@ export function CsatPanel({
           className="h-8 shrink-0 cursor-pointer gap-1"
           onClick={() => setShowDetail(true)}
         >
-          Chi tiết
+          {i18n("Chi tiết")}
           <ChevronRight className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
@@ -1477,7 +1495,7 @@ export function CsatPanel({
             <p className="text-destructive text-center text-sm">
               {error instanceof Error
                 ? error.message
-                : "Không tải được metrics CSAT."}
+                : i18n("Không tải được metrics CSAT.")}
             </p>
           </div>
         </div>
@@ -1490,8 +1508,8 @@ export function CsatPanel({
           {toolbar}
           <div className="flex flex-1 flex-col items-center justify-center py-6">
             <p className="text-muted-foreground text-center text-sm">
-              Chưa có dữ liệu CSAT trong khoảng đã chọn
-              {inboxId !== CSAT_INBOX_ALL ? " cho inbox này" : ""}.
+              {i18n("Chưa có dữ liệu CSAT trong khoảng đã chọn")}
+              {inboxId !== CSAT_INBOX_ALL ? i18n(" cho inbox này") : ""}.
             </p>
           </div>
         </div>
@@ -1569,7 +1587,9 @@ function OverviewSkeleton() {
 }
 
 export function OverviewReport({ since, until }: OverviewReportProps) {
+  const { tx: i18n } = useLocale();
   const { user } = useAuth();
+  const { t, locale } = useLocale();
   const tenantId = user?.tenant_id ?? "";
 
   const {
@@ -1593,25 +1613,25 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
     ? [
         {
           key: "open" as const,
-          label: "Đang mở",
+          label: t("Đang mở"),
           count: live.open,
           fill: liveChartConfig.open.color,
         },
         {
           key: "unattended" as const,
-          label: "Chưa xử lý",
+          label: t("Chưa xử lý"),
           count: live.unattended,
           fill: liveChartConfig.unattended.color,
         },
         {
           key: "unassigned" as const,
-          label: "Chưa gán",
+          label: t("Chưa gán"),
           count: live.unassigned,
           fill: liveChartConfig.unassigned.color,
         },
         {
           key: "pending" as const,
-          label: "Đang chờ",
+          label: t("Đang chờ"),
           count: live.pending,
           fill: liveChartConfig.pending.color,
         },
@@ -1624,7 +1644,7 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
 
   if (!tenantId || isLoading) {
     return (
-      <div aria-busy="true" aria-label="Đang tải báo cáo…">
+      <div aria-busy="true" aria-label={t("Đang tải báo cáo…")}>
         <OverviewSkeleton />
       </div>
     );
@@ -1635,10 +1655,10 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
       <Card className="border-destructive/40" role="alert">
         <CardHeader className="py-4">
           <CardTitle className="text-base font-bold text-pretty">
-            Không tải được báo cáo
+            {t("Không tải được báo cáo")}
           </CardTitle>
           <CardDescription>
-            {error instanceof Error ? error.message : "Vui lòng thử lại sau."}
+            {error instanceof Error ? error.message : t("Vui lòng thử lại sau.")}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -1650,10 +1670,10 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
       <Card>
         <CardHeader className="py-4">
           <CardTitle className="text-base font-bold text-pretty">
-            Chưa có dữ liệu overview
+            {t("Chưa có dữ liệu overview")}
           </CardTitle>
           <CardDescription>
-            API không trả về summary cho khoảng thời gian đã chọn.
+            {t("API không trả về summary cho khoảng thời gian đã chọn.")}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -1717,8 +1737,8 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
     label: "RTT",
     helpText:
       "RTT là thời gian phản hồi đầu tiên trung bình kể từ khi khách gửi tin nhắn đến lúc nhận được phản hồi đầu tiên.",
-    value: formatDuration(summary.avg_first_response_time),
-    previousLabel: formatDuration(previous.avg_first_response_time ?? 0),
+    value: formatDuration(summary.avg_first_response_time, locale),
+    previousLabel: formatDuration(previous.avg_first_response_time ?? 0, locale),
     growth: calcGrowth(
       summary.avg_first_response_time,
       previous.avg_first_response_time,
@@ -1733,8 +1753,8 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
     label: "ATTD",
     helpText:
       "ATTD là thời gian xử lý trung bình từ lúc hội thoại được tạo đến khi được đánh dấu đã giải quyết.",
-    value: formatDuration(summary.avg_resolution_time),
-    previousLabel: formatDuration(previous.avg_resolution_time ?? 0),
+    value: formatDuration(summary.avg_resolution_time, locale),
+    previousLabel: formatDuration(previous.avg_resolution_time ?? 0, locale),
     growth: calcGrowth(
       summary.avg_resolution_time,
       previous.avg_resolution_time,
@@ -1761,22 +1781,22 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
       <div className="grid gap-5 lg:grid-cols-12 lg:items-stretch">
         <Card className="flex flex-col border-border/50 bg-card py-0 shadow-sm lg:col-span-12">
           <CardHeader className="px-5 pt-5 pb-0">
-            <CardTitle className="text-xl font-bold">Hội thoại</CardTitle>
-            <CardDescription>
-              Tổng {formatNumber(liveTotal)} hội thoại đang hoạt động
+            <CardTitle className="text-xl font-bold text-balance">{t("Hội thoại")}</CardTitle>
+            <CardDescription className="text-pretty">
+              {t("Tổng {n} hội thoại đang hoạt động", { n: formatNumber(liveTotal) })}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col items-center justify-center px-5 pb-5 pt-2">
             {!live || liveTotal === 0 ? (
               <p className="text-muted-foreground text-center text-sm">
-                Không có hội thoại realtime.
+                {t("Không có hội thoại realtime.")}
               </p>
             ) : (
               <div className="flex w-full flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
                 <ChartContainer
                   config={liveChartConfig}
                   className="mx-auto aspect-square w-full max-w-48 shrink-0 sm:mx-0 sm:size-44 lg:size-48"
-                  aria-label="Biểu đồ phân bố hội thoại realtime"
+                  aria-label={t("Biểu đồ phân bố hội thoại realtime")}
                 >
                   <PieChart>
                     <ChartTooltip
@@ -1843,7 +1863,7 @@ export function OverviewReport({ since, until }: OverviewReportProps) {
                         aria-hidden="true"
                       />
                       <span className="text-muted-foreground">
-                        {item.label}
+                        {i18n(item.label)}
                       </span>
                       <span className="text-right font-semibold tabular-nums">
                         {formatNumber(item.count)}

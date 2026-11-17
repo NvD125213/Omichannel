@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Hourglass,
   LoaderCircle,
@@ -29,6 +31,7 @@ export function ClaimGate({
   /** Người khác nhận trước: đóng cuộc chat này lại thay vì để người dùng rơi vào chat của đồng nghiệp */
   onLost?: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const claim = useClaimChat();
   const takenByOther = item.state === "claiming" && !item.mine;
   const blockedText = item.blocked ? BLOCK_TEXT[item.blocked] : null;
@@ -54,10 +57,10 @@ export function ClaimGate({
 
         <div className="space-y-1">
           <h2 className="text-base font-semibold tracking-tight">
-            Nhận chat để bắt đầu trả lời
+            {i18n("Nhận chat để bắt đầu trả lời")}
           </h2>
           <p className="text-muted-foreground text-sm">
-            Toàn bộ cuộc trò chuyện sẽ mở sau khi bạn nhận chat này.
+            {i18n("Toàn bộ cuộc trò chuyện sẽ mở sau khi bạn nhận chat này.")}
           </p>
         </div>
 
@@ -72,14 +75,14 @@ export function ClaimGate({
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{name}</p>
               <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
-                <span>{REASON_LABEL[item.reason]}</span>
+                <span>{i18n(REASON_LABEL[item.reason])}</span>
                 <span aria-hidden>·</span>
                 <span
                   className="inline-flex items-center gap-1"
                   style={{ color: "var(--viz-2)" }}
                 >
                   <Hourglass className="size-3" aria-hidden />
-                  Chờ <WaitTime since={item.enqueued_at} />
+                  {i18n("Chờ")} <WaitTime since={item.enqueued_at} />
                 </span>
               </p>
             </div>
@@ -97,7 +100,7 @@ export function ClaimGate({
 
         {takenByOther ? (
           <p className="text-muted-foreground text-sm">
-            {item.claimed_by?.name ?? "Một đồng nghiệp"} đang nhận chat này.
+            {item.claimed_by?.name ?? i18n("Một đồng nghiệp")} {i18n("đang nhận chat này.")}
           </p>
         ) : (
           <div className="space-y-2">
@@ -121,7 +124,7 @@ export function ClaimGate({
               {claim.isPending && (
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />
               )}
-              Nhận chat
+              {i18n("Nhận chat")}
             </Button>
             {blockedText && (
               <p className="text-muted-foreground text-xs">{blockedText}</p>

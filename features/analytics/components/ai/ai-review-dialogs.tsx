@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -92,6 +96,7 @@ export function LabelDialog({
   onClose: () => void;
   onSaved?: (label: TaxonomyLabel) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<TaxonomyKind>(label?.kind ?? initialKind);
   const [name, setName] = useState(label?.name ?? "");
@@ -146,7 +151,7 @@ export function LabelDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            AI dựa vào tên, mô tả và câu ví dụ để xếp phiên chat vào nhãn. Mô tả càng rõ thì AI càng ít phải hỏi lại.
+            {i18n("AI dựa vào tên, mô tả và câu ví dụ để xếp phiên chat vào nhãn. Mô tả càng rõ thì AI càng ít phải hỏi lại.")}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -158,61 +163,61 @@ export function LabelDialog({
         >
           {!label && (
             <div className="space-y-2">
-              <Label>Loại nhãn</Label>
+              <Label>{i18n("Loại nhãn")}</Label>
               <Select value={kind} onValueChange={(value) => setKind(value as TaxonomyKind)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="topic">Chủ đề: khách hỏi về việc gì</SelectItem>
-                  <SelectItem value="segment">Phân khúc: khách là ai</SelectItem>
+                  <SelectItem value="topic">{i18n("Chủ đề: khách hỏi về việc gì")}</SelectItem>
+                  <SelectItem value="segment">{i18n("Phân khúc: khách là ai")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="label-name">Tên nhãn</Label>
+            <Label htmlFor="label-name">{i18n("Tên nhãn")}</Label>
             <Input
               id="label-name"
               value={name}
               maxLength={200}
               onChange={(event) => setName(event.target.value)}
-              placeholder={kind === "topic" ? "Ví dụ: Tổng đài ảo" : "Ví dụ: Doanh nghiệp SME"}
+              placeholder={kind === "topic" ? i18n("Ví dụ: Tổng đài ảo") : i18n("Ví dụ: Doanh nghiệp SME")}
               autoFocus
             />
             {renamed && (
               <p className="text-muted-foreground text-xs">
-                Các phiên đã duyệt trước đây vẫn giữ tên cũ trong báo cáo.
+                {i18n("Các phiên đã duyệt trước đây vẫn giữ tên cũ trong báo cáo.")}
               </p>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="label-description">Mô tả</Label>
+            <Label htmlFor="label-description">{i18n("Mô tả")}</Label>
             <Textarea
               id="label-description"
               rows={2}
               maxLength={1000}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Khi nào một phiên thuộc nhãn này"
+              placeholder={i18n("Khi nào một phiên thuộc nhãn này")}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="label-examples">Câu ví dụ của khách</Label>
+            <Label htmlFor="label-examples">{i18n("Câu ví dụ của khách")}</Label>
             <Textarea
               id="label-examples"
               rows={3}
               value={examples}
               onChange={(event) => setExamples(event.target.value)}
-              placeholder="Mỗi dòng một câu, tối đa 10 câu"
+              placeholder={i18n("Mỗi dòng một câu, tối đa 10 câu")}
             />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button type="submit" disabled={!name.trim() || save.isPending}>
-              {save.isPending ? "Đang lưu..." : approve ? "Duyệt và dùng nhãn" : "Lưu"}
+              {save.isPending ? i18n("Đang lưu...") : approve ? i18n("Duyệt và dùng nhãn") : i18n("Lưu")}
             </Button>
           </DialogFooter>
         </form>
@@ -236,6 +241,7 @@ export function ReviewSessionDialog({
   labels: TaxonomyLabel[];
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const refresh = useRefreshReports();
   const approved = useMemo(() => labels.filter((label) => label.status === "approved"), [labels]);
   const segments = approved.filter((label) => label.kind === "segment");
@@ -261,14 +267,14 @@ export function ReviewSessionDialog({
       }),
     onSuccess: () => {
       refresh();
-      toast.success("Đã lưu phân loại, báo cáo dùng phân loại này thay cho AI", {
+      toast.success(i18n("Đã lưu phân loại, báo cáo dùng phân loại này thay cho AI"), {
         action: {
-          label: "Hoàn tác",
+          label: i18n("Hoàn tác"),
           onClick: () => {
             undoAiSessionReview(sessionId)
               .then(() => {
                 refresh();
-                toast.success("Đã hoàn tác, phiên quay lại hàng chờ duyệt");
+                toast.success(i18n("Đã hoàn tác, phiên quay lại hàng chờ duyệt"));
               })
               .catch((error) => toast.error(errorMessage(error, "Chưa hoàn tác được.")));
           },
@@ -287,18 +293,18 @@ export function ReviewSessionDialog({
       <Dialog open={creating === null} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Phân loại phiên chat</DialogTitle>
+            <DialogTitle>{i18n("Phân loại phiên chat")}</DialogTitle>
             <DialogDescription>
-              Chọn phân khúc và chủ đề đúng. Báo cáo AI sẽ dùng lựa chọn của bạn thay cho AI.
+              {i18n("Chọn phân khúc và chủ đề đúng. Báo cáo AI sẽ dùng lựa chọn của bạn thay cho AI.")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="bg-muted/40 space-y-2 rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium tabular-nums">
-                Phiên {item.session_id ?? "—"}
+                {i18n("Phiên")} {item.session_id ?? "—"}
                 <span className="text-muted-foreground font-normal">
-                  {" "}· {item.channel ? channelLabel(item.channel) : "—"} · {formatNumber(item.turns)} lượt ·{" "}
+                  {" "}· {item.channel ? channelLabel(item.channel) : "—"} · {formatNumber(item.turns)} {i18n("lượt ·")}{" "}
                   {formatDateTime(item.last_seen)}
                 </span>
               </span>
@@ -308,22 +314,22 @@ export function ReviewSessionDialog({
                   target="_blank"
                   className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
                 >
-                  Xem hội thoại <ExternalLink className="size-3" aria-hidden />
+                  {i18n("Xem hội thoại")} <ExternalLink className="size-3" aria-hidden />
                 </Link>
               )}
             </div>
             <dl className="text-muted-foreground grid grid-cols-[6rem_1fr] gap-x-2 gap-y-1 text-xs">
-              <dt>AI xếp phân khúc</dt>
+              <dt>{i18n("AI xếp phân khúc")}</dt>
               <dd className="text-foreground">
-                {item.segment ?? "Chưa phân loại"}
+                {item.segment ?? i18n("Chưa phân loại")}
                 {item.segment_confidence !== null && item.segment && (
-                  <span className="text-muted-foreground"> ({formatPercent(item.segment_confidence * 100, 0)} tự tin)</span>
+                  <span className="text-muted-foreground"> ({formatPercent(item.segment_confidence * 100, 0)} {i18n("tự tin)")}</span>
                 )}
               </dd>
-              <dt>AI xếp chủ đề</dt>
+              <dt>{i18n("AI xếp chủ đề")}</dt>
               <dd className="text-foreground">
                 {item.topics.length === 0
-                  ? "Không khớp chủ đề nào"
+                  ? i18n("Không khớp chủ đề nào")
                   : item.topics
                       .map((row) => `${row.topic} (${formatPercent(row.score * 100, 0)})`)
                       .join(", ")}
@@ -334,9 +340,9 @@ export function ReviewSessionDialog({
           <div className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Phân khúc khách</Label>
+                <Label>{i18n("Phân khúc khách")}</Label>
                 <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setCreating("segment")}>
-                  <Plus className="size-3.5" /> Thêm phân khúc
+                  <Plus className="size-3.5" /> {i18n("Thêm phân khúc")}
                 </Button>
               </div>
               <Select value={segment} onValueChange={setSegment}>
@@ -344,7 +350,7 @@ export function ReviewSessionDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_SEGMENT}>Không thuộc phân khúc nào</SelectItem>
+                  <SelectItem value={NO_SEGMENT}>{i18n("Không thuộc phân khúc nào")}</SelectItem>
                   {segments.map((label) => (
                     <SelectItem key={label.id} value={label.name}>
                       {label.name}
@@ -356,14 +362,14 @@ export function ReviewSessionDialog({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Chủ đề khách hỏi</Label>
+                <Label>{i18n("Chủ đề khách hỏi")}</Label>
                 <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setCreating("topic")}>
-                  <Plus className="size-3.5" /> Thêm chủ đề
+                  <Plus className="size-3.5" /> {i18n("Thêm chủ đề")}
                 </Button>
               </div>
               {topics.length === 0 ? (
                 <p className="text-muted-foreground rounded-lg border border-dashed p-3 text-xs">
-                  Chưa có chủ đề nào. Bấm &quot;Thêm chủ đề&quot; để tạo.
+                  {i18n("Chưa có chủ đề nào. Bấm “Thêm chủ đề” để tạo.")}
                 </p>
               ) : (
                 <div className="grid max-h-56 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
@@ -395,7 +401,7 @@ export function ReviewSessionDialog({
               )}
               {picked.length === 0 && (
                 <p className="text-muted-foreground text-xs">
-                  Không chọn chủ đề nào nghĩa là phiên này không thuộc chủ đề nào (ví dụ khách chỉ chào hỏi).
+                  {i18n("Không chọn chủ đề nào nghĩa là phiên này không thuộc chủ đề nào (ví dụ khách chỉ chào hỏi).")}
                 </p>
               )}
             </div>
@@ -403,10 +409,10 @@ export function ReviewSessionDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button type="button" disabled={!sessionId || save.isPending} onClick={() => save.mutate()}>
-              {save.isPending ? "Đang lưu..." : "Lưu phân loại"}
+              {save.isPending ? i18n("Đang lưu...") : i18n("Lưu phân loại")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -442,12 +448,13 @@ function LabelRow({
   onEdit: () => void;
   onApprove: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const remove = useMutation({
     mutationFn: () => chatbotKgCoreService.deleteTaxonomyLabel(graphId, label.id),
     onSuccess: () => {
-      toast.success(`Đã xóa nhãn "${label.name}"`);
+      toast.success(i18n("Đã xóa nhãn \"{name}\"", { name: asText(label.name) }));
       void queryClient.invalidateQueries({ queryKey: taxonomyKey(graphId) });
     },
     onError: (error) => toast.error(errorMessage(error, "Chưa xóa được nhãn.")),
@@ -460,23 +467,23 @@ function LabelRow({
           <span className="text-sm font-medium">{label.name}</span>
           {label.status !== "approved" && (
             <Badge variant={label.status === "pending" ? "secondary" : "outline"} className="text-[11px]">
-              {STATUS_LABEL[label.status]}
+              {i18n(STATUS_LABEL[label.status])}
             </Badge>
           )}
         </div>
         {label.description && <p className="text-muted-foreground text-xs">{label.description}</p>}
         <p className="text-muted-foreground text-xs">
-          {formatNumber(label.hits)} phiên · {label.examples.length} câu ví dụ
-          {label.source === "llm" ? " · AI đề xuất" : ""}
+          {formatNumber(label.hits)} {i18n("phiên ·")} {label.examples.length} {i18n("câu ví dụ")}
+          {label.source === "llm" ? i18n(" · AI đề xuất") : ""}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {label.status !== "approved" && (
           <Button type="button" size="sm" variant="outline" className="h-7" onClick={onApprove}>
-            Duyệt
+            {i18n("Duyệt")}
           </Button>
         )}
-        <Button type="button" size="icon" variant="ghost" className="size-7" onClick={onEdit} aria-label="Sửa nhãn">
+        <Button type="button" size="icon" variant="ghost" className="size-7" onClick={onEdit} aria-label={i18n("Sửa nhãn")}>
           <Pencil className="size-3.5" />
         </Button>
         {confirming ? (
@@ -490,7 +497,7 @@ function LabelRow({
             onBlur={() => setConfirming(false)}
             autoFocus
           >
-            Xóa?
+            {i18n("Xóa?")}
           </Button>
         ) : (
           <Button
@@ -499,7 +506,7 @@ function LabelRow({
             variant="ghost"
             className="text-muted-foreground size-7"
             onClick={() => setConfirming(true)}
-            aria-label="Xóa nhãn"
+            aria-label={i18n("Xóa nhãn")}
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -518,6 +525,7 @@ export function TaxonomyDialog({
   labels: TaxonomyLabel[];
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [tab, setTab] = useState<TaxonomyKind>("topic");
   const [editing, setEditing] = useState<{ label?: TaxonomyLabel; approve?: boolean; kind?: TaxonomyKind } | null>(
     null,
@@ -529,10 +537,9 @@ export function TaxonomyDialog({
       <Dialog open={editing === null} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Bộ nhãn phân loại của AI</DialogTitle>
+            <DialogTitle>{i18n("Bộ nhãn phân loại của AI")}</DialogTitle>
             <DialogDescription>
-              AI xếp mỗi phiên chat vào một phân khúc khách và các chủ đề trong bộ nhãn này. Khi gặp phiên không khớp,
-              AI đề xuất nhãn mới để bạn duyệt.
+              {i18n("AI xếp mỗi phiên chat vào một phân khúc khách và các chủ đề trong bộ nhãn này. Khi gặp phiên không khớp, AI đề xuất nhãn mới để bạn duyệt.")}
             </DialogDescription>
           </DialogHeader>
           <Tabs value={tab} onValueChange={(value) => setTab(value as TaxonomyKind)}>
@@ -540,12 +547,12 @@ export function TaxonomyDialog({
               <TabsList>
                 {(["topic", "segment"] as const).map((kind) => (
                   <TabsTrigger key={kind} value={kind}>
-                    {KIND_LABEL[kind]} ({labels.filter((label) => label.kind === kind && label.status !== "rejected").length})
+                    {i18n(KIND_LABEL[kind])} ({labels.filter((label) => label.kind === kind && label.status !== "rejected").length})
                   </TabsTrigger>
                 ))}
               </TabsList>
               <Button type="button" size="sm" onClick={() => setEditing({ kind: tab })}>
-                <Plus className="size-3.5" /> Thêm {KIND_LABEL[tab].toLowerCase()}
+                <Plus className="size-3.5" /> {i18n("Thêm")} {KIND_LABEL[tab].toLowerCase()}
               </Button>
             </div>
             {(["topic", "segment"] as const).map((kind) => {
@@ -555,13 +562,13 @@ export function TaxonomyDialog({
               return (
                 <TabsContent key={kind} value={kind}>
                   {rows.length === 0 ? (
-                    <p className="text-muted-foreground py-8 text-center text-sm">Chưa có nhãn nào.</p>
+                    <p className="text-muted-foreground py-8 text-center text-sm">{i18n("Chưa có nhãn nào.")}</p>
                   ) : (
                     <ul className="max-h-[55vh] divide-y overflow-y-auto pr-1">
                       {rows.map((label) => (
                         <LabelRow
                           key={label.id}
-                          label={label}
+                          label={i18n(label)}
                           graphId={graphId}
                           onEdit={() => setEditing({ label })}
                           onApprove={() => setEditing({ label, approve: true })}
@@ -578,7 +585,7 @@ export function TaxonomyDialog({
       {editing && (
         <LabelDialog
           graphId={graphId}
-          label={editing.label}
+          label={i18n(editing.label)}
           kind={editing.kind}
           approve={editing.approve}
           onClose={() => setEditing(null)}

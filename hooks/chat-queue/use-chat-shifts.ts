@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -48,7 +49,7 @@ export function useSaveShift() {
         ? chatQueueService.updateShift(id, payload)
         : chatQueueService.createShift(payload),
     onSuccess: () => {
-      toast.success("Đã lưu ca trực");
+      toast.success(tr("Đã lưu ca trực"));
       refresh();
     },
     onError: (error) =>
@@ -61,7 +62,7 @@ export function useDeleteShift() {
   return useMutation({
     mutationFn: (id: string) => chatQueueService.deleteShift(id),
     onSuccess: () => {
-      toast.success("Đã xóa ca trực");
+      toast.success(tr("Đã xóa ca trực"));
       refresh();
     },
     onError: (error) => toast.error(errorText(error, "Chưa xóa được ca trực.")),
@@ -73,7 +74,7 @@ export function useAddOverride() {
   return useMutation({
     mutationFn: chatQueueService.addOverride,
     onSuccess: () => {
-      toast.success("Đã thêm ngoại lệ");
+      toast.success(tr("Đã thêm ngoại lệ"));
       refresh();
     },
     onError: (error) =>

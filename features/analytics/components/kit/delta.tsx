@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DeltaInfo, Tone } from "@/features/analytics/lib/format";
@@ -22,10 +25,11 @@ export function Delta({
   suffix?: string;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   if (!delta) {
     return (
       <span className={cn("text-muted-foreground text-xs", className)}>
-        Chưa có kỳ trước để so sánh
+        {i18n("Chưa có kỳ trước để so sánh")}
       </span>
     );
   }
@@ -42,7 +46,7 @@ export function Delta({
         style={{ color: TONE_COLOR[delta.tone] }}
       >
         <Icon className="size-3.5" strokeWidth={2.25} aria-hidden />
-        {delta.text}
+        {i18n(delta.text)}
       </span>
       {suffix && <span className="text-muted-foreground hidden sm:inline">{suffix}</span>}
     </span>

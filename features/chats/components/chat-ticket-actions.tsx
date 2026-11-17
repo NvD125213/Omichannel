@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Plus, Sparkles, TicketCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,6 +70,7 @@ function CreateTicketDialog({
   conversationId: number;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const { user } = useAuth();
   const [title, setTitle] = useState(`Hỗ trợ ${conversation.name}`);
@@ -116,9 +121,9 @@ function CreateTicketDialog({
           if (response.status_code >= 400) return;
           const { id, code } = response.data;
           track("ticket_from_chat");
-          toast.success(`Đã tạo ticket ${code}`, {
+          toast.success(i18n("Đã tạo ticket {code}", { code: asText(code) }), {
             action: {
-              label: "Mở ticket",
+              label: i18n("Mở ticket"),
               onClick: () => router.push(`/tickets/${id}`),
             },
           });
@@ -131,10 +136,9 @@ function CreateTicketDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Tạo ticket từ hội thoại</DialogTitle>
+          <DialogTitle>{i18n("Tạo ticket từ hội thoại")}</DialogTitle>
           <DialogDescription>
-            Ticket được gắn với hội thoại này và tự khớp khách hàng theo số điện
-            thoại hoặc email.
+            {i18n("Ticket được gắn với hội thoại này và tự khớp khách hàng theo số điện thoại hoặc email.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -155,11 +159,11 @@ function CreateTicketDialog({
               onClick={() => fillDraft.mutate()}
             >
               <Sparkles className="size-4" />
-              Điền bằng AI
+              {i18n("Điền bằng AI")}
             </Button>
           )}
           <div className="space-y-2">
-            <Label htmlFor="chat-ticket-title">Tiêu đề</Label>
+            <Label htmlFor="chat-ticket-title">{i18n("Tiêu đề")}</Label>
             <Input
               id="chat-ticket-title"
               value={title}
@@ -170,7 +174,7 @@ function CreateTicketDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="chat-ticket-description">Mô tả</Label>
+            <Label htmlFor="chat-ticket-description">{i18n("Mô tả")}</Label>
             <Textarea
               id="chat-ticket-description"
               value={description}
@@ -182,7 +186,7 @@ function CreateTicketDialog({
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Mức ưu tiên</Label>
+              <Label>{i18n("Mức ưu tiên")}</Label>
               <Select value={priority} onValueChange={setPriority}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -190,20 +194,20 @@ function CreateTicketDialog({
                 <SelectContent>
                   {PRIORITIES.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {i18n(item.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Luồng xử lý</Label>
+              <Label>{i18n("Luồng xử lý")}</Label>
               <Select value={flowId} onValueChange={setFlowId}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_FLOW}>Không dùng luồng</SelectItem>
+                  <SelectItem value={NO_FLOW}>{i18n("Không dùng luồng")}</SelectItem>
                   {flows.map((flow) => (
                     <SelectItem key={flow.id} value={flow.id}>
                       {flow.name}
@@ -214,7 +218,7 @@ function CreateTicketDialog({
             </div>
           </div>
           <div className="rounded-md border px-3 py-2 text-sm">
-            <p className="text-muted-foreground text-xs">Khách hàng</p>
+            <p className="text-muted-foreground text-xs">{i18n("Khách hàng")}</p>
             {customerContext?.customer ? (
               <p className="font-medium">{customerContext.customer.name}</p>
             ) : contactSummary ? (
@@ -224,33 +228,32 @@ function CreateTicketDialog({
                 </span>
                 <span className="text-muted-foreground">
                   {" "}
-                  ({contactSummary}), sẽ tạo khách hàng mới
+                  ({contactSummary}{i18n("), sẽ tạo khách hàng mới")}
                 </span>
               </p>
             ) : (
               <p className="text-muted-foreground">
-                Liên hệ chưa có số điện thoại hoặc email nên chưa gắn được khách
-                hàng.
+                {i18n("Liên hệ chưa có số điện thoại hoặc email nên chưa gắn được khách hàng.")}
               </p>
             )}
           </div>
           <p className="text-muted-foreground text-xs">
             {hasFlow
-              ? "Ticket sẽ được giao theo bước đầu của luồng."
-              : "Ticket sẽ được giao cho bạn."}
+              ? i18n("Ticket sẽ được giao theo bước đầu của luồng.")
+              : i18n("Ticket sẽ được giao cho bạn.")}
           </p>
         </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
             disabled={!title.trim() || createTicket.isPending}
             onClick={submit}
           >
-            {createTicket.isPending ? "Đang tạo..." : "Tạo ticket"}
+            {createTicket.isPending ? i18n("Đang tạo...") : i18n("Tạo ticket")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -299,6 +302,7 @@ export function ChatTicketActions({
 }: {
   actions: ChatTicketActionsState;
 }) {
+  const { tx: i18n } = useLocale();
   const { conversationId, canCreate, tickets, openCreate } = actions;
   if (conversationId === null) return null;
 
@@ -312,7 +316,7 @@ export function ChatTicketActions({
               <Badge variant="secondary" className="h-5 px-1.5">
                 {tickets.length}
               </Badge>
-              <span className="sr-only">Ticket của hội thoại</span>
+              <span className="sr-only">{i18n("Ticket của hội thoại")}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
@@ -341,12 +345,12 @@ export function ChatTicketActions({
           variant="outline"
           size="sm"
           className="h-8"
-          title="Tạo ticket"
+          title={i18n("Tạo ticket")}
           onClick={openCreate}
         >
           <Plus className="size-4" />
           <span className="sr-only @2xl/chat-header:not-sr-only">
-            Tạo ticket
+            {i18n("Tạo ticket")}
           </span>
         </Button>
       )}
@@ -360,6 +364,7 @@ export function TicketMenuItems({
 }: {
   actions: ChatTicketActionsState;
 }) {
+  const { tx: i18n } = useLocale();
   const { conversationId, canCreate, tickets, openCreate } = actions;
   if (conversationId === null) return null;
   if (tickets.length === 0 && !canCreate) return null;
@@ -369,7 +374,7 @@ export function TicketMenuItems({
       {tickets.length > 0 && (
         <>
           <DropdownMenuLabel className="text-muted-foreground text-xs">
-            Ticket của hội thoại ({tickets.length})
+            {i18n("Ticket của hội thoại (")}{tickets.length})
           </DropdownMenuLabel>
           {tickets.map((ticket) => (
             <DropdownMenuItem key={ticket.id} asChild>
@@ -389,7 +394,7 @@ export function TicketMenuItems({
       {canCreate && (
         <DropdownMenuItem className="cursor-pointer" onSelect={openCreate}>
           <Plus className="size-4" />
-          Tạo ticket
+          {i18n("Tạo ticket")}
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator />

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -102,6 +104,7 @@ const BOT_BEHAVIORS = [
 type SettingsTenantValues = z.infer<typeof settingsTenantSchema>;
 
 export default function SettingsTenantPage() {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const { data: user, isPending: isUserPending } = useMe();
   const { hasPermission } = useAuth();
@@ -194,7 +197,7 @@ export default function SettingsTenantPage() {
   if (isUserPending || isPlatformAdmin) {
     return (
       <ContentSection
-        title="Trạng thái doanh nghiệp"
+        title={i18n("Trạng thái doanh nghiệp")}
         desc="Thông tin doanh nghiệp hiện tại của bạn."
       >
         <div className="space-y-4">
@@ -208,7 +211,7 @@ export default function SettingsTenantPage() {
 
   return (
     <ContentSection
-      title="Trạng thái doanh nghiệp"
+      title={i18n("Trạng thái doanh nghiệp")}
       desc="Xem thông tin doanh nghiệp. Chỉnh chatbot, người phản hồi mặc định và đánh giá hội thoại khi có quyền cập nhật."
       innerClassName="lg:max-w-4xl"
     >
@@ -220,11 +223,11 @@ export default function SettingsTenantPage() {
         </div>
       ) : !tenant ? (
         <p className="text-sm text-muted-foreground">
-          Không tìm thấy thông tin doanh nghiệp của tài khoản này.
+          {i18n("Không tìm thấy thông tin doanh nghiệp của tài khoản này.")}
         </p>
       ) : !settings ? (
         <p className="text-sm text-muted-foreground">
-          Không lấy được cài đặt vận hành của doanh nghiệp.
+          {i18n("Không lấy được cài đặt vận hành của doanh nghiệp.")}
         </p>
       ) : (
         <Form {...form}>
@@ -237,12 +240,12 @@ export default function SettingsTenantPage() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tên doanh nghiệp</FormLabel>
+                  <FormLabel>{i18n("Tên doanh nghiệp")}</FormLabel>
                   <FormControl>
                     <Input {...field} disabled />
                   </FormControl>
                   <FormDescription>
-                    Tên doanh nghiệp do quản trị nền tảng cấu hình.
+                    {i18n("Tên doanh nghiệp do quản trị nền tảng cấu hình.")}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -254,12 +257,12 @@ export default function SettingsTenantPage() {
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mô tả</FormLabel>
+                  <FormLabel>{i18n("Mô tả")}</FormLabel>
                   <FormControl>
                     <Input {...field} disabled />
                   </FormControl>
                   <FormDescription>
-                    Mô tả không thể chỉnh sửa tại đây.
+                    {i18n("Mô tả không thể chỉnh sửa tại đây.")}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -267,7 +270,7 @@ export default function SettingsTenantPage() {
             />
 
             <FormItem>
-              <FormLabel>Trạng thái hoạt động</FormLabel>
+              <FormLabel>{i18n("Trạng thái hoạt động")}</FormLabel>
               <div className="mt-1">
                 <Badge
                   variant={tenant.is_active ? "outline" : "destructive"}
@@ -275,11 +278,11 @@ export default function SettingsTenantPage() {
                     tenant.is_active ? "border-green-500 text-green-600" : ""
                   }
                 >
-                  {tenant.is_active ? "Đang hoạt động" : "Ngừng hoạt động"}
+                  {tenant.is_active ? i18n("Đang hoạt động") : i18n("Ngừng hoạt động")}
                 </Badge>
               </div>
               <FormDescription>
-                Trạng thái được lấy từ hệ thống, không thể chỉnh sửa tại đây.
+                {i18n("Trạng thái được lấy từ hệ thống, không thể chỉnh sửa tại đây.")}
               </FormDescription>
             </FormItem>
 
@@ -288,7 +291,7 @@ export default function SettingsTenantPage() {
               name="default_responder"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Người phản hồi mặc định</FormLabel>
+                  <FormLabel>{i18n("Người phản hồi mặc định")}</FormLabel>
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
@@ -296,7 +299,7 @@ export default function SettingsTenantPage() {
                   >
                     <FormControl>
                       <SelectTrigger className="w-full cursor-pointer">
-                        <SelectValue placeholder="Chọn người phản hồi" />
+                        <SelectValue placeholder={i18n("Chọn người phản hồi")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -305,7 +308,7 @@ export default function SettingsTenantPage() {
                     </SelectContent>
                   </Select>
                   <FormDescription>
-                    Cuộc hội thoại mới sẽ ưu tiên bot hoặc agent.
+                    {i18n("Cuộc hội thoại mới sẽ ưu tiên bot hoặc agent.")}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -318,8 +321,8 @@ export default function SettingsTenantPage() {
               render={({ field }) => (
                 <ToggleSetting
                   icon={Bot}
-                  label="Kích hoạt chatbot"
-                  description="Bật hoặc tắt chatbot cho doanh nghiệp này."
+                  label={i18n("Kích hoạt chatbot")}
+                  description={i18n("Bật hoặc tắt chatbot cho doanh nghiệp này.")}
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   disabled={!canEdit}
@@ -335,8 +338,8 @@ export default function SettingsTenantPage() {
                 render={({ field }) => (
                   <ToggleSetting
                     icon={Bot}
-                    label={item.label}
-                    description={item.description}
+                    label={i18n(item.label)}
+                    description={i18n(item.description)}
                     checked={field.value}
                     onCheckedChange={field.onChange}
                     disabled={!canEdit || !form.watch("chatbot_enabled")}
@@ -351,10 +354,9 @@ export default function SettingsTenantPage() {
                   <Clock className="size-4" />
                 </div>
                 <div className="min-w-0 space-y-1.5">
-                  <p className="text-sm font-semibold leading-none">Giờ làm việc</p>
+                  <p className="text-sm font-semibold leading-none">{i18n("Giờ làm việc")}</p>
                   <p className="text-muted-foreground text-sm">
-                    Dùng để tính hạn công việc bot tạo khi khách không hẹn giờ: khách nhắn ngoài giờ thì hạn rơi vào đầu
-                    giờ làm kế tiếp.
+                    {i18n("Dùng để tính hạn công việc bot tạo khi khách không hẹn giờ: khách nhắn ngoài giờ thì hạn rơi vào đầu giờ làm kế tiếp.")}
                   </p>
                 </div>
               </div>
@@ -364,7 +366,7 @@ export default function SettingsTenantPage() {
                   name="work_start"
                   render={({ field }) => (
                     <FormItem className="w-32">
-                      <FormLabel className="text-xs">Bắt đầu</FormLabel>
+                      <FormLabel className="text-xs">{i18n("Bắt đầu")}</FormLabel>
                       <FormControl>
                         <Input type="time" disabled={!canEdit} {...field} />
                       </FormControl>
@@ -377,7 +379,7 @@ export default function SettingsTenantPage() {
                   name="work_end"
                   render={({ field }) => (
                     <FormItem className="w-32">
-                      <FormLabel className="text-xs">Kết thúc</FormLabel>
+                      <FormLabel className="text-xs">{i18n("Kết thúc")}</FormLabel>
                       <FormControl>
                         <Input type="time" disabled={!canEdit} {...field} />
                       </FormControl>
@@ -390,8 +392,8 @@ export default function SettingsTenantPage() {
                   name="work_days"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Ngày làm việc</FormLabel>
-                      <div role="group" aria-label="Ngày làm việc" className="flex flex-wrap gap-1">
+                      <FormLabel className="text-xs">{i18n("Ngày làm việc")}</FormLabel>
+                      <div role="group" aria-label={i18n("Ngày làm việc")} className="flex flex-wrap gap-1">
                         {WEEKDAYS.map((label, day) => {
                           const on = field.value.includes(day);
                           return (
@@ -411,7 +413,7 @@ export default function SettingsTenantPage() {
                                 )
                               }
                             >
-                              {label}
+                              {i18n(label)}
                             </Button>
                           );
                         })}
@@ -429,8 +431,8 @@ export default function SettingsTenantPage() {
               render={({ field }) => (
                 <ToggleSetting
                   icon={Star}
-                  label="Đánh giá hội thoại (CSAT)"
-                  description="Cho phép khách hàng đánh giá sau khi kết thúc hội thoại."
+                  label={i18n("Đánh giá hội thoại (CSAT)")}
+                  description={i18n("Cho phép khách hàng đánh giá sau khi kết thúc hội thoại.")}
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   disabled={!canEdit}
@@ -444,7 +446,7 @@ export default function SettingsTenantPage() {
                 className="cursor-pointer"
                 disabled={updateSettings.isPending}
               >
-                {updateSettings.isPending ? "Đang lưu..." : "Lưu cài đặt"}
+                {updateSettings.isPending ? i18n("Đang lưu...") : i18n("Lưu cài đặt")}
               </Button>
             </PermissionGuard>
           </form>
@@ -469,6 +471,7 @@ function ToggleSetting({
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <FormItem className="flex items-start justify-between gap-4 rounded-xl border border-border/80 bg-muted/15 p-4">
       <div className="flex min-w-0 items-start gap-3">
@@ -485,7 +488,7 @@ function ToggleSetting({
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <FormLabel className="text-sm font-semibold leading-none">
-              {label}
+              {i18n(label)}
             </FormLabel>
             <Badge
               variant="outline"
@@ -496,7 +499,7 @@ function ToggleSetting({
                   : "border-border bg-background text-muted-foreground",
               )}
             >
-              {checked ? "Đang bật" : "Đã tắt"}
+              {checked ? i18n("Đang bật") : i18n("Đã tắt")}
             </Badge>
           </div>
           <FormDescription className="text-xs leading-relaxed">

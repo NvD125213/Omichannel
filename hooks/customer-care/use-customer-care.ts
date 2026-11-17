@@ -1,3 +1,4 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import {
   keepPreviousData,
   useMutation,
@@ -15,6 +16,8 @@ import {
   type CareSettingsUpdate,
   type HealthRule,
   type ListCareCustomersParams,
+  type ListOccasionsParams,
+  type OccasionPayload,
   customerCareService,
 } from "@/services/customer-care/service";
 
@@ -68,7 +71,7 @@ export function useSaveHealthRules() {
       customerCareService.saveHealthRules(rules),
     onSuccess: () => {
       toast.success(
-        "Đã lưu quy tắc. Tình trạng khách được tính lại trong vài phút.",
+        tr("Đã lưu quy tắc. Tình trạng khách được tính lại trong vài phút."),
       );
       invalidate();
     },
@@ -82,7 +85,7 @@ export function useResetHealthRules() {
   return useMutation({
     mutationFn: () => customerCareService.resetHealthRules(),
     onSuccess: () => {
-      toast.success("Đã quay về bộ quy tắc mặc định");
+      toast.success(tr("Đã quay về bộ quy tắc mặc định"));
       invalidate();
     },
     onError: (error) =>
@@ -133,7 +136,7 @@ export function useUpdateCareSettings() {
     mutationFn: (payload: CareSettingsUpdate) =>
       customerCareService.updateSettings(payload),
     onSuccess: () => {
-      toast.success("Đã lưu cài đặt");
+      toast.success(tr("Đã lưu cài đặt"));
       invalidate();
     },
     onError: (error) =>
@@ -142,7 +145,9 @@ export function useUpdateCareSettings() {
 }
 
 function rescheduledText(count: number | undefined) {
-  return count ? ` Đã tính lại hạn cho ${count} khách.` : "";
+  return count
+    ? tr(" Đã tính lại hạn cho {count} khách.", { count: asText(count) })
+    : "";
 }
 
 export function useCreateCareRule() {
@@ -152,7 +157,9 @@ export function useCreateCareRule() {
       customerCareService.createRule(payload),
     onSuccess: (rule) => {
       toast.success(
-        `Đã tạo quy tắc.${rescheduledText(rule.customers_rescheduled)}`,
+        tr("Đã tạo quy tắc.{v0}", {
+          v0: asText(rescheduledText(rule.customers_rescheduled)),
+        }),
       );
       invalidate();
     },
@@ -173,7 +180,9 @@ export function useUpdateCareRule() {
     }) => customerCareService.updateRule(id, payload),
     onSuccess: (rule) => {
       toast.success(
-        `Đã lưu quy tắc.${rescheduledText(rule.customers_rescheduled)}`,
+        tr("Đã lưu quy tắc.{v0}", {
+          v0: asText(rescheduledText(rule.customers_rescheduled)),
+        }),
       );
       invalidate();
     },
@@ -188,7 +197,9 @@ export function useDeleteCareRule() {
     mutationFn: (id: string) => customerCareService.deleteRule(id),
     onSuccess: (result) => {
       toast.success(
-        `Đã xóa quy tắc.${rescheduledText(result.customers_rescheduled)}`,
+        tr("Đã xóa quy tắc.{v0}", {
+          v0: asText(rescheduledText(result.customers_rescheduled)),
+        }),
       );
       invalidate();
     },
@@ -208,7 +219,7 @@ export function useUpdateCareGroup() {
       payload: { leader_id?: string | null; deputy_id?: string | null };
     }) => customerCareService.updateGroup(id, payload),
     onSuccess: () => {
-      toast.success("Đã lưu nhóm");
+      toast.success(tr("Đã lưu nhóm"));
       invalidate();
     },
     onError: (error) =>
@@ -229,5 +240,57 @@ export function useUpdateCareCustomer() {
     onSuccess: () => invalidate(),
     onError: (error) =>
       toast.error(errorText(error, "Chưa lưu được. Bạn thử lại nhé.")),
+  });
+}
+
+export function useCareOccasions(
+  params: ListOccasionsParams,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: [...CUSTOMER_CARE_KEY, "occasions", params],
+    queryFn: () => customerCareService.occasions(params),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    enabled: options?.enabled,
+  });
+}
+
+/** Thêm (không có `id`) hoặc sửa một dịp chăm sóc */
+export function useSaveOccasion(customerId: string) {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id?: string;
+      payload: OccasionPayload;
+    }) => {
+      if (!id) return customerCareService.createOccasion(customerId, payload);
+      // Loại dịp không đổi được sau khi tạo
+      const changes: Partial<OccasionPayload> = { ...payload };
+      delete changes.kind;
+      return customerCareService.updateOccasion(id, changes);
+    },
+    onSuccess: (_data, { id }) => {
+      toast.success(id ? "Đã lưu dịp chăm sóc" : "Đã thêm dịp chăm sóc");
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa lưu được dịp. Bạn thử lại nhé.")),
+  });
+}
+
+export function useDeleteOccasion() {
+  const invalidate = useInvalidateCare();
+  return useMutation({
+    mutationFn: (id: string) => customerCareService.deleteOccasion(id),
+    onSuccess: () => {
+      toast.success(tr("Đã xóa dịp chăm sóc"));
+      invalidate();
+    },
+    onError: (error) =>
+      toast.error(errorText(error, "Chưa xóa được dịp. Bạn thử lại nhé.")),
   });
 }

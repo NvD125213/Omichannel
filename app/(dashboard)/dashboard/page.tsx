@@ -9,12 +9,14 @@ import {
   type StartEndDateTimeValue,
 } from "@/components/start-and-end-datetime-picker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLocale } from "@/contexts/locale-context";
 import { TodayDashboard } from "@/features/dashboard/today/today-dashboard";
 import { OnboardingChecklist } from "@/features/dashboard2/components/onboarding-checklist";
 import { OverviewReport } from "@/features/dashboard2/components/overview-report";
 
 /** Báo cáo hội thoại theo khoảng ngày (trước đây là cả trang). Số liệu chi tiết hơn nằm ở menu Báo cáo. */
 function ActivityReport() {
+  const { t } = useLocale();
   const [value, setValue] = useState<StartEndDateTimeValue>(
     getDefaultLast7DaysRange,
   );
@@ -27,14 +29,14 @@ function ActivityReport() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-        <p className="text-muted-foreground text-sm">
-          Hội thoại đang hoạt động và các chỉ số chính theo khoảng thời gian.
+        <p className="text-muted-foreground min-w-0 text-sm text-pretty">
+          {t("Hội thoại đang hoạt động và các chỉ số chính theo khoảng thời gian.")}
         </p>
         <StartAndEndDateTimePicker
           value={value}
           onChange={setValue}
           numberOfMonths={2}
-          placeholder="Chọn khoảng thời gian"
+          placeholder={t("Chọn khoảng thời gian")}
           align="end"
           className="shrink-0"
         />
@@ -48,6 +50,7 @@ function ActivityReport() {
  * Mặc định là "Hôm nay": việc của chính người dùng, xếp theo độ gấp. Báo cáo theo kỳ giữ ở tab "Hoạt động".
  */
 export default function DashboardPage() {
+  const { t } = useLocale();
   const [query, setQuery] = useQueryParams({
     tab: withDefault(StringParam, "today"),
   });
@@ -63,8 +66,8 @@ export default function DashboardPage() {
       <div className="flex flex-col justify-between gap-3 px-4 py-4 md:flex-row md:items-center lg:px-6">
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
         <TabsList>
-          <TabsTrigger value="today">Hôm nay</TabsTrigger>
-          <TabsTrigger value="activity">Hoạt động</TabsTrigger>
+          <TabsTrigger value="today">{t("Hôm nay")}</TabsTrigger>
+          <TabsTrigger value="activity">{t("Hoạt động")}</TabsTrigger>
         </TabsList>
       </div>
 

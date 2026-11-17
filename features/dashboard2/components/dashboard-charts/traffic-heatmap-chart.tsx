@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Card,
   CardContent,
@@ -72,6 +74,7 @@ export function TrafficHeatmapChart({
   ariaLabel,
   defaultHourMode = "all",
 }: TrafficHeatmapChartProps) {
+  const { tx: i18n } = useLocale();
   const { user } = useAuth();
   const tenantId = user?.tenant_id ?? "";
   const [hourMode, setHourMode] =
@@ -138,9 +141,9 @@ export function TrafficHeatmapChart({
       <CardHeader className="gap-3 px-4 pt-4 pb-0 sm:px-5 sm:pt-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <CardTitle className="text-base font-bold">{title}</CardTitle>
+            <CardTitle className="text-base font-bold">{i18n(title)}</CardTitle>
             <CardDescription>
-              {parsed.timezone ? `Heatmap · ${parsed.timezone}` : description}
+              {parsed.timezone ? `Heatmap · ${parsed.timezone}` : i18n(description)}
             </CardDescription>
           </div>
 
@@ -154,7 +157,7 @@ export function TrafficHeatmapChart({
               setHourMode(value as ConversationTrafficHourMode);
             }}
             className="w-full justify-start sm:w-auto"
-            aria-label="Chế độ gộp giờ"
+            aria-label={i18n("Chế độ gộp giờ")}
           >
             {HOUR_MODE_OPTIONS.map((option) => (
               <ToggleGroupItem
@@ -162,7 +165,7 @@ export function TrafficHeatmapChart({
                 value={option.value}
                 className="flex-1 px-2.5 text-xs sm:flex-none"
               >
-                {option.label}
+                {i18n(option.label)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -174,11 +177,11 @@ export function TrafficHeatmapChart({
           <Skeleton className="h-80 w-full rounded-lg" />
         ) : isError && !data ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
-            {errorLabel}
+            {i18n(errorLabel)}
           </p>
         ) : display.chartData.length === 0 || display.dates.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
-            Không có dữ liệu trong khoảng thời gian đã chọn.
+            {i18n("Không có dữ liệu trong khoảng thời gian đã chọn.")}
           </p>
         ) : (
           <TooltipProvider delayDuration={100}>
@@ -212,7 +215,7 @@ export function TrafficHeatmapChart({
                       className="sticky top-0 z-10 flex h-7 items-end justify-center bg-card pb-1 text-center text-xs font-medium text-muted-foreground"
                       role="columnheader"
                     >
-                      {series.label}
+                      {i18n(series.label)}
                     </div>
                   ))}
 
@@ -244,15 +247,15 @@ export function TrafficHeatmapChart({
                                       }
                                     : undefined
                                 }
-                                aria-label={`${series.label} · ${row.hour}: ${value} ${unitLabel}`}
+                                aria-label={`${i18n(series.label)} · ${row.hour}: ${value} ${i18n(unitLabel)}`}
                               />
                             </TooltipTrigger>
                             <TooltipContent side="top" className="text-xs">
                               <p className="font-medium">
-                                {series.label} · {row.hour}
+                                {i18n(series.label)} · {row.hour}
                               </p>
                               <p className="opacity-80">
-                                {value} {unitLabel}
+                                {value} {i18n(unitLabel)}
                               </p>
                             </TooltipContent>
                           </Tooltip>
@@ -264,7 +267,7 @@ export function TrafficHeatmapChart({
               </div>
 
               <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
-                <span>Thấp</span>
+                <span>{i18n("Thấp")}</span>
                 <div className="flex overflow-hidden rounded-sm">
                   {[0, 0.25, 0.5, 0.75, 1].map((step) => (
                     <span
@@ -279,7 +282,7 @@ export function TrafficHeatmapChart({
                     />
                   ))}
                 </div>
-                <span>Cao</span>
+                <span>{i18n("Cao")}</span>
                 {maxValue > 0 ? (
                   <span className="tabular-nums">(max {maxValue})</span>
                 ) : null}
@@ -287,14 +290,14 @@ export function TrafficHeatmapChart({
 
               {!display.hasData ? (
                 <p className="text-muted-foreground mt-2 text-center text-xs">
-                  {emptyLabel}
+                  {i18n(emptyLabel)}
                 </p>
               ) : null}
             </div>
 
             {showRefreshing ? (
               <p className="text-muted-foreground absolute inset-x-0 top-3 text-center text-[11px]">
-                Đang cập nhật…
+                {i18n("Đang cập nhật…")}
               </p>
             ) : null}
           </TooltipProvider>

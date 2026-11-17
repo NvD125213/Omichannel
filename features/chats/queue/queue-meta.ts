@@ -1,3 +1,4 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import type { QueueBlock, QueueReason } from "@/services/chat-queue/service";
 
 export const REASON_LABEL: Record<QueueReason, string> = {
@@ -20,10 +21,16 @@ export function waitText(iso: string, now: number) {
     0,
     Math.floor((now - new Date(iso).getTime()) / 60_000),
   );
-  if (minutes < 1) return "dưới 1 phút";
-  if (minutes < 60) return `${minutes} phút`;
+  if (minutes < 1) return tr("dưới 1 phút");
+  if (minutes < 60) return tr("{minutes} phút", { minutes: asText(minutes) });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours < 24) return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
-  return `${Math.floor(hours / 24)} ngày`;
+  if (hours < 24)
+    return rest
+      ? tr("{hours} giờ {rest} phút", {
+          hours: asText(hours),
+          rest: asText(rest),
+        })
+      : tr("{hours} giờ", { hours: asText(hours) });
+  return tr("{v0} ngày", { v0: asText(Math.floor(hours / 24)) });
 }

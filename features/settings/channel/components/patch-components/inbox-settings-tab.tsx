@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { CSSProperties } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Sketch } from "@uiw/react-color";
@@ -80,6 +82,7 @@ export function InboxSettingsTab({
   onSubmit,
   watched,
 }: InboxSettingsTabProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} className="space-y-6 pb-6">
@@ -95,9 +98,9 @@ export function InboxSettingsTab({
               {channelKey === "website" ? (
                 <section className="space-y-3">
                   <div className="space-y-0.5">
-                    <h3 className="text-sm font-medium">Cấu hình widget</h3>
+                    <h3 className="text-sm font-medium">{i18n("Cấu hình widget")}</h3>
                     <p className="text-xs text-muted-foreground">
-                      Chỉnh sửa bên trái, xem trước bên phải.
+                      {i18n("Chỉnh sửa bên trái, xem trước bên phải.")}
                     </p>
                   </div>
 
@@ -114,13 +117,13 @@ export function InboxSettingsTab({
                       name="name"
                       render={({ field }) => (
                         <FormItem className="gap-1.5">
-                          <FormLabel className="text-xs">Tên kênh</FormLabel>
+                          <FormLabel className="text-xs">{i18n("Tên kênh")}</FormLabel>
                           <FormControl>
                             <Input
                               {...field}
                               disabled={isBusy}
                               className={INPUT_CLASSNAME}
-                              placeholder="Nhập tên kênh"
+                              placeholder={i18n("Nhập tên kênh")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -151,14 +154,14 @@ export function InboxSettingsTab({
                       render={({ field }) => (
                         <FormItem className="gap-1.5">
                           <FormLabel className="text-xs">
-                            Tiêu đề chào mừng
+                            {i18n("Tiêu đề chào mừng")}
                           </FormLabel>
                           <FormControl>
                             <Input
                               {...field}
                               disabled={isBusy}
                               className={INPUT_CLASSNAME}
-                              placeholder="Xin chào!"
+                              placeholder={i18n("Xin chào!")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -171,7 +174,7 @@ export function InboxSettingsTab({
                       render={({ field }) => (
                         <FormItem className="gap-1.5">
                           <FormLabel className="text-xs">
-                            Thời gian phản hồi
+                            {i18n("Thời gian phản hồi")}
                           </FormLabel>
                           <Select
                             value={field.value}
@@ -191,7 +194,7 @@ export function InboxSettingsTab({
                                   key={option.value}
                                   value={option.value}
                                 >
-                                  {option.label}
+                                  {i18n(option.label)}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -208,7 +211,7 @@ export function InboxSettingsTab({
                     render={({ field }) => (
                       <FormItem className="gap-1.5">
                         <FormLabel className="text-xs">
-                          Mô tả chào mừng
+                          {i18n("Mô tả chào mừng")}
                         </FormLabel>
                         <FormControl>
                           <Textarea
@@ -220,7 +223,7 @@ export function InboxSettingsTab({
                               TEXTAREA_CLASSNAME,
                               "min-h-14 resize-y",
                             )}
-                            placeholder="Chúng tôi sẵn sàng hỗ trợ bạn."
+                            placeholder={i18n("Chúng tôi sẵn sàng hỗ trợ bạn.")}
                           />
                         </FormControl>
                         <FormMessage />
@@ -234,7 +237,7 @@ export function InboxSettingsTab({
                       name="widget_color"
                       render={({ field }) => (
                         <FormItem className="gap-1.5">
-                          <FormLabel className="text-xs">Màu widget</FormLabel>
+                          <FormLabel className="text-xs">{i18n("Màu widget")}</FormLabel>
                           <div className="space-y-2">
                             <button
                               type="button"
@@ -296,7 +299,7 @@ export function InboxSettingsTab({
                         <FormItem className="gap-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <FormLabel className="text-xs">
-                              Tin nhắn chào
+                              {i18n("Tin nhắn chào")}
                             </FormLabel>
                             <FormField
                               control={form.control}
@@ -304,7 +307,7 @@ export function InboxSettingsTab({
                               render={({ field: toggle }) => (
                                 <FormItem className="flex flex-row items-center gap-2 space-y-0">
                                   <FormLabel className="text-xs text-muted-foreground">
-                                    Bật
+                                    {i18n("Bật")}
                                   </FormLabel>
                                   <FormControl>
                                     <Switch
@@ -326,7 +329,7 @@ export function InboxSettingsTab({
                                 TEXTAREA_CLASSNAME,
                                 "min-h-14 resize-y",
                               )}
-                              placeholder="Xin chào! Chúng tôi có thể giúp gì cho bạn?"
+                              placeholder={i18n("Xin chào! Chúng tôi có thể giúp gì cho bạn?")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -359,7 +362,7 @@ export function InboxSettingsTab({
                         render={({ field }) => (
                           <FormItem className="flex flex-row items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-2">
                             <FormLabel className="mb-0 text-xs font-normal">
-                              {item.label}
+                              {i18n(item.label)}
                             </FormLabel>
                             <FormControl>
                               <Switch
@@ -382,7 +385,7 @@ export function InboxSettingsTab({
                     render={({ field }) => (
                       <FormItem className="gap-1.5">
                         <FormLabel className="text-xs">
-                          Tính năng widget
+                          {i18n("Tính năng widget")}
                         </FormLabel>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {FEATURE_FLAGS.map((feature) => {
@@ -403,7 +406,7 @@ export function InboxSettingsTab({
                                   }}
                                 />
                                 <span className="text-xs leading-4">
-                                  {feature.label}
+                                  {i18n(feature.label)}
                                 </span>
                               </label>
                             );
@@ -418,9 +421,9 @@ export function InboxSettingsTab({
                 <>
                   <section className="space-y-4">
                     <div className="space-y-0.5">
-                      <h3 className="text-sm font-medium">Thông tin kênh</h3>
+                      <h3 className="text-sm font-medium">{i18n("Thông tin kênh")}</h3>
                       <p className="text-xs text-muted-foreground">
-                        Cấu hình kênh {CHANNEL_LABELS[channelKey]}.
+                        {i18n("Cấu hình kênh")} {i18n(CHANNEL_LABELS[channelKey])}.
                       </p>
                     </div>
 
@@ -437,13 +440,13 @@ export function InboxSettingsTab({
                         name="name"
                         render={({ field }) => (
                           <FormItem className="gap-1.5">
-                            <FormLabel className="text-xs">Tên kênh</FormLabel>
+                            <FormLabel className="text-xs">{i18n("Tên kênh")}</FormLabel>
                             <FormControl>
                               <Input
                                 {...field}
                                 disabled={isBusy}
                                 className={INPUT_CLASSNAME}
-                                placeholder="Nhập tên kênh"
+                                placeholder={i18n("Nhập tên kênh")}
                               />
                             </FormControl>
                             <FormMessage />
@@ -503,7 +506,7 @@ export function InboxSettingsTab({
                           render={({ field }) => (
                             <FormItem className="gap-1.5">
                               <FormLabel className="text-xs">
-                                Số điện thoại
+                                {i18n("Số điện thoại")}
                               </FormLabel>
                               <FormControl>
                                 <Input
@@ -534,7 +537,7 @@ export function InboxSettingsTab({
                                   type="password"
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Để trống nếu không đổi"
+                                  placeholder={i18n("Để trống nếu không đổi")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -560,7 +563,7 @@ export function InboxSettingsTab({
                                   type="password"
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Để trống nếu không đổi"
+                                  placeholder={i18n("Để trống nếu không đổi")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -581,7 +584,7 @@ export function InboxSettingsTab({
                                   type="password"
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Để trống nếu không đổi"
+                                  placeholder={i18n("Để trống nếu không đổi")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -645,7 +648,7 @@ export function InboxSettingsTab({
                                   type="password"
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Để trống nếu không đổi"
+                                  placeholder={i18n("Để trống nếu không đổi")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -731,7 +734,7 @@ export function InboxSettingsTab({
                                   type="password"
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Để trống nếu không đổi"
+                                  placeholder={i18n("Để trống nếu không đổi")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -752,7 +755,7 @@ export function InboxSettingsTab({
                                   type="password"
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Để trống nếu không đổi"
+                                  placeholder={i18n("Để trống nếu không đổi")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -769,7 +772,7 @@ export function InboxSettingsTab({
                         render={({ field }) => (
                           <FormItem className="flex flex-row items-center justify-between gap-3 rounded-lg border px-3 py-2">
                             <FormLabel className="mb-0 text-xs font-normal">
-                              Bắt buộc HMAC
+                              {i18n("Bắt buộc HMAC")}
                             </FormLabel>
                             <FormControl>
                               <Switch
@@ -791,7 +794,7 @@ export function InboxSettingsTab({
                           render={({ field }) => (
                             <FormItem className="gap-1.5">
                               <FormLabel className="text-xs">
-                                Tên người gửi
+                                {i18n("Tên người gửi")}
                               </FormLabel>
                               <Select
                                 value={field.value}
@@ -807,10 +810,10 @@ export function InboxSettingsTab({
                                 </FormControl>
                                 <SelectContent>
                                   <SelectItem value="friendly">
-                                    Thân thiện
+                                    {i18n("Thân thiện")}
                                   </SelectItem>
                                   <SelectItem value="professional">
-                                    Chuyên nghiệp
+                                    {i18n("Chuyên nghiệp")}
                                   </SelectItem>
                                 </SelectContent>
                               </Select>
@@ -824,14 +827,14 @@ export function InboxSettingsTab({
                           render={({ field }) => (
                             <FormItem className="gap-1.5">
                               <FormLabel className="text-xs">
-                                Tên doanh nghiệp
+                                {i18n("Tên doanh nghiệp")}
                               </FormLabel>
                               <FormControl>
                                 <Input
                                   {...field}
                                   disabled={isBusy}
                                   className={INPUT_CLASSNAME}
-                                  placeholder="Nhập tên doanh nghiệp"
+                                  placeholder={i18n("Nhập tên doanh nghiệp")}
                                 />
                               </FormControl>
                               <FormMessage />
@@ -843,7 +846,7 @@ export function InboxSettingsTab({
                   </section>
 
                   <section className="space-y-3 border-t pt-4">
-                    <h3 className="text-sm font-medium">Cài đặt hội thoại</h3>
+                    <h3 className="text-sm font-medium">{i18n("Cài đặt hội thoại")}</h3>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {(
                         [
@@ -878,7 +881,7 @@ export function InboxSettingsTab({
                             render={({ field }) => (
                               <FormItem className="flex flex-row items-center justify-between gap-3 rounded-lg border px-3 py-2">
                                 <FormLabel className="mb-0 text-xs font-normal">
-                                  {item.label}
+                                  {i18n(item.label)}
                                 </FormLabel>
                                 <FormControl>
                                   <Switch
@@ -897,7 +900,7 @@ export function InboxSettingsTab({
                       name="greeting_message"
                       render={({ field }) => (
                         <FormItem className="gap-1.5">
-                          <FormLabel className="text-xs">Tin nhắn chào</FormLabel>
+                          <FormLabel className="text-xs">{i18n("Tin nhắn chào")}</FormLabel>
                           <FormControl>
                             <Textarea
                               {...field}
@@ -907,7 +910,7 @@ export function InboxSettingsTab({
                                 TEXTAREA_CLASSNAME,
                                 "min-h-14 resize-y",
                               )}
-                              placeholder="Xin chào! Chúng tôi có thể giúp gì cho bạn?"
+                              placeholder={i18n("Xin chào! Chúng tôi có thể giúp gì cho bạn?")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -923,10 +926,10 @@ export function InboxSettingsTab({
                   {savingSettings ? (
                     <>
                       <Loader2 className="size-4 animate-spin" />
-                      Đang lưu...
+                      {i18n("Đang lưu...")}
                     </>
                   ) : (
-                    "Cập nhật cài đặt"
+                    i18n("Cập nhật cài đặt")
                   )}
                 </Button>
               </div>

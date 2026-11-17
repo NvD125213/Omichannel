@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -28,8 +30,9 @@ const DEFAULT_CONFIG: TicketDistribution = {
 };
 
 export function TicketDistributionForm() {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_OWN_TENANT_SETTINGS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_TICKET_DISTRIBUTION);
   const { data, isLoading } = useTicketDistribution();
   const { data: groups } = useGetGroups({ page: 1, page_size: 100 });
   const update = useUpdateTicketDistribution();
@@ -46,10 +49,10 @@ export function TicketDistributionForm() {
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-0.5">
           <Label htmlFor="ticket-distribution-enabled">
-            Tự động chia ticket mới
+            {i18n("Tự động chia ticket mới")}
           </Label>
           <p className="text-muted-foreground text-sm">
-            Chỉ áp dụng cho ticket không có luồng và chưa giao cho ai.
+            {i18n("Chỉ áp dụng cho ticket không có luồng và chưa giao cho ai.")}
           </p>
         </div>
         <Switch
@@ -61,14 +64,14 @@ export function TicketDistributionForm() {
       </div>
 
       <div className="space-y-2">
-        <Label>Group nhận ticket</Label>
+        <Label>{i18n("Group nhận ticket")}</Label>
         <Select
           value={config.group_id ?? undefined}
           disabled={!canEdit}
           onValueChange={(group_id) => setConfig({ ...config, group_id })}
         >
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Chọn group" />
+            <SelectValue placeholder={i18n("Chọn group")} />
           </SelectTrigger>
           <SelectContent>
             {(groups?.groups ?? []).map((group) => (
@@ -81,7 +84,7 @@ export function TicketDistributionForm() {
       </div>
 
       <div className="space-y-2">
-        <Label>Cách chia</Label>
+        <Label>{i18n("Cách chia")}</Label>
         <Select
           value={config.mode}
           disabled={!canEdit}
@@ -94,10 +97,10 @@ export function TicketDistributionForm() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="round_robin">
-              Theo vòng: người lâu nhất chưa nhận ticket
+              {i18n("Theo vòng: người lâu nhất chưa nhận ticket")}
             </SelectItem>
             <SelectItem value="least_loaded">
-              Ít việc nhất: người có ít ticket đang mở nhất
+              {i18n("Ít việc nhất: người có ít ticket đang mở nhất")}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -110,7 +113,7 @@ export function TicketDistributionForm() {
             disabled={update.isPending || (config.enabled && !config.group_id)}
             onClick={() => update.mutate(config)}
           >
-            {update.isPending ? "Đang lưu..." : "Lưu"}
+            {update.isPending ? i18n("Đang lưu...") : i18n("Lưu")}
           </Button>
         </div>
       )}

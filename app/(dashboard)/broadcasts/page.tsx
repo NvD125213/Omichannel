@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Home, Plus, Send } from "lucide-react";
 import { useState } from "react";
@@ -27,7 +31,14 @@ const STATUS_LABELS: Record<BroadcastItem["status"], string> = {
 };
 const REFRESH_MS = 5000;
 
-function BroadcastRow({ item }: { item: BroadcastItem }) {
+function BroadcastRow({
+  item,
+  canSend,
+}: {
+  item: BroadcastItem;
+  canSend: boolean;
+}) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const cancel = useMutation({
     mutationFn: () => broadcastService.cancel(item.id),
@@ -51,9 +62,9 @@ function BroadcastRow({ item }: { item: BroadcastItem }) {
           {item.name}
         </h3>
         <Badge variant={item.status === "failed" ? "destructive" : "secondary"}>
-          {isWaiting ? "Đã hẹn giờ" : STATUS_LABELS[item.status]}
+          {isWaiting ? i18n("Đã hẹn giờ") : i18n(STATUS_LABELS[item.status])}
         </Badge>
-        {item.status === "sending" && (
+        {canSend && item.status === "sending" && (
           <Button
             type="button"
             size="sm"
@@ -62,7 +73,7 @@ function BroadcastRow({ item }: { item: BroadcastItem }) {
             disabled={cancel.isPending}
             onClick={() => cancel.mutate()}
           >
-            Dừng
+            {i18n("Dừng")}
           </Button>
         )}
       </div>
@@ -75,8 +86,8 @@ function BroadcastRow({ item }: { item: BroadcastItem }) {
       </div>
       <p className="text-muted-foreground flex flex-wrap justify-between gap-2 text-xs">
         <span>
-          Đã gửi {item.sent}/{item.total}
-          {item.failed > 0 && `, lỗi ${item.failed}`}
+          {i18n("Đã gửi")} {item.sent}/{item.total}
+          {item.failed > 0 && i18n(", lỗi {failed}", { failed: asText(item.failed) })}
           {item.error && `. ${item.error}`}
         </span>
         <span>{time.date}</span>
@@ -86,7 +97,9 @@ function BroadcastRow({ item }: { item: BroadcastItem }) {
 }
 
 function BroadcastContent() {
-  const { user } = useAuth();
+  const { tx: i18n } = useLocale();
+  const { user, hasPermission } = useAuth();
+  const canSend = hasPermission(PERMISSIONS.SEND_BROADCAST);
   const [isCreating, setIsCreating] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["broadcasts"],
@@ -107,11 +120,13 @@ function BroadcastContent() {
         ]}
       />
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">Nhắn hàng loạt</h1>
-        <Button type="button" size="sm" onClick={() => setIsCreating(true)}>
-          <Plus className="size-4" />
-          Tạo đợt gửi
-        </Button>
+        <h1 className="text-lg font-semibold">{i18n("Nhắn hàng loạt")}</h1>
+        {canSend && (
+          <Button type="button" size="sm" onClick={() => setIsCreating(true)}>
+            <Plus className="size-4" />
+            {i18n("Tạo đợt gửi")}
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
@@ -119,14 +134,18 @@ function BroadcastContent() {
       ) : items.length === 0 ? (
         <EmptyData
           icon={Send}
-          title="Chưa có đợt gửi nào"
-          description="Tạo đợt gửi để nhắn cho nhiều khách theo kênh hoặc nhãn."
+          title={i18n("Chưa có đợt gửi nào")}
+          description={
+            canSend
+              ? i18n("Tạo đợt gửi để nhắn cho nhiều khách theo kênh hoặc nhãn.")
+              : i18n("Bạn có quyền xem các đợt gửi, chưa có quyền tạo đợt gửi.")
+          }
           showButton={false}
         />
       ) : (
         <ul className="space-y-3">
           {items.map((item) => (
-            <BroadcastRow key={item.id} item={item} />
+            <BroadcastRow key={item.id} item={item} canSend={canSend} />
           ))}
         </ul>
       )}
@@ -144,7 +163,10 @@ function BroadcastContent() {
 
 export default function BroadcastsPage() {
   return (
-    <ProtectedRoute requiredPermissions={[PERMISSIONS.SEND_BROADCAST]}>
+    <ProtectedRoute requiredPermissions={[
+        PERMISSIONS.VIEW_BROADCASTS,
+        PERMISSIONS.SEND_BROADCAST,
+      ]}>
       <BroadcastContent />
     </ProtectedRoute>
   );

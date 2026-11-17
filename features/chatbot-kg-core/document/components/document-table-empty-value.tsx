@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 
 export const documentTableEmptyValueClass =
@@ -8,9 +11,10 @@ export function DocumentTableEmptyValue({
 }: {
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <span className={cn(documentTableEmptyValueClass, className)}>
-      không có dữ liệu
+      {i18n("không có dữ liệu")}
     </span>
   );
 }

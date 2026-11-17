@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -60,6 +64,10 @@ import { CustomerDataToolbar } from "./customer-data-toolbar";
 import { convertDateTime } from "@/utils/convert-time";
 import { useCGVCallSDK } from "@/components/cgv-call-sdk-provider";
 import { useMe } from "@/hooks/user/use-me";
+import {
+  ZccCallButton,
+  ZccScope,
+} from "@/features/zalo-zbs/components/zcc-call-button";
 
 interface CustomerDataTableProps {
   customers: Customer[];
@@ -87,6 +95,7 @@ export function CustomerDataTable({
   columnVisibility: externalColumnVisibility,
   onColumnVisibilityChange,
 }: CustomerDataTableProps) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
     "page_size",
@@ -199,7 +208,7 @@ export function CustomerDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Thông tin khách hàng
+          {i18n("Thông tin khách hàng")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -240,7 +249,7 @@ export function CustomerDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Số điện thoại
+          {i18n("Số điện thoại")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -277,7 +286,7 @@ export function CustomerDataTable({
         if (!tags.length) {
           return (
             <span className="text-xs text-muted-foreground italic">
-              Không có tag
+              {i18n("Không có tag")}
             </span>
           );
         }
@@ -314,7 +323,7 @@ export function CustomerDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Ngày tạo
+          {i18n("Ngày tạo")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -344,7 +353,7 @@ export function CustomerDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Trạng thái
+          {i18n("Trạng thái")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -362,7 +371,7 @@ export function CustomerDataTable({
               isActive,
             )}`}
           >
-            {isActive ? "Hoạt động" : "Không hoạt động"}
+            {isActive ? i18n("Hoạt động") : i18n("Không hoạt động")}
           </span>
         );
       },
@@ -382,7 +391,7 @@ export function CustomerDataTable({
               onClick={() => onEditCustomer(customer)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <Button
               variant="ghost"
@@ -392,15 +401,21 @@ export function CustomerDataTable({
               onClick={() => onOpenCallDialog(customer)}
               title={
                 !customer.phone?.trim()
-                  ? "Chưa có số điện thoại"
+                  ? i18n("Chưa có số điện thoại")
                   : !ready
-                    ? "Web call chưa sẵn sàng"
-                    : "Liên hệ"
+                    ? i18n("Web call chưa sẵn sàng")
+                    : i18n("Liên hệ")
               }
             >
               <Phone className="size-4" />
-              <span className="sr-only">Liên hệ</span>
+              <span className="sr-only">{i18n("Liên hệ")}</span>
             </Button>
+            <ZccCallButton
+              phone={customer.phone}
+              customerId={customer.id}
+              displayName={customer.name}
+              size="icon"
+            />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -409,7 +424,7 @@ export function CustomerDataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -419,7 +434,7 @@ export function CustomerDataTable({
                   onClick={() => onDeleteCustomer(customer.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -453,85 +468,87 @@ export function CustomerDataTable({
   });
 
   return (
-    <div className="space-y-4">
-      <CustomerDataToolbar
-        table={table}
-        search={search}
-        onSearchChange={(value) => setSearch(value ?? undefined)}
-      />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} colSpan={header.colSpan}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
+    <ZccScope phones={customers.map((customer) => customer.phone)}>
+      <div className="space-y-4">
+        <CustomerDataToolbar
+          table={table}
+          search={search}
+          onSearchChange={(value) => setSearch(value ?? undefined)}
+        />
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id} colSpan={header.colSpan}>
+                      {header.isPlaceholder
+                        ? null
+                        : textOrNode(flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          ), i18n)}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, index) => (
+                  <TableRow key={index}>
+                    {columns.map((column, cellIndex) => (
+                      <TableCell key={cellIndex}>
+                        <Skeleton className="h-6 w-full" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row: Row<Customer>) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && "selected"}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
                         )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, index) => (
-                <TableRow key={index}>
-                  {columns.map((column, cellIndex) => (
-                    <TableCell key={cellIndex}>
-                      <Skeleton className="h-6 w-full" />
-                    </TableCell>
-                  ))}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    <EmptyData
+                      icon={IconMoodEmpty}
+                      title={i18n("Dữ liệu khách hàng trống.")}
+                      description={i18n("Hãy thử thêm mới khách hàng hoặc thay đổi thông tin tìm kiếm.")}
+                      showButton={false}
+                      buttonText=""
+                      onButtonClick={() => null}
+                    />
+                  </TableCell>
                 </TableRow>
-              ))
-            ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row: Row<Customer>) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  <EmptyData
-                    icon={IconMoodEmpty}
-                    title="Dữ liệu khách hàng trống."
-                    description="Hãy thử thêm mới khách hàng hoặc thay đổi thông tin tìm kiếm."
-                    showButton={false}
-                    buttonText=""
-                    onButtonClick={() => null}
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+        <CustomerDataPagination
+          table={table}
+          pagination={pagination}
+          currentPage={page}
+          currentPageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
-      <CustomerDataPagination
-        table={table}
-        pagination={pagination}
-        currentPage={page}
-        currentPageSize={pageSize}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
-      />
-    </div>
+    </ZccScope>
   );
 }

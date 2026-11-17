@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useMemo, useState } from "react";
 import {
   Building2,
@@ -138,12 +140,13 @@ function SearchableSelect({
   options: SelectOption[];
   onChange: (value: string) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
 
   return (
     <div className="space-y-2">
-      <label className="text-foreground text-sm font-medium">{label}</label>
+      <label className="text-foreground text-sm font-medium">{i18n(label)}</label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -154,16 +157,16 @@ function SearchableSelect({
             className="h-10 w-full justify-between bg-transparent font-normal"
           >
             <span className="truncate">
-              {selected?.label || placeholder}
+              {i18n(selected?.label) || i18n(placeholder)}
             </span>
             <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
           <Command>
-            <CommandInput placeholder={searchPlaceholder} />
+            <CommandInput placeholder={i18n(searchPlaceholder)} />
             <CommandList>
-              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandEmpty>{i18n(emptyText)}</CommandEmpty>
               <CommandGroup>
                 <CommandItem
                   value={`${placeholder} ${ALL_VALUE}`}
@@ -178,7 +181,7 @@ function SearchableSelect({
                       !value ? "opacity-100" : "opacity-0",
                     )}
                   />
-                  {placeholder}
+                  {i18n(placeholder)}
                 </CommandItem>
                 {options.map((option) => (
                   <CommandItem
@@ -195,7 +198,7 @@ function SearchableSelect({
                         value === option.value ? "opacity-100" : "opacity-0",
                       )}
                     />
-                    <span className="truncate">{option.label}</span>
+                    <span className="truncate">{i18n(option.label)}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -208,6 +211,7 @@ function SearchableSelect({
 }
 
 export default function CallLogsPage() {
+  const { tx: i18n } = useLocale();
   const { user, hasPermission } = useAuth();
   const canFilterByTenant =
     isSuperAdminRole(user?.role) || hasPermission(PERMISSIONS.VIEW_TENANTS);
@@ -355,7 +359,7 @@ export default function CallLogsPage() {
       style={{ backgroundImage: "var(--background-image)" }}
     >
       <NavigationRailFilter
-        searchPlaceholder="Tìm theo SĐT hoặc SIP call ID..."
+        searchPlaceholder={i18n("Tìm theo SĐT hoặc SIP call ID...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Chiều gọi"
@@ -383,35 +387,35 @@ export default function CallLogsPage() {
                   onValueChange={handleTenantChange}
                 >
                   <SelectTrigger className="h-10 w-full bg-transparent">
-                    <SelectValue placeholder="Tất cả tenant" />
+                    <SelectValue placeholder={i18n("Tất cả tenant")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={ALL_VALUE}>Tất cả tenant</SelectItem>
+                    <SelectItem value={ALL_VALUE}>{i18n("Tất cả tenant")}</SelectItem>
                     {tenantOptions.map((tenant) => (
                       <SelectItem key={tenant.value} value={tenant.value}>
-                        {tenant.label}
+                        {i18n(tenant.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <p className="text-muted-foreground text-[11px]">
-                  Chỉ Super Admin mới lọc theo tenant.
+                  {i18n("Chỉ Super Admin mới lọc theo tenant.")}
                 </p>
               </div>
             ) : null}
 
             <SearchableSelect
               label="Ticket"
-              placeholder="Tất cả ticket"
-              searchPlaceholder="Tìm mã hoặc tiêu đề ticket..."
+              placeholder={i18n("Tất cả ticket")}
+              searchPlaceholder={i18n("Tìm mã hoặc tiêu đề ticket...")}
               value={query.ticket_id ?? ""}
               options={ticketOptions}
               onChange={handleTicketChange}
             />
             <SearchableSelect
-              label="Khách hàng"
-              placeholder="Tất cả khách hàng"
-              searchPlaceholder="Tìm tên hoặc SĐT khách hàng..."
+              label={i18n("Khách hàng")}
+              placeholder={i18n("Tất cả khách hàng")}
+              searchPlaceholder={i18n("Tìm tên hoặc SĐT khách hàng...")}
               value={query.customer_id ?? ""}
               options={customerOptions}
               onChange={handleCustomerChange}

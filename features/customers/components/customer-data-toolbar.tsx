@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Download, X } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import debounce from "lodash/debounce";
@@ -27,6 +29,7 @@ export function CustomerDataToolbar<TData>({
   title = "Danh sách khách hàng",
   description,
 }: CustomerDataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   const isFiltered = table.getState().columnFilters.length > 0;
   const { hasPermission } = useAuth();
   const exportCustomers = useExportCustomers();
@@ -51,9 +54,9 @@ export function CustomerDataToolbar<TData>({
       {/* Title Section */}
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{i18n(title)}</h2>
           {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="text-sm text-muted-foreground">{i18n(description)}</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -67,7 +70,7 @@ export function CustomerDataToolbar<TData>({
             }
           >
             <Download className="size-4" />
-            {exportCustomers.isPending ? "Đang xuất..." : "Xuất Excel"}
+            {exportCustomers.isPending ? i18n("Đang xuất...") : i18n("Xuất Excel")}
           </Button>
           <CustomerFormDialog />
         </div>

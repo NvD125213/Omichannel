@@ -3,6 +3,7 @@
 import { useCircularTransition } from "@/hooks/use-circular-transitions";
 import { cn } from "@/lib/utils";
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useLocale } from "@/contexts/locale-context";
 import { useTheme } from "next-themes";
 import * as React from "react";
 import { OptionCard, SettingGroup } from "./setting-primitives";
@@ -64,6 +65,7 @@ function ModeThumb({ mode }: { mode: "light" | "dark" | "system" }) {
 
 export function ModeSection() {
   const { theme, setTheme } = useTheme();
+  const { t } = useLocale();
   const { startTransition } = useCircularTransition();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -73,12 +75,12 @@ export function ModeSection() {
 
   return (
     <SettingGroup
-      title="Chế độ hiển thị"
-      description="Chọn nền sáng, nền tối hoặc để tự đổi theo cài đặt của thiết bị."
+      title={t("Chế độ hiển thị")}
+      description={t("Chọn nền sáng, nền tối hoặc để tự đổi theo cài đặt của thiết bị.")}
     >
       <div
         role="group"
-        aria-label="Chế độ hiển thị"
+        aria-label={t("Chế độ hiển thị")}
         className="grid grid-cols-3 gap-2.5"
       >
         {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
@@ -95,9 +97,9 @@ export function ModeSection() {
             className="space-y-2 p-2"
           >
             <ModeThumb mode={value} />
-            <span className="flex items-center justify-center gap-1.5 pb-0.5 text-xs font-medium sm:text-sm">
+            <span className="flex min-w-0 items-center justify-center gap-1.5 pb-0.5 text-center text-xs leading-tight font-medium text-balance sm:text-sm">
               <Icon className="size-3.5 shrink-0" />
-              {label}
+              {t(label)}
             </span>
           </OptionCard>
         ))}

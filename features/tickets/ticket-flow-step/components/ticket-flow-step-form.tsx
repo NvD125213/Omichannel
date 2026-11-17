@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -130,6 +134,7 @@ function SortableStepItem({
   onRemoveStep,
   onEditStep,
 }: SortableStepItemProps) {
+  const { tx: i18n } = useLocale();
   const {
     attributes,
     listeners,
@@ -179,7 +184,7 @@ function SortableStepItem({
         <button
           type="button"
           className="mt-0.5 shrink-0 touch-none cursor-grab self-start rounded p-0.5 text-muted-foreground opacity-60 transition-opacity hover:bg-muted hover:text-foreground hover:opacity-100 active:cursor-grabbing group-hover:opacity-100"
-          aria-label="Kéo để đổi thứ tự"
+          aria-label={i18n("Kéo để đổi thứ tự")}
           {...attributes}
           {...listeners}
         >
@@ -221,7 +226,7 @@ function SortableStepItem({
                     className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
                   >
                     <Pencil className="h-3 w-3" />
-                    Sửa
+                    {i18n("Sửa")}
                   </motion.button>
                 )}
               </AnimatePresence>
@@ -240,7 +245,7 @@ function SortableStepItem({
                 className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
               >
                 <Trash2 className="h-3 w-3" />
-                Xóa
+                {i18n("Xóa")}
               </motion.button>
             </motion.div>
           </div>
@@ -268,7 +273,7 @@ function SortableStepItem({
                     className="my-1.5 inline-flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-xs font-medium text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
                   >
                     <User className="h-3 w-3" />
-                    {step.assignee_user.username || "Không xác định"}
+                    {step.assignee_user.username || i18n("Không xác định")}
                   </Badge>
                 ) : (
                   <Badge
@@ -276,7 +281,7 @@ function SortableStepItem({
                     className="mt-1.5 inline-flex items-center gap-1.5 border border-purple-200 bg-purple-50 text-xs font-medium text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300"
                   >
                     <Users className="h-3 w-3" />
-                    {step.assignee_group?.name || "Không xác định"}
+                    {step.assignee_group?.name || i18n("Không xác định")}
                   </Badge>
                 )}
               </div>
@@ -307,6 +312,7 @@ function StepperPreview({
   isPending,
   isEditMode,
 }: StepperPreviewProps) {
+  const { tx: i18n } = useLocale();
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
@@ -338,9 +344,9 @@ function StepperPreview({
     return (
       <div className="flex flex-col items-center justify-center h-full">
         <div className="text-center space-y-2">
-          <div className="text-sm text-muted-foreground">Chưa có bước nào.</div>
+          <div className="text-sm text-muted-foreground">{i18n("Chưa có bước nào.")}</div>
           <div className="text-xs text-muted-foreground">
-            Hãy điền form bên trái và nhấn &quot;Thêm bước&quot;
+            {i18n("Hãy điền form bên trái và nhấn “Thêm bước”")}
           </div>
         </div>
       </div>
@@ -353,12 +359,12 @@ function StepperPreview({
         <div className="space-y-6">
           <div className="flex items-center gap-4">
             <h3 className="font-semibold text-sm text-foreground">
-              Xem trước danh sách các bước
+              {i18n("Xem trước danh sách các bước")}
             </h3>
-            <Badge variant="outline">{steps.length} bước</Badge>
+            <Badge variant="outline">{steps.length} {i18n("bước")}</Badge>
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
-            Kéo biểu tượng ⋮⋮ để thay đổi thứ tự bước
+            {i18n("Kéo biểu tượng ⋮⋮ để thay đổi thứ tự bước")}
           </p>
 
           <DndContext
@@ -392,7 +398,7 @@ function StepperPreview({
                   </div>
                   <div className="flex min-w-0 flex-1 items-center px-1">
                     <span className="text-xs text-muted-foreground">
-                      Kết thúc luồng
+                      {i18n("Kết thúc luồng")}
                     </span>
                   </div>
                 </div>
@@ -412,8 +418,8 @@ function StepperPreview({
           >
             <Save className="w-4 h-4 mr-2" />
             {isPending
-              ? "Đang lưu..."
-              : `Lưu ${steps.filter((s) => !s.id).length} bước mới`}
+              ? i18n("Đang lưu...")
+              : i18n("Lưu {length} bước mới", { length: asText(steps.filter((s) => !s.id).length) })}
           </Button>
         </div>
       )}
@@ -436,6 +442,7 @@ export function TicketFlowStepFormSheet({
   onOpenChange,
   onSuccess,
 }: TicketFlowStepFormSheetProps) {
+  const { tx: i18n } = useLocale();
   const [steps, setSteps] = useState<StepPreview[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [openUserSelect, setOpenUserSelect] = useState(false);
@@ -607,7 +614,7 @@ export function TicketFlowStepFormSheet({
       // Update existing step
       const stepToUpdate = steps[editingIndex];
       if (!stepToUpdate.id) {
-        toast.error("Không thể cập nhật bước chưa được lưu");
+        toast.error(i18n("Không thể cập nhật bước chưa được lưu"));
         return;
       }
 
@@ -662,7 +669,7 @@ export function TicketFlowStepFormSheet({
           },
         );
       } catch (error) {
-        toast.error("Có lỗi xảy ra khi cập nhật bước");
+        toast.error(i18n("Có lỗi xảy ra khi cập nhật bước"));
         console.error(error);
       }
     } else {
@@ -752,10 +759,10 @@ export function TicketFlowStepFormSheet({
         ),
       );
       queryClient.invalidateQueries({ queryKey: ["ticket-flow-steps"] });
-      toast.success("Đã cập nhật thứ tự bước");
+      toast.success(i18n("Đã cập nhật thứ tự bước"));
     } catch (error) {
       // Giữ thứ tự local đã đổi; chỉ báo lỗi persist
-      toast.error("Đã đổi thứ tự trên giao diện, nhưng lưu server thất bại");
+      toast.error(i18n("Đã đổi thứ tự trên giao diện, nhưng lưu server thất bại"));
       console.error(error);
     }
   };
@@ -793,7 +800,7 @@ export function TicketFlowStepFormSheet({
         // Update form step_order
         form.setValue("step_order", getNextStepOrder(reorderedSteps));
       } catch (error) {
-        toast.error("Có lỗi xảy ra khi xóa bước");
+        toast.error(i18n("Có lỗi xảy ra khi xóa bước"));
         console.error(error);
       }
     } else {
@@ -851,7 +858,7 @@ export function TicketFlowStepFormSheet({
     const newSteps = steps.filter((step) => !step.id);
 
     if (newSteps.length === 0) {
-      toast.error("Vui lòng thêm ít nhất một bước mới");
+      toast.error(i18n("Vui lòng thêm ít nhất một bước mới"));
       return;
     }
 
@@ -871,7 +878,7 @@ export function TicketFlowStepFormSheet({
       onSuccess?.();
       onOpenChange(false);
     } catch (error) {
-      toast.error("Có lỗi xảy ra khi tạo các bước");
+      toast.error(i18n("Có lỗi xảy ra khi tạo các bước"));
       console.error(error);
     }
   };
@@ -887,7 +894,7 @@ export function TicketFlowStepFormSheet({
                 <SheetHeader className="space-y-1 text-left">
                   <SheetTitle className="flex items-center justify-start gap-2">
                     <span>
-                      {isEditMode ? "Chỉnh sửa bước" : "Tạo bước mới"}
+                      {isEditMode ? i18n("Chỉnh sửa bước") : i18n("Tạo bước mới")}
                     </span>
                     <Badge
                       variant="secondary"
@@ -899,8 +906,8 @@ export function TicketFlowStepFormSheet({
                   </SheetTitle>
                   <SheetDescription>
                     {isEditMode
-                      ? "Chỉnh sửa thông tin và nhấn 'Cập nhật bước'"
-                      : "Điền thông tin và nhấn 'Thêm bước' để thêm vào preview"}
+                      ? i18n("Chỉnh sửa thông tin và nhấn 'Cập nhật bước'")
+                      : i18n("Điền thông tin và nhấn 'Thêm bước' để thêm vào preview")}
                   </SheetDescription>
                 </SheetHeader>
 
@@ -912,7 +919,7 @@ export function TicketFlowStepFormSheet({
                     <div className="space-y-5">
                       <div className="space-y-3">
                         <h4 className="font-medium text-sm">
-                          Thông tin cơ bản
+                          {i18n("Thông tin cơ bản")}
                         </h4>
                         <div className="grid grid-cols-[auto_1fr] gap-3 items-start">
                           <FormField
@@ -920,7 +927,7 @@ export function TicketFlowStepFormSheet({
                             name="step_order"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Thứ tự</FormLabel>
+                                <FormLabel>{i18n("Thứ tự")}</FormLabel>
                                 <FormControl>
                                   <div className="flex h-9 min-w-[5.5rem] items-center rounded-md border bg-muted/40 px-3 text-sm text-muted-foreground">
                                     #{field.value || "—"}
@@ -935,10 +942,10 @@ export function TicketFlowStepFormSheet({
                             name="step_name"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Tên bước</FormLabel>
+                                <FormLabel>{i18n("Tên bước")}</FormLabel>
                                 <FormControl>
                                   <Input
-                                    placeholder="Nhập tên bước"
+                                    placeholder={i18n("Nhập tên bước")}
                                     {...field}
                                   />
                                 </FormControl>
@@ -951,12 +958,12 @@ export function TicketFlowStepFormSheet({
                             name="due_minutes"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Hạn xử lý (phút)</FormLabel>
+                                <FormLabel>{i18n("Hạn xử lý (phút)")}</FormLabel>
                                 <FormControl>
                                   <Input
                                     type="number"
                                     min={1}
-                                    placeholder="Không giới hạn"
+                                    placeholder={i18n("Không giới hạn")}
                                     value={field.value ?? ""}
                                     onChange={(event) =>
                                       field.onChange(
@@ -981,11 +988,11 @@ export function TicketFlowStepFormSheet({
                             name="assignee"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Phân công cho</FormLabel>
+                                <FormLabel>{i18n("Phân công cho")}</FormLabel>
                                 <FormControl>
                                   <div
                                     role="radiogroup"
-                                    aria-label="Loại phân công"
+                                    aria-label={i18n("Loại phân công")}
                                     className="flex h-9 items-center gap-5"
                                   >
                                     {(
@@ -1027,7 +1034,7 @@ export function TicketFlowStepFormSheet({
                                               <span className="h-2 w-2 rounded-full bg-primary" />
                                             )}
                                           </span>
-                                          {option.label}
+                                          {i18n(option.label)}
                                         </button>
                                       );
                                     })}
@@ -1044,7 +1051,7 @@ export function TicketFlowStepFormSheet({
                               name="assignee_user_id"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>Người được giao</FormLabel>
+                                  <FormLabel>{i18n("Người được giao")}</FormLabel>
                                   <Popover
                                     open={openUserSelect}
                                     onOpenChange={setOpenUserSelect}
@@ -1060,14 +1067,14 @@ export function TicketFlowStepFormSheet({
                                           {isLoadingUsers ? (
                                             <span className="flex items-center gap-2">
                                               <Loader2 className="h-4 w-4 animate-spin" />
-                                              Đang tải...
+                                              {i18n("Đang tải...")}
                                             </span>
                                           ) : field.value ? (
                                             users.find(
                                               (u) => u.id === field.value,
-                                            )?.username || "Chọn người..."
+                                            )?.username || i18n("Chọn người...")
                                           ) : (
-                                            "Chọn người..."
+                                            i18n("Chọn người...")
                                           )}
                                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                         </Button>
@@ -1075,9 +1082,9 @@ export function TicketFlowStepFormSheet({
                                     </PopoverTrigger>
                                     <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                       <Command>
-                                        <CommandInput placeholder="Tìm người..." />
+                                        <CommandInput placeholder={i18n("Tìm người...")} />
                                         <CommandEmpty>
-                                          Không tìm thấy.
+                                          {i18n("Không tìm thấy.")}
                                         </CommandEmpty>
                                         <CommandGroup>
                                           {users.map((user) => {
@@ -1133,7 +1140,7 @@ export function TicketFlowStepFormSheet({
                               name="assignee_group_id"
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel>Nhóm được giao</FormLabel>
+                                  <FormLabel>{i18n("Nhóm được giao")}</FormLabel>
                                   <Popover
                                     open={openGroupSelect}
                                     onOpenChange={setOpenGroupSelect}
@@ -1149,7 +1156,7 @@ export function TicketFlowStepFormSheet({
                                           {isLoadingGroups ? (
                                             <span className="flex items-center gap-2">
                                               <Loader2 className="h-4 w-4 animate-spin" />
-                                              Đang tải...
+                                              {i18n("Đang tải...")}
                                             </span>
                                           ) : field.value ? (
                                             groups.find(
@@ -1157,9 +1164,9 @@ export function TicketFlowStepFormSheet({
                                                 id: string;
                                                 name: string;
                                               }) => g.id === field.value,
-                                            )?.name || "Chọn nhóm..."
+                                            )?.name || i18n("Chọn nhóm...")
                                           ) : (
-                                            "Chọn nhóm..."
+                                            i18n("Chọn nhóm...")
                                           )}
                                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                         </Button>
@@ -1167,9 +1174,9 @@ export function TicketFlowStepFormSheet({
                                     </PopoverTrigger>
                                     <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                       <Command>
-                                        <CommandInput placeholder="Tìm nhóm..." />
+                                        <CommandInput placeholder={i18n("Tìm nhóm...")} />
                                         <CommandEmpty>
-                                          Không tìm thấy.
+                                          {i18n("Không tìm thấy.")}
                                         </CommandEmpty>
                                         <CommandGroup>
                                           {groups.map(
@@ -1236,24 +1243,24 @@ export function TicketFlowStepFormSheet({
                           variant="outline"
                           onClick={handleCancelEdit}
                         >
-                          Hủy
+                          {i18n("Hủy")}
                         </Button>
                       )}
                       <Button type="submit" disabled={isPending}>
                         {isPending ? (
                           <>
                             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            {isEditMode ? "Đang cập nhật..." : "Đang thêm..."}
+                            {isEditMode ? i18n("Đang cập nhật...") : i18n("Đang thêm...")}
                           </>
                         ) : isEditMode ? (
                           <>
                             <Check className="w-4 h-4 mr-2" />
-                            Cập nhật bước
+                            {i18n("Cập nhật bước")}
                           </>
                         ) : (
                           <>
                             <Plus className="w-4 h-4 mr-2" />
-                            Thêm bước
+                            {i18n("Thêm bước")}
                           </>
                         )}
                       </Button>

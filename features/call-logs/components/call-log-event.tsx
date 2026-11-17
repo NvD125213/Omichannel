@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import {
@@ -163,8 +167,8 @@ function directionTone(direction: string | null | undefined) {
 
 function directionLabel(direction: string | null | undefined) {
   const value = String(direction ?? "").toLowerCase();
-  if (value === "inbound") return "Gọi vào";
-  if (value === "outbound") return "Gọi ra";
+  if (value === "inbound") return tr("Gọi vào");
+  if (value === "outbound") return tr("Gọi ra");
   return direction || "—";
 }
 
@@ -232,7 +236,7 @@ function formatPayloadValue(key: string, value: unknown): ReactNode {
         className="h-8 w-full max-w-xs"
         src={value}
       >
-        Audio không hỗ trợ.
+        {tr("Audio không hỗ trợ.")}
       </audio>
     );
   }
@@ -267,10 +271,11 @@ function PayloadField({
   label: string;
   children: ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-2 border-b border-border/50 py-1.5 last:border-b-0">
       <dt className="truncate text-[13px] font-medium text-muted-foreground">
-        {label}
+        {i18n(label)}
       </dt>
       <dd className="min-w-0">{children}</dd>
     </div>
@@ -278,6 +283,7 @@ function PayloadField({
 }
 
 function PayloadGrid({ payload }: { payload: CallLogEventPayload | null }) {
+  const { tx: i18n } = useLocale();
   const { sections, leftover } = useMemo(() => {
     if (!payload) return { sections: [], leftover: [] as [string, unknown][] };
 
@@ -311,7 +317,7 @@ function PayloadGrid({ payload }: { payload: CallLogEventPayload | null }) {
     sections.some((s) => s.fields.length > 0) || leftover.length > 0;
 
   if (!hasAnyField) {
-    return <p className="text-sm text-muted-foreground">Không có payload</p>;
+    return <p className="text-sm text-muted-foreground">{i18n("Không có payload")}</p>;
   }
 
   const [callSection, timeSection, resultSection] = sections;
@@ -321,12 +327,12 @@ function PayloadGrid({ payload }: { payload: CallLogEventPayload | null }) {
       <div className="grid grid-cols-1 sm:grid-cols-2">
         <section className="min-w-0 py-2 sm:border-r sm:border-border sm:pr-3">
           <h4 className="mb-1 text-[13px] font-semibold tracking-tight text-foreground">
-            {callSection?.title}
+            {i18n(callSection?.title)}
           </h4>
           {callSection && callSection.fields.length > 0 ? (
             <dl>
               {callSection.fields.map(([key, value]) => (
-                <PayloadField key={key} label={PAYLOAD_LABELS[key] || key}>
+                <PayloadField key={key} label={i18n(PAYLOAD_LABELS[key]) || key}>
                   {formatPayloadValue(key, value)}
                 </PayloadField>
               ))}
@@ -338,12 +344,12 @@ function PayloadGrid({ payload }: { payload: CallLogEventPayload | null }) {
 
         <section className="min-w-0 border-t border-border py-2 sm:border-t-0 sm:pl-3">
           <h4 className="mb-1 text-[13px] font-semibold tracking-tight text-foreground">
-            {timeSection?.title}
+            {i18n(timeSection?.title)}
           </h4>
           {timeSection && timeSection.fields.length > 0 ? (
             <dl>
               {timeSection.fields.map(([key, value]) => (
-                <PayloadField key={key} label={PAYLOAD_LABELS[key] || key}>
+                <PayloadField key={key} label={i18n(PAYLOAD_LABELS[key]) || key}>
                   {formatPayloadValue(key, value)}
                 </PayloadField>
               ))}
@@ -356,12 +362,12 @@ function PayloadGrid({ payload }: { payload: CallLogEventPayload | null }) {
 
       <section className="min-w-0 border-t border-border py-2">
         <h4 className="mb-1 text-[13px] font-semibold tracking-tight text-foreground">
-          {resultSection?.title}
+          {i18n(resultSection?.title)}
         </h4>
         {resultSection && resultSection.fields.length > 0 ? (
           <dl>
             {resultSection.fields.map(([key, value]) => (
-              <PayloadField key={key} label={PAYLOAD_LABELS[key] || key}>
+              <PayloadField key={key} label={i18n(PAYLOAD_LABELS[key]) || key}>
                 {formatPayloadValue(key, value)}
               </PayloadField>
             ))}
@@ -374,11 +380,11 @@ function PayloadGrid({ payload }: { payload: CallLogEventPayload | null }) {
       {leftover.length > 0 ? (
         <section className="min-w-0 border-t border-border py-2">
           <h4 className="mb-1 text-[13px] font-semibold text-foreground">
-            Khác
+            {i18n("Khác")}
           </h4>
           <dl>
             {leftover.map(([key, value]) => (
-              <PayloadField key={key} label={PAYLOAD_LABELS[key] || key}>
+              <PayloadField key={key} label={i18n(PAYLOAD_LABELS[key]) || key}>
                 {formatPayloadValue(key, value)}
               </PayloadField>
             ))}
@@ -449,6 +455,7 @@ export function CallLogEvent({
   open,
   onOpenChange,
 }: CallLogEventProps) {
+  const { tx: i18n } = useLocale();
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const { data, isLoading, isError } = useGetCallLogEvents(
@@ -477,7 +484,7 @@ export function CallLogEvent({
           </p>
           <SheetTitle className="flex items-center gap-2 text-xl font-semibold tracking-tight text-foreground">
             <IconListTree className="size-5 shrink-0" stroke={1.5} />
-            Sự kiện cuộc gọi
+            {i18n("Sự kiện cuộc gọi")}
           </SheetTitle>
           <SheetDescription asChild>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-[13px] text-muted-foreground">
@@ -498,7 +505,7 @@ export function CallLogEvent({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           {!sipCallId ? (
             <p className="py-16 text-center text-sm text-muted-foreground">
-              Không có sip_call_id
+              {i18n("Không có sip_call_id")}
             </p>
           ) : isLoading ? (
             <div className="space-y-2">
@@ -507,18 +514,18 @@ export function CallLogEvent({
               ))}
               <div className="flex items-center justify-center gap-2 pt-3 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
-                Đang tải…
+                {i18n("Đang tải…")}
               </div>
             </div>
           ) : isError ? (
             <p className="py-16 text-center text-sm text-red-600">
-              Không tải được danh sách sự kiện
+              {i18n("Không tải được danh sách sự kiện")}
             </p>
           ) : events.length === 0 ? (
             <EmptyData
               icon={IconMoodEmpty}
-              title="Chưa có sự kiện"
-              description="Cuộc gọi này chưa ghi nhận call event nào."
+              title={i18n("Chưa có sự kiện")}
+              description={i18n("Cuộc gọi này chưa ghi nhận call event nào.")}
               showButton={false}
               buttonText=""
               onButtonClick={() => null}

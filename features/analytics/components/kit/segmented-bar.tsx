@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { formatNumber, formatPercent } from "@/features/analytics/lib/format";
 
 export interface Segment {
@@ -18,6 +21,7 @@ export function SegmentedBar({
   segments: Segment[];
   formatValue?: (value: number) => string;
 }) {
+  const { tx: i18n } = useLocale();
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
 
   return (
@@ -51,7 +55,7 @@ export function SegmentedBar({
                 className="size-2.5 shrink-0 rounded-[3px]"
                 style={{ backgroundColor: segment.color }}
               />
-              <span className="truncate">{segment.label}</span>
+              <span className="truncate">{i18n(segment.label)}</span>
             </span>
             <span className="shrink-0 tabular-nums">
               <span className="font-semibold">{formatValue(segment.value)}</span>
@@ -77,9 +81,10 @@ export function Fact({
   /** Làm đậm khi con số cần chú ý */
   emphasis?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="text-muted-foreground">{i18n(label)}</dt>
       <dd className={emphasis ? "font-semibold tabular-nums" : "tabular-nums"}>{value}</dd>
     </div>
   );

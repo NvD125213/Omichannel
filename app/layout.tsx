@@ -6,6 +6,8 @@ import "./globals.css";
 import { appFontVariableClassNames } from "./fonts";
 import { AUTH_NAV_RECOVERY_INLINE_SCRIPT } from "@/constants/auth-navigation";
 import { AppearanceProvider } from "@/contexts/appearance-context";
+import { LocaleProvider } from "@/contexts/locale-context";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/translate";
 import {
   FONT_SIZE_OPTIONS,
   FONT_SIZE_STORAGE_KEY,
@@ -63,6 +65,9 @@ var s=ls.getItem(${JSON.stringify(FONT_SIZE_STORAGE_KEY)});
 if(s&&Object.prototype.hasOwnProperty.call(sizes,s)&&sizes[s]!==100)d.style.fontSize=sizes[s]+"%"
 }catch(e){}})();`;
 
+/** Gắn lang trước khi vẽ, cùng khóa với contexts/locale-context.tsx. */
+const LOCALE_BOOT_SCRIPT = `(function(){try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});if(l==="en"||l==="vi")document.documentElement.lang=l}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -79,10 +84,14 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{ __html: FONT_BOOT_SCRIPT }}
         />
+        <script
+          dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }}
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${appFontVariableClassNames} antialiased`}
       >
+        <LocaleProvider>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -115,6 +124,7 @@ export default function RootLayout({
             </FontProvider>
           </TooltipProvider>
         </ThemeProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

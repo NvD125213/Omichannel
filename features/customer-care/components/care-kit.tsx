@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type {
@@ -16,10 +20,10 @@ export function dayDistance(iso: string) {
   const start = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((start(new Date(iso)) - start(new Date())) / DAY);
-  if (days === 0) return "hôm nay";
-  if (days === 1) return "ngày mai";
-  if (days === -1) return "hôm qua";
-  return days > 0 ? `còn ${days} ngày` : `${-days} ngày trước`;
+  if (days === 0) return tr("hôm nay");
+  if (days === 1) return tr("ngày mai");
+  if (days === -1) return tr("hôm qua");
+  return days > 0 ? tr("còn {days} ngày", { days: asText(days) }) : tr("{v0} ngày trước", { v0: asText(-days) });
 }
 
 /** "quá hạn 5 ngày"; đến hạn trong hôm nay thì "đến hạn hôm nay" */
@@ -27,7 +31,7 @@ export function overdueText(iso: string) {
   const start = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((start(new Date()) - start(new Date(iso))) / DAY);
-  return days <= 0 ? "đến hạn hôm nay" : `quá hạn ${days} ngày`;
+  return days <= 0 ? tr("đến hạn hôm nay") : tr("quá hạn {days} ngày", { days: asText(days) });
 }
 
 export function formatDay(iso: string) {
@@ -59,6 +63,7 @@ const STATE_LABEL: Record<CareState, string> = {
 };
 
 export function CareStateBadge({ state }: { state: CareState }) {
+  const { tx: i18n } = useLocale();
   return (
     <Badge
       variant="outline"
@@ -71,7 +76,7 @@ export function CareStateBadge({ state }: { state: CareState }) {
         state === "none" && "text-muted-foreground",
       )}
     >
-      {STATE_LABEL[state]}
+      {i18n(STATE_LABEL[state])}
     </Badge>
   );
 }
@@ -89,6 +94,7 @@ export function HealthBadge({
   level: HealthLevel | null;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   // Khách chưa được tính thì không hiện gì, tránh gắn nhãn "ổn" khi chưa biết
   if (!level) return null;
   return (
@@ -105,7 +111,7 @@ export function HealthBadge({
         className,
       )}
     >
-      {HEALTH_LABEL[level]}
+      {i18n(HEALTH_LABEL[level])}
     </Badge>
   );
 }
@@ -118,6 +124,7 @@ export function HealthReasons({
   reasons: HealthReason[];
   limit?: number;
 }) {
+  const { tx: i18n } = useLocale();
   if (reasons.length === 0) return null;
   const shown = reasons.slice(0, limit);
   return (
@@ -130,14 +137,15 @@ export function HealthReasons({
           {reason.text}
         </li>
       ))}
-      {reasons.length > limit && <li>và {reasons.length - limit} lý do khác</li>}
+      {reasons.length > limit && <li>{i18n("và")} {reasons.length - limit} {i18n("lý do khác")}</li>}
     </ul>
   );
 }
 
 export function NextCareText({ unit }: { unit: CareUnit }) {
+  const { tx: i18n } = useLocale();
   if (!unit.next_care_at)
-    return <span className="text-muted-foreground text-xs">Chưa có hạn</span>;
+    return <span className="text-muted-foreground text-xs">{i18n("Chưa có hạn")}</span>;
   return (
     <div className="text-sm leading-tight">
       <div
@@ -159,7 +167,7 @@ export function NextCareText({ unit }: { unit: CareUnit }) {
         {unit.care_state === "overdue"
           ? overdueText(unit.next_care_at)
           : dayDistance(unit.next_care_at)}
-        {unit.next_care_manual && " · tự hẹn"}
+        {unit.next_care_manual && i18n(" · tự hẹn")}
       </div>
     </div>
   );
@@ -172,9 +180,10 @@ export function LastContactText({
   at: string | null;
   channel?: string | null;
 }) {
+  const { tx: i18n } = useLocale();
   if (!at)
     return (
-      <span className="text-muted-foreground text-xs">Chưa từng liên hệ</span>
+      <span className="text-muted-foreground text-xs">{i18n("Chưa từng liên hệ")}</span>
     );
   return (
     <div className="text-sm leading-tight">

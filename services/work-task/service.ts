@@ -11,8 +11,13 @@ export type TaskType =
   | "other";
 export type TaskStatus = "open" | "done" | "cancelled";
 export type TaskPriority = "normal" | "high";
-/** care_rule: khách đến hạn chăm sóc định kỳ; csat_low: khách đánh giá thấp */
-export type TaskSource = "ai_agent" | "staff" | "care_rule" | "csat_low";
+/** care_rule: khách đến hạn chăm sóc định kỳ; csat_low: khách đánh giá thấp; care_occasion: dịp chăm sóc (sinh nhật, hết hạn hợp đồng...) */
+export type TaskSource =
+  | "ai_agent"
+  | "staff"
+  | "care_rule"
+  | "csat_low"
+  | "care_occasion";
 
 export interface TaskPerson {
   id: string;

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { AppBreadcrumb } from "@/components/breadcrumb";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/features/tickets/ticket-template/components/template-data-table";
@@ -20,6 +22,7 @@ import {
 } from "use-query-params";
 
 export default function TicketTemplatesPage() {
+  const { tx: i18n } = useLocale();
   // State để quản lý delete dialog
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingTemplate, setDeletingTemplate] =
@@ -117,15 +120,15 @@ export default function TicketTemplatesPage() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa Template"
+          title={i18n("Xóa Template")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa template{" "}
+              {i18n("Bạn có chắc chắn muốn xóa template")}{" "}
               <span className="font-semibold">{deletingTemplate?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -69,6 +73,7 @@ export function TicketTagDataTable({
   isLoading,
   tagType = "ticket",
 }: DataTableProps) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
     "page_size",
@@ -148,7 +153,7 @@ export function TicketTagDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Tên Tag
+            {i18n("Tên Tag")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -181,7 +186,7 @@ export function TicketTagDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Mô tả
+            {i18n("Mô tả")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -226,7 +231,7 @@ export function TicketTagDataTable({
               onClick={() => onEditTag(tag)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -236,7 +241,7 @@ export function TicketTagDataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -246,7 +251,7 @@ export function TicketTagDataTable({
                   onClick={() => onDeleteTag(tag.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -297,10 +302,10 @@ export function TicketTagDataTable({
                     <TableHead key={header.id} colSpan={header.colSpan}>
                       {header.isPlaceholder
                         ? null
-                        : flexRender(
+                        : textOrNode(flexRender(
                             header.column.columnDef.header,
                             header.getContext(),
-                          )}
+                          ), i18n)}
                     </TableHead>
                   );
                 })}
@@ -342,8 +347,8 @@ export function TicketTagDataTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Dữ liệu tag trống."
-                    description="Hãy thử thêm mới thông tin tag hoặc thay đổi thông tin tìm kiếm"
+                    title={i18n("Dữ liệu tag trống.")}
+                    description={i18n("Hãy thử thêm mới thông tin tag hoặc thay đổi thông tin tìm kiếm")}
                     showButton={false}
                     buttonText=""
                     onButtonClick={() => {}}

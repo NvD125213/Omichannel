@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   CheckCircle2,
   Copy,
@@ -9,6 +11,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  Send,
   Trash2,
   UserCheck,
   XCircle,
@@ -39,6 +42,10 @@ import {
   TicketStatusBadge,
 } from "@/features/tickets/ticket-list/components/customer-ticket-list";
 import { TicketCreateSheet } from "@/features/tickets/ticket-list/components/ticket-sheet-sidebar";
+import {
+  ZaloSendDialog,
+  useCanSendZalo,
+} from "@/features/zalo-zbs/components/zalo-send-dialog";
 import type { Ticket as FormTicket } from "@/features/tickets/ticket-list/utils/ticket-schema";
 import {
   useAssignTicket,
@@ -90,6 +97,7 @@ function toFormTicket(ticket: Ticket): FormTicket {
 }
 
 export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const { user, hasPermission } = useAuth();
   const canEdit = hasPermission(PERMISSIONS.EDIT_TICKET);
@@ -100,6 +108,8 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
   const deleteTicket = useDeleteTicket();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isZaloOpen, setIsZaloOpen] = useState(false);
+  const canSendZalo = useCanSendZalo();
 
   const actions = canEdit ? (STATUS_ACTIONS[ticket.status] ?? []) : [];
   const isMine = !!user?.id && ticket.assigned_to === user.id;
@@ -110,7 +120,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
       await navigator.clipboard.writeText(value);
       toast.success(message);
     } catch {
-      toast.error("Không sao chép được");
+      toast.error(i18n("Không sao chép được"));
     }
   };
 
@@ -121,7 +131,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              title="Sao chép mã ticket"
+              title={i18n("Sao chép mã ticket")}
               onClick={() => copy(ticket.code, "Đã sao chép mã ticket")}
               className="bg-muted text-muted-foreground hover:text-foreground rounded px-1.5 py-0.5 font-mono text-xs"
             >
@@ -142,27 +152,27 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
                     name={ticket.assigned_to_name}
                     className="size-5 text-[10px]"
                   />
-                  Phụ trách:
+                  {i18n("Phụ trách:")}
                   <span className="text-foreground font-medium">
                     {ticket.assigned_to_name}
                   </span>
                 </>
               ) : (
                 <span className="font-medium text-amber-600 dark:text-amber-400">
-                  Chưa có người phụ trách
+                  {i18n("Chưa có người phụ trách")}
                 </span>
               )}
             </span>
             <span>
-              Tạo bởi {ticket.created_by_name ?? "—"} · {formatStamp(ticket.created_at)}
+              {i18n("Tạo bởi")} {ticket.created_by_name ?? "—"} · {formatStamp(ticket.created_at)}
             </span>
             {ticket.last_activity_at && (
               <span title={formatStamp(ticket.last_activity_at)}>
-                Hoạt động gần nhất {timeAgo(ticket.last_activity_at)}
+                {i18n("Hoạt động gần nhất")} {timeAgo(ticket.last_activity_at)}
               </span>
             )}
             {ticket.closed_at && (
-              <span>Đóng lúc {formatStamp(ticket.closed_at)}</span>
+              <span>{i18n("Đóng lúc")} {formatStamp(ticket.closed_at)}</span>
             )}
           </div>
           {ticket.tags?.length > 0 && (
@@ -200,7 +210,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
               }
             >
               <UserCheck className="size-4" />
-              Nhận xử lý
+              {i18n("Nhận xử lý")}
             </Button>
           )}
           {actions.map((action) => (
@@ -213,7 +223,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
               onClick={() => updateStatus.mutate(action.to)}
             >
               <action.icon className="size-4" />
-              {action.label}
+              {i18n(action.label)}
             </Button>
           ))}
           {canEdit && (
@@ -224,7 +234,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
               onClick={() => setIsEditOpen(true)}
             >
               <Pencil className="size-4" />
-              Sửa
+              {i18n("Sửa")}
             </Button>
           )}
           <DropdownMenu>
@@ -236,7 +246,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
                 className="size-8"
               >
                 <MoreHorizontal className="size-4" />
-                <span className="sr-only">Thêm thao tác</span>
+                <span className="sr-only">{i18n("Thêm thao tác")}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -246,14 +256,20 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
                 }
               >
                 <Link2 className="size-4" />
-                Sao chép liên kết
+                {i18n("Sao chép liên kết")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => copy(ticket.code, "Đã sao chép mã ticket")}
               >
                 <Copy className="size-4" />
-                Sao chép mã ticket
+                {i18n("Sao chép mã ticket")}
               </DropdownMenuItem>
+              {canSendZalo && ticket.customer_id && (
+                <DropdownMenuItem onSelect={() => setIsZaloOpen(true)}>
+                  <Send className="size-4" />
+                  {i18n("Gửi tin ZBS")}
+                </DropdownMenuItem>
+              )}
               {canDelete && (
                 <>
                   <DropdownMenuSeparator />
@@ -262,7 +278,7 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
                     onSelect={() => setIsDeleteOpen(true)}
                   >
                     <Trash2 className="size-4" />
-                    Xóa ticket
+                    {i18n("Xóa ticket")}
                   </DropdownMenuItem>
                 </>
               )}
@@ -271,6 +287,14 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
         </div>
       </div>
 
+      {isZaloOpen && (
+        <ZaloSendDialog
+          open
+          onOpenChange={setIsZaloOpen}
+          source="ticket"
+          ticketId={ticket.id}
+        />
+      )}
       {isEditOpen && (
         <TicketCreateSheet
           ticket={toFormTicket(ticket)}
@@ -281,15 +305,14 @@ export function TicketDetailHeader({ ticket }: { ticket: Ticket }) {
       <ConfirmDialog
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
-        title="Xóa ticket?"
+        title={i18n("Xóa ticket?")}
         description={
           <>
-            Ticket <span className={cn("font-semibold")}>{ticket.code}</span> cùng
-            lịch sử hoạt động, luồng và liên kết hội thoại sẽ bị xóa vĩnh viễn.
+            Ticket <span className={cn("font-semibold")}>{ticket.code}</span> {i18n("cùng lịch sử hoạt động, luồng và liên kết hội thoại sẽ bị xóa vĩnh viễn.")}
           </>
         }
-        confirmText="Xóa ticket"
-        cancelText="Giữ lại"
+        confirmText={i18n("Xóa ticket")}
+        cancelText={i18n("Giữ lại")}
         loading={deleteTicket.isPending}
         onConfirm={() =>
           deleteTicket.mutate(ticket.id, {

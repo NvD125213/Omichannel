@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import * as React from "react";
 import { CircleHelp, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -41,23 +45,24 @@ function FieldLabel({
   label: string;
   hint?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="mb-2 flex items-center gap-1.5">
       <Label htmlFor={htmlFor} className="text-sm font-medium">
-        {label}
+        {i18n(label)}
       </Label>
-      {hint ? (
+      {i18n(hint) ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-              aria-label={`Giải thích: ${label}`}
+              aria-label={i18n("Giải thích: {label}", { label: asText(label) })}
             >
               <CircleHelp className="size-3.5 text-destructive" />
             </button>
           </TooltipTrigger>
-          <HintTooltipContent>{hint}</HintTooltipContent>
+          <HintTooltipContent>{i18n(hint)}</HintTooltipContent>
         </Tooltip>
       ) : null}
     </div>
@@ -76,6 +81,7 @@ export function ComboboxMultiple({
   chipsClassName,
   ensureLeadingSlash = false,
 }: ComboboxMultipleProps) {
+  const { tx: i18n } = useLocale();
   const [inputValue, setInputValue] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -125,7 +131,7 @@ export function ComboboxMultiple({
 
   return (
     <div className={className}>
-      {label ? <FieldLabel htmlFor={id} label={label} hint={hint} /> : null}
+      {i18n(label) ? <FieldLabel htmlFor={id} label={i18n(label) ?? ""} hint={i18n(hint)} /> : null}
 
       <div
         className={cn(
@@ -148,7 +154,7 @@ export function ComboboxMultiple({
                   event.stopPropagation();
                   removeToken(token);
                 }}
-                aria-label={`Xóa ${token}`}
+                aria-label={i18n("Xóa {token}", { token: asText(token) })}
               >
                 <X className="size-3" />
               </button>
@@ -162,7 +168,7 @@ export function ComboboxMultiple({
             onChange={(event) => setInputValue(event.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={() => addToken(inputValue)}
-            placeholder={value.length === 0 ? placeholder : ""}
+            placeholder={value.length === 0 ? i18n(placeholder) : ""}
             className="min-w-[96px] flex-1 bg-transparent py-0.5 text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>

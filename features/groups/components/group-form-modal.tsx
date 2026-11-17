@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,6 +55,7 @@ export function GroupFormDialog({
   onOpenChange,
   departmentId,
 }: GroupFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -122,17 +125,17 @@ export function GroupFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm nhóm
+            {i18n("Thêm nhóm")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEditMode ? "Sửa nhóm" : "Thêm nhóm"}</DialogTitle>
+          <DialogTitle>{isEditMode ? i18n("Sửa nhóm") : i18n("Thêm nhóm")}</DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin nhóm. Nhấn lưu khi hoàn tất."
-              : "Tạo nhóm mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin nhóm. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo nhóm mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -144,9 +147,9 @@ export function GroupFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên nhóm</FormLabel>
+                    <FormLabel>{i18n("Tên nhóm")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên nhóm" {...field} />
+                      <Input placeholder={i18n("Nhập tên nhóm")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -159,9 +162,9 @@ export function GroupFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mô tả</FormLabel>
+                    <FormLabel>{i18n("Mô tả")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập mô tả" {...field} />
+                      <Input placeholder={i18n("Nhập mô tả")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -181,11 +184,11 @@ export function GroupFormDialog({
               >
                 {isEditMode
                   ? updateGroupMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật nhóm"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật nhóm")
                   : createGroupMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu nhóm"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu nhóm")}
               </Button>
             </DialogFooter>
           </form>

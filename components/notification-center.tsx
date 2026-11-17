@@ -1,5 +1,10 @@
 "use client";
 
+
+import { asText } from "@/lib/i18n/translate";
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
+import { useLocale } from "@/contexts/locale-context";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import Link from "next/link";
@@ -13,6 +18,7 @@ import {
   ListTodo,
   Megaphone,
   MessageSquareMore,
+  AtSign,
   PhoneMissed,
   Settings2,
   Star,
@@ -139,7 +145,7 @@ interface UnreadChatItem {
 
 // ─── Thông báo lưu trong hệ thống ─────────────────────────────────────────────
 
-type Group = "chat" | "ticket" | "task" | "other";
+type Group = "mention" | "chat" | "ticket" | "task" | "other";
 type Tab = "all" | Group;
 type Tone = "default" | "warning" | "danger" | "success";
 
@@ -169,9 +175,15 @@ interface NotificationHistory {
 }
 
 const groupOf = (item: StoredNotification): Group => {
+  if (item.type === "mention") return "mention";
   if (item.type === "ticket_update") return "ticket";
   if (item.type === "work_task") return "task";
-  if (item.type === "conversation" || item.data?.type === "conversation_assigned")
+  if (
+    item.type === "conversation" ||
+    item.data?.type === "conversation_assigned" ||
+    item.data?.type === "zalo_group_message" ||
+    item.data?.type === "zalo_private_message"
+  )
     return "chat";
   return "other";
 };
@@ -213,6 +225,8 @@ const visualOf = (item: StoredNotification): Visual => {
   }
 
   switch (item.type) {
+    case "mention":
+      return { icon: AtSign, tone: "warning" };
     case "ticket_update":
       return { icon: Ticket, tone };
     case "work_task":
@@ -231,6 +245,8 @@ const visualOf = (item: StoredNotification): Visual => {
     default:
       if (data.type === "conversation_assigned")
         return { icon: UserCheck, tone };
+      if (data.type === "zalo_group_message" || data.type === "zalo_private_message")
+        return { icon: MessageSquareMore, tone };
       return { icon: CircleAlert, tone };
   }
 };
@@ -244,6 +260,7 @@ const TONE_CLASS: Record<Tone, string> = {
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "all", label: "Tất cả" },
+  { value: "mention", label: "Nhắc tên" },
   { value: "chat", label: "Tin nhắn" },
   { value: "ticket", label: "Ticket" },
   { value: "task", label: "Công việc" },
@@ -258,6 +275,7 @@ const TAB_LINKS: Partial<Record<Tab, { href: string; label: string }>> = {
 
 const EMPTY_TEXT: Record<Tab, string> = {
   all: "Mọi thứ đã được xử lý. Thông báo mới sẽ hiện ở đây.",
+  mention: "Khi đồng nghiệp gõ @tên bạn trong ticket, ghi chú khách hàng hoặc ghi chú hội thoại, thông báo sẽ hiện ở đây.",
   chat: "Tin nhắn chưa đọc và hội thoại chờ nhân viên sẽ hiện ở đây.",
   ticket: "Ticket được giao, đổi trạng thái hoặc sắp trễ hạn sẽ hiện ở đây.",
   task: "Việc mới, việc được giao và việc sắp đến hạn sẽ hiện ở đây.",
@@ -266,6 +284,7 @@ const EMPTY_TEXT: Record<Tab, string> = {
 
 // Các loại thông báo lưu hiện toast khi đến qua socket; tin nhắn khách đã có kênh thời gian thực riêng
 const TOAST_TYPES = new Set([
+  "mention",
   "ticket_update",
   "work_task",
   "call",
@@ -328,6 +347,7 @@ function BellTrigger({
   hasUnread: boolean;
   total: number;
 }) {
+  const { t } = useLocale();
   return (
     <Button
       variant="ghost"
@@ -343,7 +363,7 @@ function BellTrigger({
         />
       )}
 
-      <span className="sr-only">Mở thông báo</span>
+      <span className="sr-only">{t("Mở thông báo")}</span>
     </Button>
   );
 }
@@ -358,6 +378,7 @@ function ChatRow({
   item: UnreadChatItem;
   onOpen: (conversationId: string) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const initials = item.name
     .split(" ")
     .slice(0, 2)
@@ -387,8 +408,8 @@ function ChatRow({
         </p>
         <p className="text-xs text-muted-foreground/80">
           {item.unreadCount > 1
-            ? `${formatUnreadBadgeCount(item.unreadCount)} tin chưa đọc`
-            : "Tin chưa đọc"}
+            ? i18n("{v0} tin chưa đọc", { v0: asText(formatUnreadBadgeCount(item.unreadCount)) })
+            : i18n("Tin chưa đọc")}
           {item.timestamp ? ` · ${formatRelativeTime(item.timestamp)}` : ""}
         </p>
       </div>
@@ -405,6 +426,7 @@ function StoredRow({
   item: StoredNotification;
   onOpen: (item: StoredNotification) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { icon: Icon, tone } = visualOf(item);
   const unread = !item.is_read;
 
@@ -430,7 +452,7 @@ function StoredRow({
             unread ? "font-semibold" : "font-medium",
           )}
         >
-          {item.title}
+          {i18n(item.title)}
         </p>
         <p
           className={cn(
@@ -461,6 +483,7 @@ type FeedItem =
     };
 
 export function NotificationCenter() {
+  const { tx: i18n } = useLocale();
   const { user, isAuthenticated } = useAuth();
   const tenantId = user?.tenant_id ?? "";
   const pathname = usePathname();
@@ -472,6 +495,7 @@ export function NotificationCenter() {
   });
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("all");
+  useShortcut("notifications", () => setOpen((value) => !value));
 
   const totalChatUnread = useTotalUnread();
   const unreadEntries = useChatUnreadStore((state) => state.entries);
@@ -532,6 +556,8 @@ export function NotificationCenter() {
         queryClient.invalidateQueries({ queryKey: ["call-logs"] });
       } else if (type === "broadcast") {
         queryClient.invalidateQueries({ queryKey: ["broadcasts"] });
+        // Thông báo ZBS/ZCC (khách đồng ý cho gọi, chiến dịch xong): nút Gọi qua Zalo và danh sách tự cập nhật
+        if (String(data.type ?? "").startsWith("zalo")) queryClient.invalidateQueries({ queryKey: ["zalo-zbs"] });
       }
 
       const action = data.action ?? "";
@@ -548,11 +574,25 @@ export function NotificationCenter() {
       });
     };
 
+    // Kết quả tin ZBS gửi lẻ (vòng gửi chạy nền nên báo lại người bấm gửi)
+    const onZaloStatus = (payload: { status?: string; error_message?: string | null; is_authentication?: boolean }) => {
+      queryClient.invalidateQueries({ queryKey: ["zalo-zbs"] });
+      // Tin xác thực lỗi do đội vận hành tự xử lý, không báo
+      if (payload?.is_authentication && payload.status !== "sent" && payload.status !== "delivered") return;
+      if (payload?.status === "failed" || payload?.status === "skipped") {
+        toast.error(i18n("Tin ZBS chưa gửi được"), { description: payload.error_message ?? undefined });
+      } else if (payload?.status === "sent" || payload?.status === "delivered") {
+        toast.success(i18n("Đã gửi tin ZBS"));
+      }
+    };
+
     socket.on("notification", onNotification);
+    socket.on("zalo_message_status", onZaloStatus);
     return () => {
       socket.off("notification", onNotification);
+      socket.off("zalo_message_status", onZaloStatus);
     };
-  }, [socket, queryClient, router]);
+  }, [socket, queryClient, router, i18n]);
 
   /**
    * Chat đọc conversation_id qua use-query-params (WindowHistoryAdapter).
@@ -687,6 +727,7 @@ export function NotificationCenter() {
   const unreadByTab = useMemo(() => {
     const counts: Record<Tab, number> = {
       all: 0,
+      mention: 0,
       chat: 0,
       ticket: 0,
       task: 0,
@@ -719,11 +760,11 @@ export function NotificationCenter() {
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
           <div className="flex items-center gap-2.5">
             <h3 className="text-base font-semibold text-foreground">
-              Thông báo
+              {i18n("Thông báo")}
             </h3>
             {hasUnread && (
               <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                {formatUnreadBadgeCount(totalUnread)} mới
+                {formatUnreadBadgeCount(totalUnread)} {i18n("mới")}
               </span>
             )}
           </div>
@@ -735,14 +776,14 @@ export function NotificationCenter() {
               className="h-auto p-0 text-xs"
               onClick={markAllRead}
             >
-              Đánh dấu đã đọc
+              {i18n("Đánh dấu đã đọc")}
             </Button>
           )}
         </div>
 
         <div
           role="tablist"
-          aria-label="Loại thông báo"
+          aria-label={i18n("Loại thông báo")}
           className="flex gap-1 overflow-x-auto border-b border-border/60 px-3 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map(({ value, label }) => {
@@ -762,7 +803,7 @@ export function NotificationCenter() {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                {label}
+                {i18n(label)}
                 {count > 0 && (
                   <span
                     className={cn(
@@ -786,7 +827,7 @@ export function NotificationCenter() {
               <BellOff className="size-5 text-muted-foreground" />
             </div>
             <p className="text-sm font-medium text-foreground">
-              Chưa có thông báo
+              {i18n("Chưa có thông báo")}
             </p>
             <p className="max-w-[18rem] text-xs text-balance text-muted-foreground">
               {EMPTY_TEXT[tab]}
@@ -819,7 +860,7 @@ export function NotificationCenter() {
             className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
           >
             <Settings2 className="size-3.5" aria-hidden />
-            Tùy chọn thông báo
+            {i18n("Tùy chọn thông báo")}
           </Link>
           {link && (
             <Link
@@ -827,7 +868,7 @@ export function NotificationCenter() {
               onClick={() => setOpen(false)}
               className="font-medium text-primary hover:underline"
             >
-              {link.label}
+              {i18n(link.label)}
             </Link>
           )}
         </div>

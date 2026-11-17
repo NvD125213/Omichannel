@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Check,
   Clock,
@@ -142,26 +146,26 @@ const getStepIconBackground = (status?: string) => {
 const getTranslateStatus = (status?: string) => {
   switch (normalizeStatus(status)) {
     case "completed":
-      return "Hoàn thành";
+      return tr("Hoàn thành");
 
     case "running":
     case "active":
-      return "Đang xử lý";
+      return tr("Đang xử lý");
 
     case "pending":
-      return "Chờ xử lý";
+      return tr("Chờ xử lý");
 
     case "paused":
-      return "Tạm dừng";
+      return tr("Tạm dừng");
 
     case "failed":
-      return "Thất bại";
+      return tr("Thất bại");
 
     case "cancelled":
-      return "Hủy bỏ";
+      return tr("Hủy bỏ");
 
     default:
-      return "Chưa xác định";
+      return tr("Chưa xác định");
   }
 };
 
@@ -207,6 +211,7 @@ export default function TicketFlowStepper({
   ticket_id: string;
   flow_id: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [selectedStep, setSelectedStep] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -334,7 +339,7 @@ export default function TicketFlowStepper({
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">
-            Đang tải luồng xử lý...
+            {i18n("Đang tải luồng xử lý...")}
           </p>
         </div>
       </div>
@@ -346,8 +351,8 @@ export default function TicketFlowStepper({
     return (
       <EmptyData
         icon={IconMoodEmpty}
-        title="Không có thông tin luồng xử lý"
-        description="Ticket này chưa được gán vào luồng xử lý nào"
+        title={i18n("Không có thông tin luồng xử lý")}
+        description={i18n("Ticket này chưa được gán vào luồng xử lý nào")}
         showButton={false}
       />
     );
@@ -364,17 +369,17 @@ export default function TicketFlowStepper({
             <SelectTrigger className="h-7 w-full border-border/70 bg-transparent text-xs dark:bg-transparent dark:hover:bg-muted/30">
               <div className="flex items-center gap-1.5 truncate">
                 <IconFilter className="size-3.5 shrink-0 text-muted-foreground" />
-                <SelectValue placeholder="Trạng thái" />
+                <SelectValue placeholder={i18n("Trạng thái")} />
               </div>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả trạng thái</SelectItem>
-              <SelectItem value="running">Đang xử lý</SelectItem>
-              <SelectItem value="completed">Hoàn thành</SelectItem>
-              <SelectItem value="pending">Chờ xử lý</SelectItem>
-              <SelectItem value="paused">Tạm dừng</SelectItem>
-              <SelectItem value="failed">Thất bại</SelectItem>
-              <SelectItem value="cancelled">Hủy bỏ</SelectItem>
+              <SelectItem value="all">{i18n("Tất cả trạng thái")}</SelectItem>
+              <SelectItem value="running">{i18n("Đang xử lý")}</SelectItem>
+              <SelectItem value="completed">{i18n("Hoàn thành")}</SelectItem>
+              <SelectItem value="pending">{i18n("Chờ xử lý")}</SelectItem>
+              <SelectItem value="paused">{i18n("Tạm dừng")}</SelectItem>
+              <SelectItem value="failed">{i18n("Thất bại")}</SelectItem>
+              <SelectItem value="cancelled">{i18n("Hủy bỏ")}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -384,7 +389,7 @@ export default function TicketFlowStepper({
               variant="ghost"
               className="h-7 shrink-0 px-1.5 text-xs text-muted-foreground hover:text-foreground"
               onClick={() => setStatusFilter("all")}
-              title="Xóa bộ lọc"
+              title={i18n("Xóa bộ lọc")}
             >
               <X className="h-3.5 w-3.5" />
             </Button>
@@ -396,10 +401,10 @@ export default function TicketFlowStepper({
             <div className="space-y-1 text-center">
               <IconMoodEmpty className="mx-auto h-8 w-8 text-muted-foreground/40" />
               <p className="text-xs font-medium text-foreground">
-                Không tìm thấy kết quả
+                {i18n("Không tìm thấy kết quả")}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Thử thay đổi bộ lọc
+                {i18n("Thử thay đổi bộ lọc")}
               </p>
             </div>
           </div>
@@ -472,7 +477,7 @@ export default function TicketFlowStepper({
                   </TimelineHeader>
                   <TimelineBody className="pt-0 pb-1">
                     <span className="text-[10px] italic text-muted-foreground">
-                      Đang tải...
+                      {i18n("Đang tải...")}
                     </span>
                   </TimelineBody>
                 </TimelineItem>
@@ -487,7 +492,7 @@ export default function TicketFlowStepper({
                   </TimelineHeader>
                   <TimelineBody className="pt-0 pb-1">
                     <span className="text-[10px] italic text-muted-foreground">
-                      Hết danh sách
+                      {i18n("Hết danh sách")}
                     </span>
                   </TimelineBody>
                 </TimelineItem>

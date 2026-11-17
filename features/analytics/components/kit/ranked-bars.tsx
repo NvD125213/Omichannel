@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/features/analytics/lib/format";
 import { cn } from "@/lib/utils";
@@ -34,6 +37,7 @@ export function RankedBars({
   max?: number;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const ceiling = max ?? Math.max(...items.map((item) => item.value), 0);
 
   return (
@@ -43,7 +47,7 @@ export function RankedBars({
         return (
           <li key={item.key} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="flex min-w-0 items-center gap-2" title={item.label}>
+              <span className="flex min-w-0 items-center gap-2" title={i18n(item.label)}>
                 {item.swatch && (
                   <span
                     aria-hidden
@@ -51,7 +55,7 @@ export function RankedBars({
                     style={{ backgroundColor: item.swatch }}
                   />
                 )}
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{i18n(item.label)}</span>
               </span>
               <span className="shrink-0 tabular-nums">
                 <span className="font-semibold">{item.display ?? formatValue(item.value)}</span>

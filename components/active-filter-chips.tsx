@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -17,6 +21,7 @@ export function ActiveFilterChips({
   chips: ActiveFilterChip[];
   onClearAll: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   if (chips.length === 0) return null;
 
   return (
@@ -26,10 +31,10 @@ export function ActiveFilterChips({
           key={chip.key}
           className="bg-muted inline-flex h-7 max-w-56 items-center gap-1 rounded-md border pr-1 pl-2 text-xs"
         >
-          <span className="truncate">{chip.label}</span>
+          <span className="truncate">{i18n(chip.label)}</span>
           <button
             type="button"
-            aria-label={`Bỏ lọc ${chip.label}`}
+            aria-label={i18n("Bỏ lọc {label}", { label: asText(chip.label) })}
             className="text-muted-foreground hover:text-foreground rounded-sm"
             onClick={chip.onRemove}
           >
@@ -45,7 +50,7 @@ export function ActiveFilterChips({
           className="text-muted-foreground h-7 px-2 text-xs"
           onClick={onClearAll}
         >
-          Xóa tất cả
+          {i18n("Xóa tất cả")}
         </Button>
       )}
     </div>

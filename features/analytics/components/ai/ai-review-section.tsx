@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Sparkles, Tags } from "lucide-react";
 import Link from "next/link";
@@ -25,20 +29,21 @@ import {
 } from "./ai-review-dialogs";
 
 function AiClassification({ row }: { row: AiReviewItem }) {
+  const { tx: i18n } = useLocale();
   const segmentFlag = row.reasons.includes("segment");
   const topicFlag = row.reasons.includes("topic");
   return (
     <div className="min-w-0 space-y-0.5 text-xs">
       <p className={segmentFlag ? "text-[var(--viz-status-warning)]" : undefined}>
-        <span className="text-muted-foreground">Phân khúc: </span>
-        {row.segment ?? "Chưa phân loại"}
+        <span className="text-muted-foreground">{i18n("Phân khúc:")} </span>
+        {row.segment ?? i18n("Chưa phân loại")}
         {row.segment && row.segment_confidence !== null && (
           <span className="text-muted-foreground"> · {formatPercent(row.segment_confidence * 100, 0)}</span>
         )}
       </p>
       <p className={topicFlag ? "text-[var(--viz-status-warning)]" : undefined}>
-        <span className="text-muted-foreground">Chủ đề: </span>
-        {row.topics.length === 0 ? "Không khớp chủ đề nào" : row.topics.map((item) => item.topic).join(", ")}
+        <span className="text-muted-foreground">{i18n("Chủ đề:")} </span>
+        {row.topics.length === 0 ? i18n("Không khớp chủ đề nào") : row.topics.map((item) => item.topic).join(", ")}
       </p>
     </div>
   );
@@ -53,21 +58,22 @@ function PendingLabels({
   pending: TaxonomyLabel[];
   onApprove: (label: TaxonomyLabel) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const reject = useMutation({
     mutationFn: (label: TaxonomyLabel) =>
       chatbotKgCoreService.updateTaxonomyLabel(graphId, label.id, { status: "rejected" }),
     onSuccess: (label) => {
-      toast.success(`Đã từ chối nhãn "${label.name}"`);
+      toast.success(i18n("Đã từ chối nhãn \"{name}\"", { name: asText(label.name) }));
       void queryClient.invalidateQueries({ queryKey: taxonomyKey(graphId) });
     },
-    onError: () => toast.error("Chưa từ chối được nhãn. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa từ chối được nhãn. Bạn thử lại nhé.")),
   });
 
   if (pending.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
-        Không có nhãn nào chờ duyệt.
+        {i18n("Không có nhãn nào chờ duyệt.")}
       </p>
     );
   }
@@ -78,10 +84,10 @@ function PendingLabels({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">{label.name}</span>
             <Badge variant="outline" className="text-[11px]">
-              {KIND_LABEL[label.kind]}
+              {i18n(KIND_LABEL[label.kind])}
             </Badge>
             {label.hits > 0 && (
-              <span className="text-muted-foreground text-xs">{formatNumber(label.hits)} phiên</span>
+              <span className="text-muted-foreground text-xs">{formatNumber(label.hits)} {i18n("phiên")}</span>
             )}
           </div>
           {label.description && <p className="text-muted-foreground text-xs">{label.description}</p>}
@@ -92,7 +98,7 @@ function PendingLabels({
           )}
           <div className="flex gap-2 pt-0.5">
             <Button type="button" size="sm" className="h-7" onClick={() => onApprove(label)}>
-              Duyệt
+              {i18n("Duyệt")}
             </Button>
             <Button
               type="button"
@@ -102,7 +108,7 @@ function PendingLabels({
               disabled={reject.isPending}
               onClick={() => reject.mutate(label)}
             >
-              Từ chối
+              {i18n("Từ chối")}
             </Button>
           </div>
         </li>
@@ -123,6 +129,7 @@ export function AiReviewSection({
   review: AiReviewQueue;
   graphId: string | undefined;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const canManage = hasPermission(PERMISSIONS.MANAGE_KG_RESOURCES) && Boolean(graphId);
   const [active, setActive] = useState<AiReviewItem | null>(null);
@@ -147,27 +154,27 @@ export function AiReviewSection({
       : "Không còn phiên nào cần duyệt trong kỳ.";
 
   return (
-    <Section title="Phiên cần duyệt phân loại" description={description}>
+    <Section title={i18n("Phiên cần duyệt phân loại")} description={description}>
       <div className={canManage ? "grid gap-4 lg:grid-cols-3" : undefined}>
         <Panel
           className={canManage ? "lg:col-span-2" : undefined}
-          title="Phiên chờ duyệt"
+          title={i18n("Phiên chờ duyệt")}
           description={
             review.reviewed > 0
-              ? `Đã duyệt ${formatNumber(review.reviewed)} phiên trong kỳ. Mới nhất ở trên.`
-              : "Mới nhất ở trên."
+              ? i18n("Đã duyệt {v0} phiên trong kỳ. Mới nhất ở trên.", { v0: asText(formatNumber(review.reviewed)) })
+              : i18n("Mới nhất ở trên.")
           }
           actions={
             canManage ? (
               <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setManaging(true)}>
-                <Tags className="size-3.5" /> Bộ nhãn
+                <Tags className="size-3.5" /> {i18n("Bộ nhãn")}
               </Button>
             ) : undefined
           }
         >
           <DataTable
             rows={review.items}
-            emptyText="Không có phiên nào chờ duyệt"
+            emptyText={i18n("Không có phiên nào chờ duyệt")}
             rowKey={(row) => row.session_id ?? `${row.channel}-${row.last_seen}`}
             columns={[
               {
@@ -187,7 +194,7 @@ export function AiReviewSection({
                       <span className="font-medium tabular-nums">{row.session_id ?? "—"}</span>
                     )}
                     <p className="text-muted-foreground text-xs">
-                      {row.channel ? channelLabel(row.channel) : "—"} · {formatNumber(row.turns)} lượt
+                      {row.channel ? channelLabel(row.channel) : "—"} · {formatNumber(row.turns)} {i18n("lượt")}
                     </p>
                   </div>
                 ),
@@ -215,7 +222,7 @@ export function AiReviewSection({
                           disabled={!row.session_id || taxonomy.isLoading}
                           onClick={() => setActive(row)}
                         >
-                          Phân loại
+                          {i18n("Phân loại")}
                         </Button>
                       ),
                     },
@@ -225,8 +232,7 @@ export function AiReviewSection({
           />
           {review.count > review.items.length && (
             <p className="text-muted-foreground mt-3 text-xs">
-              Đang hiện {formatNumber(review.items.length)} / {formatNumber(review.count)} phiên. Duyệt xong các phiên
-              này thì các phiên còn lại sẽ hiện tiếp.
+              {i18n("Đang hiện")} {formatNumber(review.items.length)} / {formatNumber(review.count)} {i18n("phiên. Duyệt xong các phiên này thì các phiên còn lại sẽ hiện tiếp.")}
             </p>
           )}
         </Panel>
@@ -236,17 +242,17 @@ export function AiReviewSection({
             title={
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="size-3.5" style={{ color: "var(--viz-1)" }} aria-hidden />
-                Nhãn AI đề xuất
+                {i18n("Nhãn AI đề xuất")}
               </span>
             }
-            description="Khi phiên không khớp nhãn nào, AI đề xuất nhãn mới. Duyệt để AI dùng nhãn này từ các phiên sau."
+            description={i18n("Khi phiên không khớp nhãn nào, AI đề xuất nhãn mới. Duyệt để AI dùng nhãn này từ các phiên sau.")}
           >
             {taxonomy.isError ? (
               <p className="text-muted-foreground py-8 text-center text-sm">
-                Chưa đọc được bộ nhãn từ hệ thống AI.
+                {i18n("Chưa đọc được bộ nhãn từ hệ thống AI.")}
               </p>
             ) : taxonomy.isLoading ? (
-              <p className="text-muted-foreground py-8 text-center text-sm">Đang tải...</p>
+              <p className="text-muted-foreground py-8 text-center text-sm">{i18n("Đang tải...")}</p>
             ) : (
               <PendingLabels graphId={graphId} pending={pending} onApprove={setApproving} />
             )}

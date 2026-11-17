@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Download, Plus, Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,7 @@ const columnLabels: Record<string, string> = {
 };
 
 function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
+  const { tx: i18n } = useLocale();
   const columns = table
     .getAllColumns()
     .filter(
@@ -41,7 +44,7 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 cursor-pointer">
           <Settings2 className="size-4" />
-          Hiển thị
+          {i18n("Hiển thị")}
           {columns.filter((column) => !column.getIsVisible()).length > 0 && (
             <Badge
               variant="secondary"
@@ -55,7 +58,7 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
       <PopoverContent align="end" className="w-56 p-3">
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-muted-foreground mb-2">
-            Chọn cột hiển thị
+            {i18n("Chọn cột hiển thị")}
           </p>
           <Separator className="my-2" />
           {columns.map((column) => {
@@ -76,7 +79,7 @@ function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
                   checked={isVisible}
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}
                 />
-                <span className="text-sm">{label}</span>
+                <span className="text-sm">{i18n(label)}</span>
               </div>
             );
           })}
@@ -90,10 +93,11 @@ export function DataTableToolbar<TData>({
   table,
   title = "Quản lý Template",
 }: DataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex flex-col sm:flex-row gap-4">
       <div className="flex flex-1 items-center gap-2">
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{i18n(title)}</h2>
       </div>
       <div className="flex flex-wrap items-center gap-2 justify-end">
         <DataTableViewOptions table={table} />

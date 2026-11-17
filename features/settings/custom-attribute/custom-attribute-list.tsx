@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Pencil, Plus, Tags, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -74,6 +78,7 @@ function AttributeDialog({
   item: any | null;
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [name, setName] = useState<string>(item?.attribute_display_name ?? "");
   const [key, setKey] = useState<string>(item?.attribute_key ?? "");
   const [keyTouched, setKeyTouched] = useState(!!item);
@@ -108,14 +113,14 @@ function AttributeDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{item ? "Sửa thuộc tính" : "Thêm thuộc tính"}</DialogTitle>
+          <DialogTitle>{item ? i18n("Sửa thuộc tính") : i18n("Thêm thuộc tính")}</DialogTitle>
           <DialogDescription>
-            Khóa và kiểu dữ liệu không đổi được sau khi tạo.
+            {i18n("Khóa và kiểu dữ liệu không đổi được sau khi tạo.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="attr-name">Tên hiển thị</Label>
+            <Label htmlFor="attr-name">{i18n("Tên hiển thị")}</Label>
             <Input
               id="attr-name"
               value={name}
@@ -127,7 +132,7 @@ function AttributeDialog({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="attr-key">Khóa</Label>
+              <Label htmlFor="attr-key">{i18n("Khóa")}</Label>
               <Input
                 id="attr-key"
                 value={key}
@@ -139,7 +144,7 @@ function AttributeDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Kiểu dữ liệu</Label>
+              <Label>{i18n("Kiểu dữ liệu")}</Label>
               <Select value={type} onValueChange={setType} disabled={!!item}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -147,7 +152,7 @@ function AttributeDialog({
                 <SelectContent>
                   {TYPES.map((t) => (
                     <SelectItem key={t.value} value={t.value}>
-                      {t.label}
+                      {i18n(t.label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -156,21 +161,21 @@ function AttributeDialog({
           </div>
           {type === "list" && (
             <div className="space-y-1.5">
-              <Label htmlFor="attr-values">Các lựa chọn (mỗi dòng một giá trị)</Label>
+              <Label htmlFor="attr-values">{i18n("Các lựa chọn (mỗi dòng một giá trị)")}</Label>
               <Textarea id="attr-values" rows={4} value={values} onChange={(e) => setValues(e.target.value)} />
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="attr-desc">Mô tả</Label>
+            <Label htmlFor="attr-desc">{i18n("Mô tả")}</Label>
             <Input id="attr-desc" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button type="button" disabled={!valid || pending} onClick={() => void submit()}>
-            {pending ? "Đang lưu..." : "Lưu"}
+            {pending ? i18n("Đang lưu...") : i18n("Lưu")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -179,6 +184,7 @@ function AttributeDialog({
 }
 
 function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: number; canEdit: boolean }) {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = useConfigItems<any>(tenantId, "custom-attributes", { attribute_model: model });
   const remove = useDeleteConfigItem(tenantId, "custom-attributes");
   const [editing, setEditing] = useState<any | null>(null);
@@ -199,7 +205,7 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
               setOpen(true);
             }}
           >
-            <Plus className="size-4" /> Thêm
+            <Plus className="size-4" /> {i18n("Thêm")}
           </Button>
         )}
       </div>
@@ -208,7 +214,7 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
       ) : data?.error ? (
         <p className="text-destructive text-sm">{data.error}</p>
       ) : items.length === 0 ? (
-        <EmptyData icon={Tags} title="Chưa có thuộc tính" description="Bấm Thêm để tạo mới." showButton={false} />
+        <EmptyData icon={Tags} title={i18n("Chưa có thuộc tính")} description={i18n("Bấm Thêm để tạo mới.")} showButton={false} />
       ) : (
         <ul className="divide-y rounded-lg border">
           {items.map((item) => (
@@ -221,7 +227,7 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
                 </p>
               </div>
               <Badge variant="outline">
-                {TYPES.find((t) => t.value === String(item.attribute_display_type))?.label ??
+                {i18n(TYPES.find((t) => t.value === String(item.attribute_display_type))?.label) ??
                   String(item.attribute_display_type)}
               </Badge>
               {canEdit && (
@@ -230,7 +236,7 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label={`Sửa ${item.attribute_display_name}`}
+                    aria-label={i18n("Sửa {attribute_display_name}", { attribute_display_name: asText(item.attribute_display_name) })}
                     onClick={() => {
                       setEditing(item);
                       setOpen(true);
@@ -242,7 +248,7 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label={`Xóa ${item.attribute_display_name}`}
+                    aria-label={i18n("Xóa {attribute_display_name}", { attribute_display_name: asText(item.attribute_display_name) })}
                     onClick={() => setDeleting(item)}
                   >
                     <Trash2 className="size-4" />
@@ -265,15 +271,14 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(value) => !value && setDeleting(null)}
-        title="Xóa thuộc tính"
+        title={i18n("Xóa thuộc tính")}
         description={
           <span>
-            Xóa <span className="font-semibold">{deleting?.attribute_display_name}</span>? Giá trị đã nhập
-            cho thuộc tính này sẽ không còn hiển thị.
+            {i18n("Xóa")} <span className="font-semibold">{deleting?.attribute_display_name}</span>{i18n("? Giá trị đã nhập cho thuộc tính này sẽ không còn hiển thị.")}
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleting) await remove.mutateAsync(deleting.id);
@@ -285,16 +290,17 @@ function AttributeList({ tenantId, model, canEdit }: { tenantId: string; model: 
 }
 
 export function CustomAttributeSettings() {
+  const { tx: i18n } = useLocale();
   const { data: currentUser } = useMe();
   const tenantId = currentUser?.tenant_id ?? "";
   const { hasPermission } = useAuth();
-  const canEdit = hasPermission(PERMISSIONS.EDIT_OWN_TENANT_SETTINGS);
+  const canEdit = hasPermission(PERMISSIONS.MANAGE_CUSTOM_ATTRIBUTES);
 
   return (
     <div className="space-y-4">
     <SettingsGuide
       id="custom-attribute"
-      title="Hướng dẫn: thêm trường thông tin riêng"
+      title={i18n("Hướng dẫn: thêm trường thông tin riêng")}
       steps={[
         { title: "Chọn nơi gắn thuộc tính", body: "Hội thoại cho thông tin theo từng cuộc trò chuyện (mã đơn hàng); Khách hàng cho thông tin theo người (gói dịch vụ)." },
         { title: "Đặt tên và kiểu dữ liệu", body: "Khóa tự sinh từ tên và không đổi được sau khi tạo. Kiểu Danh sách chọn cho phép nhân viên chọn từ các giá trị cố định." },
@@ -303,10 +309,10 @@ export function CustomAttributeSettings() {
       example={
         <div className="flex items-center justify-between gap-2 text-xs">
           <div>
-            <p className="text-sm font-medium">Mã đơn hàng</p>
-            <p className="text-muted-foreground"><code>ma_don_hang</code> · Mã đơn gần nhất của khách</p>
+            <p className="text-sm font-medium">{i18n("Mã đơn hàng")}</p>
+            <p className="text-muted-foreground"><code>ma_don_hang</code> {i18n("· Mã đơn gần nhất của khách")}</p>
           </div>
-          <span className="rounded-full border px-2 py-0.5">Văn bản</span>
+          <span className="rounded-full border px-2 py-0.5">{i18n("Văn bản")}</span>
         </div>
       }
       exampleCaption="Một thuộc tính mẫu"
@@ -315,7 +321,7 @@ export function CustomAttributeSettings() {
       <TabsList>
         {MODELS.map((m) => (
           <TabsTrigger key={m.value} value={String(m.value)}>
-            {m.label}
+            {i18n(m.label)}
           </TabsTrigger>
         ))}
       </TabsList>

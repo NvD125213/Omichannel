@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +23,7 @@ export function CustomerCandidatesDialog({
   onSelect: (customerId: string) => void;
   isPending?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Dialog
       open={candidates.length > 0}
@@ -28,9 +31,9 @@ export function CustomerCandidatesDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Chọn khách hàng</DialogTitle>
+          <DialogTitle>{i18n("Chọn khách hàng")}</DialogTitle>
           <DialogDescription>
-            Có nhiều khách hàng trùng thông tin. Hãy chọn đúng khách để gắn.
+            {i18n("Có nhiều khách hàng trùng thông tin. Hãy chọn đúng khách để gắn.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">

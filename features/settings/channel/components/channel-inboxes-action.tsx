@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText, tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -14,6 +18,7 @@ import {
   Mail,
   MessageCircle,
   MessageCircleMore,
+  QrCode,
   MessageSquareText,
   Phone,
   Search,
@@ -56,6 +61,7 @@ import {
   useUpdateAccountInboxMembers,
   useUpdateTenantInbox,
 } from "@/hooks/chatwoot/use-chatwoot";
+import { PERMISSIONS } from "@/constants/permission";
 import { useAuth } from "@/contexts/auth-context";
 import { chatwootService } from "@/services/chatwoot/service";
 import type {
@@ -700,10 +706,13 @@ function resolveChannelKey(raw: unknown): ChannelKey | null {
 }
 
 export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, hasPermission, modules } = useAuth();
   const tenantId = user?.tenant_id ?? "";
   const isEdit = Boolean(inboxId);
+  const canAddZaloPersonal =
+    modules?.zalo_personal === true && hasPermission(PERMISSIONS.MANAGE_ZALO_PERSONAL_CHANNEL);
 
   const [currentStep, setCurrentStep] = useState(isEdit ? 2 : 1);
   const [selectedChannel, setSelectedChannel] = useState<ChannelKey | null>(
@@ -813,7 +822,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
 
   const validateChannelFields = () => {
     if (!selectedDef) {
-      toast.error("Vui lòng chọn loại kênh");
+      toast.error(i18n("Vui lòng chọn loại kênh"));
       setCurrentStep(1);
       return false;
     }
@@ -831,7 +840,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
           type: "required",
           message: `${field.label} không được để trống`,
         });
-        toast.error(`Vui lòng nhập ${field.label}`);
+        toast.error(i18n("Vui lòng nhập {label}", { label: asText(field.label) }));
         setCurrentStep(2);
         return false;
       }
@@ -841,7 +850,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
 
   const handleSubmitAll = async () => {
     if (!tenantId) {
-      toast.error("Không tìm thấy tenant");
+      toast.error(i18n("Không tìm thấy tenant"));
       return false;
     }
     if (!selectedChannel || !validateChannelFields()) return false;
@@ -900,12 +909,12 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
       // Luôn gọi inbox_members sau khi tạo/cập nhật kênh nếu đã chọn agent
       if (selectedMemberIds.length > 0) {
         if (userIds.length === 0) {
-          toast.error("Không lấy được user_ids (UUID) hợp lệ từ danh sách agent");
+          toast.error(i18n("Không lấy được user_ids (UUID) hợp lệ từ danh sách agent"));
           return false;
         }
 
         if (resolvedInboxId === null) {
-          toast.error("Không lấy được inbox_id để gán nhân viên");
+          toast.error(i18n("Không lấy được inbox_id để gán nhân viên"));
           return false;
         }
 
@@ -967,16 +976,16 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
           disabled={isBusy}
         >
           <ArrowLeft className="size-4" />
-          <span className="sr-only">Quay lại</span>
+          <span className="sr-only">{i18n("Quay lại")}</span>
         </Button>
         <div className="min-w-0 space-y-1">
           <h2 className="text-xl font-semibold tracking-tight">
-            {isEdit ? "Cập nhật kênh" : "Tạo kênh mới"}
+            {isEdit ? i18n("Cập nhật kênh") : i18n("Tạo kênh mới")}
           </h2>
           <p className="text-sm text-muted-foreground">
             {isEdit
-              ? "Chỉnh sửa thông tin kênh và nhân viên phụ trách."
-              : "Chọn loại kênh, điền thông tin rồi gán nhân viên xử lý."}
+              ? i18n("Chỉnh sửa thông tin kênh và nhân viên phụ trách.")
+              : i18n("Chọn loại kênh, điền thông tin rồi gán nhân viên xử lý.")}
           </p>
         </div>
       </div>
@@ -994,9 +1003,9 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
         nextButtonText={
           currentStep === 3
             ? isEdit
-              ? "Cập nhật kênh"
-              : "Tạo kênh"
-            : "Tiếp tục"
+              ? i18n("Cập nhật kênh")
+              : i18n("Tạo kênh")
+            : i18n("Tiếp tục")
         }
         completeButtonText="Về danh sách"
         disableStepIndicators={isSuccessStep || isBusy}
@@ -1012,7 +1021,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
             if (currentStep === 1) {
               if (!selectedChannel) {
                 event.preventDefault();
-                toast.error("Vui lòng chọn loại kênh");
+                toast.error(i18n("Vui lòng chọn loại kênh"));
               }
               return;
             }
@@ -1040,9 +1049,9 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
         <Step>
           <div className="space-y-4 px-1 pb-2 sm:px-1.5">
             <div className="space-y-1">
-              <h3 className="text-base font-medium">Chọn kênh</h3>
+              <h3 className="text-base font-medium">{i18n("Chọn kênh")}</h3>
               <p className="text-sm text-muted-foreground">
-                Chọn loại kênh bạn muốn kết nối với hệ thống.
+                {i18n("Chọn loại kênh bạn muốn kết nối với hệ thống.")}
               </p>
             </div>
 
@@ -1078,9 +1087,9 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                       <Icon className="size-5" />
                     </div>
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold">{meta.title}</p>
+                      <p className="text-sm font-semibold">{i18n(meta.title)}</p>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        {meta.description}
+                        {i18n(meta.description)}
                       </p>
                     </div>
                   </button>
@@ -1100,10 +1109,28 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                     <div className="space-y-1">
                       <p className="text-sm font-semibold">Zalo OA</p>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        Nhận và trả lời tin nhắn Official Account, thiết lập từng bước ngay tại đây.
+                        {i18n("Nhận và trả lời tin nhắn Official Account, thiết lập từng bước ngay tại đây.")}
                       </p>
                     </div>
                   </button>
+                  {canAddZaloPersonal && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => router.push("/settings/channel?zalo_personal=new")}
+                      className="flex cursor-pointer flex-col gap-3 rounded-xl border-2 border-border/70 p-4 text-left transition-colors hover:border-primary/40 hover:bg-muted/30"
+                    >
+                      <div className="flex size-10 items-center justify-center rounded-lg bg-blue-500/15 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                        <QrCode className="size-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold">{i18n("Zalo cá nhân")}</p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {i18n("Nối tài khoản Zalo của doanh nghiệp bằng cách quét mã QR, cả chat riêng và nhóm.")}
+                        </p>
+                      </div>
+                    </button>
+                  )}
                   {COMING_SOON_CHANNELS.map((channel) => (
                     <div
                       key={channel.title}
@@ -1115,12 +1142,12 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                           <channel.icon className="size-5" />
                         </div>
                         <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                          Sắp ra mắt
+                          {i18n("Sắp ra mắt")}
                         </span>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-sm font-semibold">{channel.title}</p>
-                        <p className="text-xs leading-relaxed text-muted-foreground">{channel.description}</p>
+                        <p className="text-sm font-semibold">{i18n(channel.title)}</p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">{i18n(channel.description)}</p>
                       </div>
                     </div>
                   ))}
@@ -1135,21 +1162,21 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
             <div className="space-y-1">
               <h3 className="text-base font-medium">
                 {isEdit
-                  ? "Cập nhật thông tin kênh"
+                  ? i18n("Cập nhật thông tin kênh")
                   : selectedDef
                     ? selectedDef.name
-                    : "Điền thông tin kênh"}
+                    : i18n("Điền thông tin kênh")}
               </h3>
               <p className="text-sm text-muted-foreground">
                 {selectedChannel
-                  ? CHANNEL_META[selectedChannel].description
-                  : "Vui lòng chọn loại kênh ở bước trước."}
+                  ? i18n(CHANNEL_META[selectedChannel].description)
+                  : i18n("Vui lòng chọn loại kênh ở bước trước.")}
               </p>
             </div>
 
             {!selectedDef ? (
               <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                Chưa chọn kênh. Quay lại bước 1 để tiếp tục.
+                {i18n("Chưa chọn kênh. Quay lại bước 1 để tiếp tục.")}
               </div>
             ) : (
               <Form {...form}>
@@ -1164,7 +1191,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                         field.type !== "checkbox" &&
                         !(isEdit && field.secret)
                           ? {
-                              required: `${field.label} không được để trống`,
+                              required: tr("{field} không được để trống", { field: asText(tr(field.label)) }),
                             }
                           : undefined
                       }
@@ -1174,14 +1201,14 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                             <div className="flex items-center justify-between rounded-lg border border-border/70 bg-primary/5 px-3 py-3">
                               <div className="space-y-0.5 pr-4">
                                 <FormLabel className="text-sm font-medium">
-                                  {field.label}
+                                  {i18n(field.label)}
                                   {field.required ? (
                                     <span className="text-destructive"> *</span>
                                   ) : null}
                                 </FormLabel>
                                 {field.helperText ? (
                                   <FormDescription>
-                                    {field.helperText}
+                                    {i18n(field.helperText)}
                                   </FormDescription>
                                 ) : null}
                               </div>
@@ -1198,7 +1225,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                           ) : (
                             <>
                               <FormLabel>
-                                {field.label}
+                                {i18n(field.label)}
                                 {field.required && !(isEdit && field.secret) ? (
                                   <span className="text-destructive"> *</span>
                                 ) : null}
@@ -1206,7 +1233,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                               <FormControl>
                                 {field.type === "textarea" ? (
                                   <Textarea
-                                    placeholder={field.placeholder}
+                                    placeholder={i18n(field.placeholder)}
                                     maxLength={field.maxLength}
                                     rows={4}
                                     className="border-2 border-border"
@@ -1226,7 +1253,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                                     <SelectTrigger className="w-full border-2 border-border">
                                       <SelectValue
                                         placeholder={
-                                          field.placeholder || "Chọn giá trị"
+                                          i18n(field.placeholder) || i18n("Chọn giá trị")
                                         }
                                       />
                                     </SelectTrigger>
@@ -1236,7 +1263,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                                           key={option.value}
                                           value={option.value}
                                         >
-                                          {option.label}
+                                          {i18n(option.label)}
                                         </SelectItem>
                                       ))}
                                     </SelectContent>
@@ -1283,8 +1310,8 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                                     }
                                     placeholder={
                                       isEdit && field.secret
-                                        ? "Để trống nếu không đổi"
-                                        : field.placeholder
+                                        ? i18n("Để trống nếu không đổi")
+                                        : i18n(field.placeholder)
                                     }
                                     maxLength={field.maxLength}
                                     autoComplete={
@@ -1303,7 +1330,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
                               </FormControl>
                               {field.helperText ? (
                                 <FormDescription>
-                                  {field.helperText}
+                                  {i18n(field.helperText)}
                                 </FormDescription>
                               ) : null}
                             </>
@@ -1323,13 +1350,13 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
           <div className="space-y-4 px-1 pb-2 sm:px-1.5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
-                <h3 className="text-base font-medium">Thêm nhân viên</h3>
+                <h3 className="text-base font-medium">{i18n("Thêm nhân viên")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Chọn nhân viên được phép xử lý hội thoại trên kênh này.
+                  {i18n("Chọn nhân viên được phép xử lý hội thoại trên kênh này.")}
                 </p>
               </div>
               <Badge variant="secondary" className="w-fit rounded-full">
-                {selectedMemberIds.length} đã chọn
+                {selectedMemberIds.length} {i18n("đã chọn")}
               </Badge>
             </div>
 
@@ -1338,7 +1365,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
               <Input
                 value={memberSearch}
                 onChange={(event) => setMemberSearch(event.target.value)}
-                placeholder="Tìm theo tên hoặc email…"
+                placeholder={i18n("Tìm theo tên hoặc email…")}
                 className="border-2 border-border pl-9"
                 disabled={isBusy || isSuccessStep}
               />
@@ -1361,11 +1388,11 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
               ) : filteredAgents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
                   <UsersRound className="size-8 text-muted-foreground/50" />
-                  <p className="text-sm font-medium">Không có nhân viên</p>
+                  <p className="text-sm font-medium">{i18n("Không có nhân viên")}</p>
                   <p className="text-xs text-muted-foreground">
                     {memberSearch.trim()
-                      ? "Thử đổi từ khóa tìm kiếm."
-                      : "Hãy thêm nhân viên hỗ trợ trước khi gán vào kênh."}
+                      ? i18n("Thử đổi từ khóa tìm kiếm.")
+                      : i18n("Hãy thêm nhân viên hỗ trợ trước khi gán vào kênh.")}
                   </p>
                 </div>
               ) : (
@@ -1419,7 +1446,7 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
             {isBusy ? (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" />
-                Đang lưu kênh...
+                {i18n("Đang lưu kênh...")}
               </p>
             ) : null}
           </div>
@@ -1440,17 +1467,17 @@ export function ChannelInboxesAction({ inboxId }: ChannelInboxesActionProps) {
             <div className="-mt-8 flex max-w-md flex-col items-center gap-4 text-center">
               <div className="space-y-1.5">
                 <h3 className="text-lg font-semibold tracking-tight">
-                  {isEdit ? "Cập nhật kênh thành công" : "Tạo kênh thành công"}
+                  {isEdit ? i18n("Cập nhật kênh thành công") : i18n("Tạo kênh thành công")}
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   {isEdit
-                    ? "Thông tin kênh đã được lưu."
-                    : "Kênh mới đã sẵn sàng để tiếp nhận hội thoại."}
+                    ? i18n("Thông tin kênh đã được lưu.")
+                    : i18n("Kênh mới đã sẵn sàng để tiếp nhận hội thoại.")}
                 </p>
               </div>
 
               <Button type="button" onClick={handleBackToList}>
-                Về danh sách
+                {i18n("Về danh sách")}
               </Button>
             </div>
           </div>

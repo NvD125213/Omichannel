@@ -1,5 +1,11 @@
 "use client";
 
+
+
+
+import { tr } from "@/lib/i18n/translate";
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import { TicketBulkBar } from "./ticket-bulk-bar";
 import {
   flexRender,
@@ -136,19 +142,19 @@ const getStatusBadgeColor = (status: string) => {
 const getStatusLabel = (status: string) => {
   switch (status?.toLowerCase()) {
     case "open":
-      return "Mở";
+      return tr("Mở");
     case "pending":
-      return "Đang chờ";
+      return tr("Đang chờ");
     case "in_progress":
-      return "Đang xử lý";
+      return tr("Đang xử lý");
     case "resolved":
-      return "Đã giải quyết";
+      return tr("Đã giải quyết");
     case "closed":
-      return "Đóng";
+      return tr("Đóng");
     case "cancelled":
-      return "Đã hủy";
+      return tr("Đã hủy");
     case "on_hold":
-      return "Tạm hoãn";
+      return tr("Tạm hoãn");
     default:
       return status;
   }
@@ -157,15 +163,15 @@ const getStatusLabel = (status: string) => {
 const getPriorityLabel = (priority: string) => {
   switch (priority?.toLowerCase()) {
     case "low":
-      return "Thấp";
+      return tr("Thấp");
     case "medium":
-      return "Trung bình";
+      return tr("Trung bình");
     case "high":
       return "Cao";
     case "urgent":
-      return "Khẩn cấp";
+      return tr("Khẩn cấp");
     case "critical":
-      return "Nghiêm trọng";
+      return tr("Nghiêm trọng");
     default:
       return priority;
   }
@@ -247,6 +253,7 @@ export function DataTable({
   totalRecords,
   isLoading,
 }: DataTableProps) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
     "page_size",
@@ -363,7 +370,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Mã Ticket
+            {i18n("Mã Ticket")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -387,7 +394,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Tiêu đề
+            {i18n("Tiêu đề")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -427,7 +434,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Độ ưu tiên
+            {i18n("Độ ưu tiên")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -481,7 +488,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Trạng thái
+            {i18n("Trạng thái")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -557,7 +564,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Người tạo
+            {i18n("Người tạo")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -585,7 +592,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Người xử lý
+            {i18n("Người xử lý")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -599,7 +606,7 @@ export function DataTable({
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="font-medium text-sm">
-            {row.original.assigned_to_name || "Chưa có"}
+            {row.original.assigned_to_name || i18n("Chưa có")}
           </span>
         </div>
       ),
@@ -613,7 +620,7 @@ export function DataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Ngày tạo
+            {i18n("Ngày tạo")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -652,7 +659,7 @@ export function DataTable({
                 className="h-8 w-8 cursor-pointer"
               >
                 <MoreHorizontal className="size-4" />
-                <span className="sr-only">Hành động</span>
+                <span className="sr-only">{i18n("Hành động")}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -662,7 +669,7 @@ export function DataTable({
                   onClick={() => onEditTicket(ticket)}
                 >
                   <Pencil className="mr-2 size-4" />
-                  Sửa
+                  {i18n("Sửa")}
                 </div>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -671,7 +678,7 @@ export function DataTable({
                   href={`/tickets/${ticket.id}`}
                 >
                   <Eye className="mr-2 size-4" />
-                  Xem chi tiết
+                  {i18n("Xem chi tiết")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -681,7 +688,7 @@ export function DataTable({
                 onClick={() => onDeleteTicket(ticket.code)}
               >
                 <Trash2 className="mr-2 size-4" />
-                Xóa
+                {i18n("Xóa")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -733,10 +740,10 @@ export function DataTable({
                     <TableHead key={header.id} colSpan={header.colSpan}>
                       {header.isPlaceholder
                         ? null
-                        : flexRender(
+                        : textOrNode(flexRender(
                             header.column.columnDef.header,
                             header.getContext(),
-                          )}
+                          ), i18n)}
                     </TableHead>
                   );
                 })}
@@ -778,8 +785,8 @@ export function DataTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Không có vé nào."
-                    description="Hiện tại chưa có vé nào được tạo. Vui lòng tạo vé mới ở trên."
+                    title={i18n("Không có vé nào.")}
+                    description={i18n("Hiện tại chưa có vé nào được tạo. Vui lòng tạo vé mới ở trên.")}
                     showButton={false}
                     buttonText=""
                     onButtonClick={() => {}}

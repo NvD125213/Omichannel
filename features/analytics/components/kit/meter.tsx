@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { formatNumber, formatPercent } from "@/features/analytics/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +32,7 @@ export function Meter({
   dangerAt?: number;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const hasLimit = typeof limit === "number" && limit > 0;
   const current = used ?? 0;
   const pct = hasLimit ? (current / (limit as number)) * 100 : null;
@@ -40,7 +44,7 @@ export function Meter({
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-        <span className="text-muted-foreground whitespace-nowrap">{label}</span>
+        <span className="text-muted-foreground whitespace-nowrap">{i18n(label)}</span>
         <span className="ml-auto whitespace-nowrap tabular-nums">
           <span className="font-semibold">{used === null || used === undefined ? "—" : formatValue(current)}</span>
           {hasLimit ? (
@@ -50,7 +54,7 @@ export function Meter({
               {unit ? ` ${unit}` : ""}
             </span>
           ) : (
-            <span className="text-muted-foreground"> {unit ?? ""} · không giới hạn</span>
+            <span className="text-muted-foreground"> {unit ?? ""} {i18n("· không giới hạn")}</span>
           )}
         </span>
       </div>
@@ -60,7 +64,7 @@ export function Meter({
             className="h-2 overflow-hidden rounded-full"
             style={{ backgroundColor: `color-mix(in oklab, ${fill} 18%, transparent)` }}
             role="meter"
-            aria-label={label}
+            aria-label={i18n(label)}
             aria-valuemin={0}
             aria-valuemax={limit as number}
             aria-valuenow={Math.min(current, limit as number)}
@@ -75,7 +79,7 @@ export function Meter({
             />
           </div>
           <p className="text-muted-foreground text-xs">
-            Đã dùng {formatPercent(pct, 1)}
+            {i18n("Đã dùng")} {formatPercent(pct, 1)}
             {state && <span className="text-foreground font-medium"> · {state}</span>}
           </p>
         </>

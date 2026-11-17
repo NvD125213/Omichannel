@@ -21,6 +21,7 @@ const FILE_NAMES: Record<AnalyticsKind, string> = {
   agents: "bang-diem-nhan-vien",
   ai: "bao-cao-ai-chatbot",
   chat_queue: "bao-cao-chia-chat",
+  zalo: "bao-cao-zbs-zcc",
 };
 
 /** Giữ số liệu cũ trên màn hình khi đổi khoảng ngày để khung không nhảy. */

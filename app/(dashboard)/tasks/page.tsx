@@ -6,7 +6,7 @@ import { TasksPage } from "@/features/tasks/components/tasks-page";
 
 export default function WorkTasksPage() {
   return (
-    <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_CUSTOMERS]}>
+    <ProtectedRoute requiredPermissions={[PERMISSIONS.VIEW_TASKS]}>
       <TasksPage />
     </ProtectedRoute>
   );

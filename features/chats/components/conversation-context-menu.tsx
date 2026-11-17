@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -146,6 +150,7 @@ export function ConversationContextMenuContent({
   currentAgentUuid,
   onDeleted,
 }: ConversationContextMenuContentProps) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const { mutate: deleteConversation, isPending: isDeletingConversation } =
     useDeleteTenantConversation();
@@ -177,11 +182,11 @@ export function ConversationContextMenuContent({
       if (!url) return;
 
       window.open(url, "_blank", "noopener,noreferrer");
-      toast.success("Đã mở cuộc trò chuyện trong tab mới", {
-        description: `Cuộc trò chuyện với ${target.name} đã được mở ở tab mới.`,
+      toast.success(i18n("Đã mở cuộc trò chuyện trong tab mới"), {
+        description: i18n("Cuộc trò chuyện với {name} đã được mở ở tab mới.", { name: asText(target.name) }),
       });
     },
-    [buildConversationUrl],
+    [buildConversationUrl, i18n],
   );
 
   const handleCopyConversationLink = useCallback(
@@ -191,16 +196,16 @@ export function ConversationContextMenuContent({
 
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Đã sao chép liên kết hội thoại", {
-          description: `Liên kết của cuộc trò chuyện với ${target.name} đã được sao chép.`,
+        toast.success(i18n("Đã sao chép liên kết hội thoại"), {
+          description: i18n("Liên kết của cuộc trò chuyện với {name} đã được sao chép.", { name: asText(target.name) }),
         });
       } catch {
-        toast.error("Không thể sao chép liên kết", {
-          description: "Trình duyệt đã chặn quyền truy cập clipboard.",
+        toast.error(i18n("Không thể sao chép liên kết"), {
+          description: i18n("Trình duyệt đã chặn quyền truy cập clipboard."),
         });
       }
     },
-    [buildConversationUrl],
+    [buildConversationUrl, i18n],
   );
 
   const handleDeleteConversation = useCallback(
@@ -246,7 +251,7 @@ export function ConversationContextMenuContent({
       const conversationId = Number(target.id.trim());
       const assigneeId = agent.uuid.trim() || agent.id.trim();
       if (!Number.isFinite(conversationId) || !assigneeId) {
-        toast.error("Không thể gán nhân viên cho cuộc trò chuyện này");
+        toast.error(i18n("Không thể gán nhân viên cho cuộc trò chuyện này"));
         return;
       }
 
@@ -261,7 +266,7 @@ export function ConversationContextMenuContent({
         },
       });
     },
-    [bulkAction, isBulkActionPending, tenantId],
+    [bulkAction, isBulkActionPending, tenantId, i18n],
   );
 
   const handleAssignTeam = useCallback(
@@ -271,7 +276,7 @@ export function ConversationContextMenuContent({
       const conversationId = target.id.trim();
       const teamId = team.id.trim();
       if (!conversationId || !teamId) {
-        toast.error("Không thể gán nhóm xử lý cho cuộc trò chuyện này");
+        toast.error(i18n("Không thể gán nhóm xử lý cho cuộc trò chuyện này"));
         return;
       }
 
@@ -299,6 +304,7 @@ export function ConversationContextMenuContent({
       currentAgentUuid,
       isAssigningTenantConversation,
       tenantId,
+      i18n,
     ],
   );
 
@@ -313,7 +319,7 @@ export function ConversationContextMenuContent({
 
       const conversationId = target.id.trim();
       if (!conversationId) {
-        toast.error("Không thể cập nhật trạng thái cuộc trò chuyện này");
+        toast.error(i18n("Không thể cập nhật trạng thái cuộc trò chuyện này"));
         return;
       }
 
@@ -338,7 +344,7 @@ export function ConversationContextMenuContent({
         },
       );
     },
-    [isTogglingConversationStatus, queryClient, tenantId, toggleConversationStatus],
+    [isTogglingConversationStatus, queryClient, tenantId, toggleConversationStatus, i18n],
   );
 
   // Chat của chính mình ở inbox chế độ nhận chat thì trả về hàng chờ được (quản trị viên dùng menu gán)
@@ -363,7 +369,7 @@ export function ConversationContextMenuContent({
         }
       >
         <Check />
-        Đã xử lý
+        {i18n("Đã xử lý")}
       </ContextMenuItem>
       <ContextMenuItem
         disabled={
@@ -373,12 +379,12 @@ export function ConversationContextMenuContent({
         onSelect={() => handleChangeConversationStatus(conversation, "pending")}
       >
         <Clock3 />
-        Chờ xử lý
+        {i18n("Chờ xử lý")}
       </ContextMenuItem>
       <ContextMenuSub>
         <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
           <AlarmClockOff />
-          Tạm ẩn
+          {i18n("Tạm ẩn")}
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className="w-52 rounded-lg p-1">
           <ContextMenuItem
@@ -390,7 +396,7 @@ export function ConversationContextMenuContent({
               handleChangeConversationStatus(conversation, "snoozed", null)
             }
           >
-            Đến khi có tin nhắn mới
+            {i18n("Đến khi có tin nhắn mới")}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={
@@ -405,7 +411,7 @@ export function ConversationContextMenuContent({
               )
             }
           >
-            Đến ngày mai
+            {i18n("Đến ngày mai")}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={
@@ -420,7 +426,7 @@ export function ConversationContextMenuContent({
               )
             }
           >
-            Đến tuần sau
+            {i18n("Đến tuần sau")}
           </ContextMenuItem>
         </ContextMenuSubContent>
       </ContextMenuSub>
@@ -428,7 +434,7 @@ export function ConversationContextMenuContent({
       <ContextMenuSub>
         <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
           <Tag />
-          Gán nhãn
+          {i18n("Gán nhãn")}
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className="w-40 rounded-lg p-1">
           {labelOptions.length > 0 ? (
@@ -458,7 +464,7 @@ export function ConversationContextMenuContent({
             })
           ) : (
             <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Chưa có nhãn
+              {i18n("Chưa có nhãn")}
             </ContextMenuItem>
           )}
         </ContextMenuSubContent>
@@ -470,18 +476,18 @@ export function ConversationContextMenuContent({
           onSelect={() => releaseChat(Number(conversation.id))}
         >
           <Undo2 />
-          Trả chat về hàng chờ
+          {i18n("Trả chat về hàng chờ")}
         </ContextMenuItem>
       )}
       <ContextMenuSub>
         <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
           <UserPlus />
-          Gán nhân viên xử lý
+          {i18n("Gán nhân viên xử lý")}
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className="max-h-64 w-52 overflow-y-auto rounded-lg p-1">
           {isLoadingAgents ? (
             <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Đang tải nhân viên...
+              {i18n("Đang tải nhân viên...")}
             </ContextMenuItem>
           ) : agents.length > 0 ? (
             agents.map((agent) => {
@@ -532,7 +538,7 @@ export function ConversationContextMenuContent({
             })
           ) : (
             <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Chưa có nhân viên
+              {i18n("Chưa có nhân viên")}
             </ContextMenuItem>
           )}
         </ContextMenuSubContent>
@@ -540,12 +546,12 @@ export function ConversationContextMenuContent({
       <ContextMenuSub>
         <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
           <Users />
-          Gán nhóm xử lý
+          {i18n("Gán nhóm xử lý")}
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className="max-h-64 w-52 overflow-y-auto rounded-lg p-1">
           {isLoadingTeams ? (
             <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Đang tải nhóm...
+              {i18n("Đang tải nhóm...")}
             </ContextMenuItem>
           ) : teams.length > 0 ? (
             teams.map((team) => (
@@ -561,7 +567,7 @@ export function ConversationContextMenuContent({
             ))
           ) : (
             <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Chưa có nhóm
+              {i18n("Chưa có nhóm")}
             </ContextMenuItem>
           )}
         </ContextMenuSubContent>
@@ -572,14 +578,14 @@ export function ConversationContextMenuContent({
         onSelect={() => handleOpenConversationInNewTab(conversation)}
       >
         <SquareArrowOutUpRight />
-        Mở tab mới
+        {i18n("Mở tab mới")}
       </ContextMenuItem>
       <ContextMenuItem
         className={CONTEXT_MENU_ITEM_CLASSNAME}
         onSelect={() => void handleCopyConversationLink(conversation)}
       >
         <Link2 />
-        Sao chép liên kết
+        {i18n("Sao chép liên kết")}
       </ContextMenuItem>
       <ContextMenuSeparator className="my-1" />
       <ContextMenuItem
@@ -589,7 +595,7 @@ export function ConversationContextMenuContent({
         onSelect={() => handleDeleteConversation(conversation)}
       >
         <Trash2 />
-        {isDeletingConversation ? "Đang xóa..." : "Xóa cuộc trò chuyện"}
+        {isDeletingConversation ? i18n("Đang xóa...") : i18n("Xóa cuộc trò chuyện")}
       </ContextMenuItem>
     </ContextMenuContent>
   );

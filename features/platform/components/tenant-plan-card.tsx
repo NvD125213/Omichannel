@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -39,13 +41,14 @@ function UsageBar({
   used: number | null;
   limit?: number;
 }) {
+  const { tx: i18n } = useLocale();
   const ratio = used !== null && limit ? Math.min(used / limit, 1) : 0;
   return (
     <div className="space-y-1 text-sm">
       <div className="flex justify-between gap-3">
-        <span>{label}</span>
+        <span>{i18n(label)}</span>
         <span className="text-muted-foreground tabular-nums">
-          {used === null ? "Chưa rõ" : used.toLocaleString("vi-VN")}
+          {used === null ? i18n("Chưa rõ") : used.toLocaleString("vi-VN")}
           {limit ? ` / ${limit.toLocaleString("vi-VN")}` : ""}
         </span>
       </div>
@@ -65,34 +68,36 @@ function UsageBar({
 }
 
 export function TenantPlanCard({ tenant }: { tenant: PlatformTenantDetail }) {
+  const { tx: i18n } = useLocale();
   const update = useUpdateTenantSettings(tenant.id);
   const { limits, usage, plans } = tenant;
 
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Gói dịch vụ</h2>
+        <h2 className="text-sm font-semibold">{i18n("Gói dịch vụ")}</h2>
         <Select
           value={tenant.plan ?? ""}
           disabled={update.isPending}
           onValueChange={(plan) => update.mutate({ plan })}
         >
-          <SelectTrigger className="h-8 w-44" aria-label="Chọn gói dịch vụ">
-            <SelectValue placeholder="Không giới hạn" />
+          <SelectTrigger className="h-8 w-44" aria-label={i18n("Chọn gói dịch vụ")}>
+            <SelectValue placeholder={i18n("Không giới hạn")} />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(plans).map(([key, plan]) => (
               <SelectItem key={key} value={key}>
-                {plan.label}
+                {i18n(plan.label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-      <UsageBar label="Người dùng" used={usage.users} limit={limits?.max_users} />
-      <UsageBar label="Kênh" used={usage.inboxes} limit={limits?.max_inboxes} />
+      <UsageBar label={i18n("Người dùng")} used={usage.users} limit={limits?.max_users} />
+      <UsageBar label={i18n("Kênh")} used={usage.inboxes} limit={limits?.max_inboxes} />
+      <UsageBar label={i18n("Zalo cá nhân")} used={usage.zalo_personal_accounts ?? null} limit={limits?.max_zalo_personal_accounts} />
       <UsageBar
-        label="Token AI tháng này"
+        label={i18n("Token AI tháng này")}
         used={usage.ai_tokens_month}
         limit={limits?.max_ai_tokens_month}
       />
@@ -105,6 +110,7 @@ export function TenantOffboardingCard({
 }: {
   tenant: PlatformTenantDetail;
 }) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -120,7 +126,7 @@ export function TenantOffboardingCard({
       link.click();
       URL.revokeObjectURL(url);
     },
-    onError: () => toast.error("Chưa xuất được dữ liệu. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa xuất được dữ liệu. Bạn thử lại nhé.")),
   });
 
   const deleteData = useMutation({
@@ -134,14 +140,14 @@ export function TenantOffboardingCard({
       void queryClient.invalidateQueries({ queryKey: ["platform"] });
       router.push("/admin");
     },
-    onError: () => toast.error("Chưa xóa được dữ liệu. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa xóa được dữ liệu. Bạn thử lại nhé.")),
   });
 
   return (
     <section className="space-y-3 rounded-lg border p-4">
-      <h2 className="text-sm font-semibold">Rời dịch vụ</h2>
+      <h2 className="text-sm font-semibold">{i18n("Rời dịch vụ")}</h2>
       <p className="text-muted-foreground text-sm">
-        Xuất dữ liệu cho khách trước khi xóa. Chỉ xóa được tenant đã tạm ngưng.
+        {i18n("Xuất dữ liệu cho khách trước khi xóa. Chỉ xóa được tenant đã tạm ngưng.")}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -151,7 +157,7 @@ export function TenantOffboardingCard({
           disabled={exportData.isPending}
           onClick={() => exportData.mutate()}
         >
-          {exportData.isPending ? "Đang xuất..." : "Xuất dữ liệu"}
+          {exportData.isPending ? i18n("Đang xuất...") : i18n("Xuất dữ liệu")}
         </Button>
         <Button
           type="button"
@@ -160,17 +166,16 @@ export function TenantOffboardingCard({
           disabled={tenant.is_active === 1}
           onClick={() => setIsConfirmOpen(true)}
         >
-          Xóa dữ liệu
+          {i18n("Xóa dữ liệu")}
         </Button>
       </div>
 
       <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Xóa toàn bộ dữ liệu của {tenant.name}?</DialogTitle>
+            <DialogTitle>{i18n("Xóa toàn bộ dữ liệu của")} {tenant.name}?</DialogTitle>
             <DialogDescription>
-              Không hoàn tác được. Nhập đúng tên doanh nghiệp để xác nhận.
-              Chatwoot account và KG graph cần xóa riêng.
+              {i18n("Không hoàn tác được. Nhập đúng tên doanh nghiệp để xác nhận. Chatwoot account và KG graph cần xóa riêng.")}
             </DialogDescription>
           </DialogHeader>
           <Input
@@ -184,7 +189,7 @@ export function TenantOffboardingCard({
               variant="outline"
               onClick={() => setIsConfirmOpen(false)}
             >
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button
               type="button"
@@ -192,7 +197,7 @@ export function TenantOffboardingCard({
               disabled={confirmName !== tenant.name || deleteData.isPending}
               onClick={() => deleteData.mutate()}
             >
-              {deleteData.isPending ? "Đang xóa..." : "Xóa vĩnh viễn"}
+              {deleteData.isPending ? i18n("Đang xóa...") : i18n("Xóa vĩnh viễn")}
             </Button>
           </DialogFooter>
         </DialogContent>

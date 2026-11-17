@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Clock,
   MessageSquare,
@@ -34,6 +38,7 @@ function StatTile({
   value: ReactNode;
   caption: ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="bg-card flex min-w-0 items-start gap-3 rounded-xl border p-3.5">
       <span
@@ -45,9 +50,9 @@ function StatTile({
         <Icon className="size-4" />
       </span>
       <div className="min-w-0">
-        <p className="text-muted-foreground text-xs">{label}</p>
+        <p className="text-muted-foreground text-xs">{i18n(label)}</p>
         <p className="text-xl leading-tight font-semibold tabular-nums">{value}</p>
-        <p className="text-muted-foreground text-xs leading-snug">{caption}</p>
+        <p className="text-muted-foreground text-xs leading-snug">{i18n(caption)}</p>
       </div>
     </div>
   );
@@ -55,6 +60,7 @@ function StatTile({
 
 /** Số liệu tổng quan; nhóm nào người xem không có quyền thì không hiện. */
 export function CustomerKpis({ summary }: { summary: CustomerSummary }) {
+  const { tx: i18n } = useLocale();
   const hasTickets = summary.tickets !== undefined;
   const hasCalls = summary.calls !== undefined;
   const hasConversations = summary.conversations !== undefined;
@@ -77,7 +83,7 @@ export function CustomerKpis({ summary }: { summary: CustomerSummary }) {
                     "font-medium text-amber-600 dark:text-amber-400",
                 )}
               >
-                {summary.open_tickets ?? 0} đang mở
+                {summary.open_tickets ?? 0} {i18n("đang mở")}
               </span>
               {` · ${summary.resolved_tickets ?? 0} xong`}
             </>
@@ -88,14 +94,14 @@ export function CustomerKpis({ summary }: { summary: CustomerSummary }) {
         <StatTile
           icon={Phone}
           tone="emerald"
-          label="Cuộc gọi"
+          label={i18n("Cuộc gọi")}
           value={summary.calls}
           caption={
             <>
-              {`${summary.inbound_calls ?? 0} đến · ${summary.outbound_calls ?? 0} đi`}
+              {i18n("{v0} đến · {v1} đi", { v0: asText(summary.inbound_calls ?? 0), v1: asText(summary.outbound_calls ?? 0) })}
               {missed > 0 && (
                 <span className="font-medium text-rose-600 dark:text-rose-400">
-                  {` · ${missed} nhỡ`}
+                  {i18n(" · {missed} nhỡ", { missed: asText(missed) })}
                 </span>
               )}
             </>
@@ -106,27 +112,27 @@ export function CustomerKpis({ summary }: { summary: CustomerSummary }) {
         <StatTile
           icon={Clock}
           tone="sky"
-          label="Thời gian đàm thoại"
+          label={i18n("Thời gian đàm thoại")}
           value={formatTalkTimeShort(summary.talk_seconds)}
-          caption="Tổng các cuộc gọi"
+          caption={i18n("Tổng các cuộc gọi")}
         />
       )}
       {hasConversations && (
         <StatTile
           icon={MessageSquare}
           tone="slate"
-          label="Hội thoại"
+          label={i18n("Hội thoại")}
           value={summary.conversations}
-          caption="Đã gắn với ticket"
+          caption={i18n("Đã gắn với ticket")}
         />
       )}
       {hasConversations && (
         <StatTile
           icon={Star}
           tone="amber"
-          label="Hài lòng (CSAT)"
+          label={i18n("Hài lòng (CSAT)")}
           value={csat ? `${csat.average.toFixed(1)}/5` : "—"}
-          caption={csat ? `${csat.count} đánh giá` : "Chưa có đánh giá"}
+          caption={csat ? i18n("{count} đánh giá", { count: asText(csat.count) }) : i18n("Chưa có đánh giá")}
         />
       )}
     </div>

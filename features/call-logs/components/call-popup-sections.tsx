@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Clock,
   Mail,
@@ -114,6 +118,7 @@ export function KnownCustomer({
   customer: CustomerBrief;
   snapshot: CustomerSnapshot | null;
 }) {
+  const { tx: i18n } = useLocale();
   const summary = snapshot?.summary;
   const missed = summary?.missed_calls ?? 0;
   const open = summary?.open_tickets ?? 0;
@@ -127,13 +132,13 @@ export function KnownCustomer({
           <Link
             href={`/customers/${customer.id}`}
             className="block truncate text-base leading-tight font-semibold hover:underline"
-            title="Mở hồ sơ khách hàng"
+            title={i18n("Mở hồ sơ khách hàng")}
           >
             {customer.name}
           </Link>
           {snapshot && (
             <p className="text-muted-foreground mt-0.5 text-xs">
-              Khách hàng từ {formatDate(snapshot.created_at)}
+              {i18n("Khách hàng từ")} {formatDate(snapshot.created_at)}
             </p>
           )}
           <CustomerTagList tags={snapshot?.tags ?? []} limit={4} className="mt-1.5" />
@@ -145,7 +150,7 @@ export function KnownCustomer({
           {customer.phone && (
             <CopyValue
               value={customer.phone}
-              label="số điện thoại"
+              label={i18n("số điện thoại")}
               icon={<Phone className="size-3.5 shrink-0" />}
             />
           )}
@@ -166,19 +171,19 @@ export function KnownCustomer({
           {summary.tickets !== undefined && (
             <Chip tone={open > 0 ? "amber" : "neutral"}>
               <Ticket className="size-3.5" />
-              {summary.tickets} ticket{open > 0 ? ` · ${open} đang mở` : ""}
+              {i18n("{n} ticket", { n: asText(summary.tickets) })}{open > 0 ? i18n(" · {open} đang mở", { open: asText(open) }) : ""}
             </Chip>
           )}
           {summary.calls !== undefined && (
             <Chip>
               <Phone className="size-3.5" />
-              {summary.calls} cuộc gọi
+              {summary.calls} {i18n("cuộc gọi")}
             </Chip>
           )}
           {missed > 0 && (
             <Chip tone="rose">
               <PhoneMissed className="size-3.5" />
-              {missed} nhỡ
+              {missed} {i18n("nhỡ")}
             </Chip>
           )}
           {csat && (
@@ -190,7 +195,7 @@ export function KnownCustomer({
           {summary.last_interaction_at && (
             <Chip>
               <Clock className="size-3.5" />
-              Liên hệ {timeAgo(summary.last_interaction_at)}
+              {i18n("Liên hệ")} {timeAgo(summary.last_interaction_at)}
             </Chip>
           )}
         </div>
@@ -201,7 +206,7 @@ export function KnownCustomer({
           {snapshot?.highlights.slice(0, 4).map(({ field, value }) => (
             <div key={field.key} className="min-w-0">
               <dt className="text-muted-foreground truncate text-[11px]">
-                {field.label}
+                {i18n(field.label)}
               </dt>
               <dd className="truncate text-sm" title={formatObjectFieldValue(field, value)}>
                 {formatObjectFieldValue(field, value)}
@@ -222,6 +227,7 @@ export function UnknownCaller({
   phone: string;
   ambiguousCount: number;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-start gap-3">
       <span className="bg-muted text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
@@ -231,8 +237,8 @@ export function UnknownCaller({
         <p className="text-base leading-tight font-semibold tabular-nums">{phone}</p>
         <p className="text-muted-foreground mt-0.5 text-sm">
           {ambiguousCount > 0
-            ? `Có ${ambiguousCount} khách hàng trùng số này, hãy chọn đúng khách.`
-            : "Số này chưa có trong danh sách khách hàng."}
+            ? i18n("Có {ambiguousCount} khách hàng trùng số này, hãy chọn đúng khách.", { ambiguousCount: asText(ambiguousCount) })
+            : i18n("Số này chưa có trong danh sách khách hàng.")}
         </p>
       </div>
     </div>
@@ -249,13 +255,14 @@ export function OpenTicketsSection({
   customerId: string | null;
   linkedTicketId: string | null;
 }) {
+  const { tx: i18n } = useLocale();
   if (tickets.length === 0) return null;
   const shown = tickets.slice(0, MAX_TICKETS_SHOWN);
   const hidden = tickets.length - shown.length;
 
   return (
     <section>
-      <SectionTitle>Ticket đang mở ({tickets.length})</SectionTitle>
+      <SectionTitle>{i18n("Ticket đang mở (")}{tickets.length})</SectionTitle>
       <ul className="space-y-1.5">
         {shown.map((ticket) => (
           <li key={ticket.id}>
@@ -282,16 +289,16 @@ export function OpenTicketsSection({
                 />
                 {ticket.id === linkedTicketId && (
                   <span className="text-primary text-[10px] font-medium">
-                    Gắn với cuộc gọi này
+                    {i18n("Gắn với cuộc gọi này")}
                   </span>
                 )}
               </div>
               <p className="text-muted-foreground text-xs">
                 {[
                   ticket.assigned_to_name
-                    ? `Phụ trách: ${ticket.assigned_to_name}`
-                    : "Chưa giao",
-                  `tạo ${timeAgo(ticket.created_at)}`,
+                    ? i18n("Phụ trách: {name}", { name: asText(ticket.assigned_to_name) })
+                    : i18n("Chưa giao"),
+                  i18n("tạo {when}", { when: asText(timeAgo(ticket.created_at)) }),
                 ].join(" · ")}
               </p>
             </Link>
@@ -303,7 +310,7 @@ export function OpenTicketsSection({
           href={`/customers/${customerId}?tab=tickets`}
           className="text-primary mt-1.5 inline-block text-xs hover:underline"
         >
-          Xem thêm {hidden} ticket
+          {i18n("Xem thêm")} {i18n("{n} ticket", { n: asText(hidden) })}
         </Link>
       )}
     </section>
@@ -317,6 +324,7 @@ export function RecentNotesSection({
   snapshot: CustomerSnapshot | null;
   customerId: string;
 }) {
+  const { tx: i18n } = useLocale();
   const notes = snapshot?.recent_notes ?? [];
   if (notes.length === 0) return null;
   return (
@@ -327,11 +335,11 @@ export function RecentNotesSection({
             href={`/customers/${customerId}?tab=notes`}
             className="text-primary text-xs hover:underline"
           >
-            Xem tất cả{snapshot?.summary.notes ? ` (${snapshot.summary.notes})` : ""}
+            {i18n("Xem tất cả")}{snapshot?.summary.notes ? ` (${snapshot.summary.notes})` : ""}
           </Link>
         }
       >
-        Ghi chú gần đây
+        {i18n("Ghi chú gần đây")}
       </SectionTitle>
       <div className="space-y-1.5">
         {notes.map((note) => (

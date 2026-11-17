@@ -1,3 +1,4 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import {
   addDays,
   addMonths,
@@ -104,15 +105,28 @@ export function shiftCursor(
 
 export function rangeTitle(mode: CalendarMode, cursor: Date) {
   if (mode === "month")
-    return `Tháng ${cursor.getMonth() + 1}, ${cursor.getFullYear()}`;
+    return tr("Tháng {v0}, {v1}", {
+      v0: asText(cursor.getMonth() + 1),
+      v1: asText(cursor.getFullYear()),
+    });
   if (mode === "day") {
-    return `${weekdayLong(cursor)}, ${cursor.getDate()} tháng ${cursor.getMonth() + 1}, ${cursor.getFullYear()}`;
+    return tr("{v0}, {v1} tháng {v2}, {v3}", {
+      v0: asText(weekdayLong(cursor)),
+      v1: asText(cursor.getDate()),
+      v2: asText(cursor.getMonth() + 1),
+      v3: asText(cursor.getFullYear()),
+    });
   }
   const { days } = visibleRange("week", cursor);
   const first = days[0];
   const last = days[6];
   if (first.getMonth() === last.getMonth()) {
-    return `${first.getDate()} – ${last.getDate()} tháng ${last.getMonth() + 1}, ${last.getFullYear()}`;
+    return tr("{v0} – {v1} tháng {v2}, {v3}", {
+      v0: asText(first.getDate()),
+      v1: asText(last.getDate()),
+      v2: asText(last.getMonth() + 1),
+      v3: asText(last.getFullYear()),
+    });
   }
   const year =
     first.getFullYear() === last.getFullYear()

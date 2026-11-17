@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { AnimatePresence, motion, animate } from "framer-motion";
 import { GripVertical, X } from "lucide-react";
 import * as React from "react";
@@ -91,6 +93,7 @@ function SidebarDetail({
   className,
   children,
 }: SidebarDetailProps) {
+  const { tx: i18n } = useLocale();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const widthAnimationRef = React.useRef<ReturnType<typeof animate> | null>(
     null,
@@ -225,7 +228,7 @@ function SidebarDetail({
         {/* Thêm p-2 để lộ lớp shadow ngoài */}
         <button
           type="button"
-          aria-label="Điều chỉnh độ rộng"
+          aria-label={i18n("Điều chỉnh độ rộng")}
           onMouseDown={handleResizeStart}
           className={cn(
             "group absolute inset-y-0 z-30 flex w-3 cursor-col-resize items-center justify-center border-0 bg-transparent p-0 outline-none",
@@ -344,6 +347,7 @@ function SidebarDetailPanel({
   footer,
   contentKey,
 }: SidebarDetailPanelProps) {
+  const { tx: i18n } = useLocale();
   const { open, onOpenChange } = useSidebarDetail();
   const resolvedContentKey = resolvePanelContentKey(
     contentKey,
@@ -387,17 +391,17 @@ function SidebarDetailPanel({
     <div className="min-w-0 space-y-2">
       {eyebrow && (
         <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-primary ring-1 ring-primary/15 dark:bg-primary/20 dark:text-primary-foreground">
-          {eyebrow}
+          {typeof eyebrow === "string" ? i18n(eyebrow) : eyebrow}
         </span>
       )}
       {title && (
         <h3 className="truncate text-[15px] font-semibold tracking-tight text-accent-foreground dark:text-sidebar-primary-foreground">
-          {title}
+          {typeof title === "string" ? i18n(title) : title}
         </h3>
       )}
       {description && (
         <p className="text-[13px] leading-relaxed text-accent-foreground/75 dark:text-sidebar-primary-foreground/75">
-          {description}
+          {typeof description === "string" ? i18n(description) : description}
         </p>
       )}
     </div>
@@ -442,7 +446,7 @@ function SidebarDetailPanel({
             <span className="flex size-6 items-center justify-center rounded-full border border-primary/10 bg-background/90 transition-transform duration-300 group-hover:scale-105 dark:border-sidebar-border/30 dark:bg-transparent">
               <X className="size-3.5" />
             </span>
-            <span className="sr-only">Đóng</span>
+            <span className="sr-only">{i18n("Đóng")}</span>
           </Button>
         </div>
       </div>
@@ -512,11 +516,12 @@ function SidebarDetailField({
   children,
   className,
 }: SidebarDetailFieldProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div className={cn("space-y-2", className)}>
       <div className="space-y-0.5 px-0.5">
         <Label className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {label}
+          {i18n(label)}
         </Label>
         {description && (
           <p className="text-xs leading-relaxed text-muted-foreground/80">

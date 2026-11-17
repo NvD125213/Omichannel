@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -27,6 +28,7 @@ export default function SignIn() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { login, completeTwoFactorLogin } = useAuth();
+  const { t } = useLocale();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export default function SignIn() {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.",
+          : t("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin."),
       );
     } finally {
       setIsLoading(false);
@@ -80,7 +82,7 @@ export default function SignIn() {
       goToApp();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Mã xác thực không đúng",
+        error instanceof Error ? error.message : t("Mã xác thực không đúng"),
       );
     } finally {
       setIsLoading(false);
@@ -118,14 +120,14 @@ export default function SignIn() {
         <div className="absolute top-1/2 left-1/4 h-12 w-12 rotate-12 rounded-lg border border-white/10 bg-white/5 backdrop-blur-sm animate-[bounce_7s_ease-in-out_infinite_0.5s]" />
 
         <div className="relative z-10 flex h-full flex-col justify-between p-12">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-violet-500 to-fuchsia-500 text-lg font-bold text-white shadow-lg shadow-violet-500/25 transition-transform group-hover:scale-105">
+          <Link href="/" className="flex min-w-0 items-start gap-3 group">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-violet-500 to-fuchsia-500 text-lg font-bold text-white shadow-lg shadow-violet-500/25 transition-transform group-hover:scale-105">
               OC
             </div>
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               <span className="text-xl font-semibold text-white">OMNI HUB</span>
-              <span className="text-sm text-zinc-400">
-                Phần mềm quản trị hợp nhất kinh doanh số và dữ liệu đa kênh{" "}
+              <span className="max-w-sm text-sm leading-snug text-pretty text-zinc-400">
+                {t("Phần mềm quản trị hợp nhất kinh doanh số và dữ liệu đa kênh")}
               </span>
             </div>
           </Link>
@@ -148,9 +150,9 @@ export default function SignIn() {
                   ))}
                 </div>
                 <div className="text-white">
-                  <p className="font-medium">Chào mừng trở lại</p>
-                  <p className="text-sm text-zinc-400">
-                    Hệ thống quản lý đa kênh của bạn
+                  <p className="font-medium">{t("Chào mừng trở lại")}</p>
+                  <p className="text-sm leading-snug text-pretty text-zinc-400">
+                    {t("Hệ thống quản lý đa kênh của bạn")}
                   </p>
                 </div>
               </div>
@@ -158,9 +160,8 @@ export default function SignIn() {
           </div>
 
           <div className="max-w-md space-y-4">
-            <blockquote className="text-lg italic text-zinc-300">
-              &ldquo;Nền tảng quản lý đa kênh giúp tối ưu hóa hiệu quả kinh
-              doanh của bạn.&rdquo;
+            <blockquote className="text-lg leading-snug text-pretty italic text-zinc-300">
+              &ldquo;{t("Nền tảng quản lý đa kênh giúp tối ưu hóa hiệu quả kinh doanh của bạn.")}&rdquo;
             </blockquote>
           </div>
         </div>
@@ -177,28 +178,28 @@ export default function SignIn() {
           </div>
 
           <div className="space-y-2 text-center lg:text-left">
-            <h1 className="text-3xl font-bold tracking-tight">Đăng nhập</h1>
-            <p className="text-muted-foreground">
-              Nhập thông tin đăng nhập để tiếp tục
+            <h1 className="text-3xl font-bold tracking-tight text-balance">{t("Đăng nhập")}</h1>
+            <p className="text-muted-foreground text-pretty">
+              {t("Nhập thông tin đăng nhập để tiếp tục")}
             </p>
           </div>
 
           {challengeToken ? (
             <form onSubmit={onSubmitTwoFactor} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="two-factor-code">Mã xác thực hai lớp</Label>
+                <Label htmlFor="two-factor-code">{t("Mã xác thực hai lớp")}</Label>
                 <Input
                   id="two-factor-code"
                   autoFocus
                   autoComplete="one-time-code"
-                  placeholder="Mã 6 số hoặc mã khôi phục"
+                  placeholder={t("Mã 6 số hoặc mã khôi phục")}
                   value={twoFactorCode}
                   disabled={isLoading}
                   className="h-12 bg-muted/30 border-muted-foreground/20 transition-colors focus:bg-background"
                   onChange={(event) => setTwoFactorCode(event.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                  Mở ứng dụng xác thực trên điện thoại để lấy mã.
+                  {t("Mở ứng dụng xác thực trên điện thoại để lấy mã.")}
                 </p>
               </div>
               <Button
@@ -209,7 +210,7 @@ export default function SignIn() {
                 {isLoading ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
-                  "Xác nhận"
+                  t("Xác nhận")
                 )}
               </Button>
               <Button
@@ -222,7 +223,7 @@ export default function SignIn() {
                   setTwoFactorCode("");
                 }}
               >
-                Quay lại đăng nhập
+                {t("Quay lại đăng nhập")}
               </Button>
             </form>
           ) : (
@@ -233,11 +234,11 @@ export default function SignIn() {
                 name="name_tenant"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên doanh nghiệp</FormLabel>
+                    <FormLabel>{t("Tên doanh nghiệp")}</FormLabel>
                     <FormControl>
                       <Input
                         type="text"
-                        placeholder="Nhập tên doanh nghiệp"
+                        placeholder={t("Nhập tên doanh nghiệp")}
                         disabled={isLoading}
                         className="h-12 bg-muted/30 border-muted-foreground/20 transition-colors focus:bg-background"
                         {...field}
@@ -252,11 +253,11 @@ export default function SignIn() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên đăng nhập</FormLabel>
+                    <FormLabel>{t("Tên đăng nhập")}</FormLabel>
                     <FormControl>
                       <Input
                         type="text"
-                        placeholder="Nhập tên đăng nhập"
+                        placeholder={t("Nhập tên đăng nhập")}
                         disabled={isLoading}
                         className="h-12 bg-muted/30 border-muted-foreground/20 transition-colors focus:bg-background"
                         {...field}
@@ -272,21 +273,21 @@ export default function SignIn() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <div className="flex items-center justify-between">
-                      <FormLabel>Mật khẩu</FormLabel>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <FormLabel>{t("Mật khẩu")}</FormLabel>
                       <Link
                         href="/reset-password-1"
                         tabIndex={-1}
                         className="text-sm text-muted-foreground hover:text-primary transition-colors"
                       >
-                        Quên mật khẩu?
+                        {t("Quên mật khẩu?")}
                       </Link>
                     </div>
                     <FormControl>
                       <div className="relative">
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="Nhập mật khẩu"
+                          placeholder={t("Nhập mật khẩu")}
                           disabled={isLoading}
                           className="h-12 bg-muted/30 border-muted-foreground/20 transition-colors focus:bg-background pr-12"
                           {...field}
@@ -318,19 +319,19 @@ export default function SignIn() {
                 {isLoading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="size-4 animate-spin" />
-                    Đang đăng nhập...
+                    {t("Đang đăng nhập...")}
                   </span>
                 ) : (
-                  "Đăng nhập"
+                  t("Đăng nhập")
                 )}
               </Button>
             </form>
           </Form>
           )}
 
-          <p className="text-center flex justify-center text-underline items-center gap-1 text-sm text-muted-foreground">
-            Chưa có tài khoản?{" "}
-            <span className="text-blue-400">Liên hệ admin để đăng ký nhé.</span>
+          <p className="flex flex-wrap items-center justify-center gap-x-1 text-center text-sm text-pretty text-muted-foreground">
+            {t("Chưa có tài khoản?")}{" "}
+            <span className="text-blue-400">{t("Liên hệ admin để đăng ký nhé.")}</span>
           </p>
         </div>
       </div>

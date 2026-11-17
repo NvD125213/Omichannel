@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 
@@ -20,6 +22,7 @@ interface UxSummaryItem {
 }
 
 export function UxSummary() {
+  const { tx: i18n } = useLocale();
   const { data } = useQuery({
     queryKey: ["ux-summary"],
     queryFn: async () => {
@@ -33,16 +36,16 @@ export function UxSummary() {
 
   return (
     <section className="mx-4 mt-4 rounded-lg border p-4 lg:mx-6">
-      <h2 className="mb-3 text-sm font-semibold">Mức dùng tính năng, 30 ngày qua</h2>
+      <h2 className="mb-3 text-sm font-semibold">{i18n("Mức dùng tính năng, 30 ngày qua")}</h2>
       {items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Chưa có dữ liệu.</p>
+        <p className="text-muted-foreground text-sm">{i18n("Chưa có dữ liệu.")}</p>
       ) : (
         <ul className="divide-y">
           {items.map((item) => (
             <li key={item.name} className="flex justify-between gap-4 py-2 text-sm">
-              <span>{EVENT_LABELS[item.name] ?? item.name}</span>
+              <span>{i18n(EVENT_LABELS[item.name]) ?? item.name}</span>
               <span className="text-muted-foreground tabular-nums">
-                {item.count} lượt, {item.users} người
+                {item.count} {i18n("lượt,")} {item.users} {i18n("người")}
               </span>
             </li>
           ))}

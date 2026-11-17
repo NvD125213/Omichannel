@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,7 @@ export function AddTenantAdminDialog({
   tenantId: string;
   tenantName: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ username: "", fullname: "", email: "", password: "" });
   const create = useCreateTenantAdmin(tenantId);
@@ -53,24 +56,23 @@ export function AddTenantAdminDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm">
-          <UserPlus className="size-4" /> Thêm tài khoản quản trị
+          <UserPlus className="size-4" /> {i18n("Thêm tài khoản quản trị")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Thêm tài khoản quản trị</DialogTitle>
+          <DialogTitle>{i18n("Thêm tài khoản quản trị")}</DialogTitle>
           <DialogDescription>
-            Tài khoản có vai trò admin-partner của <span className="font-medium">{tenantName}</span>: quản lý nhân
-            viên, kênh chat và cài đặt của doanh nghiệp này.
+            {i18n("Tài khoản có vai trò admin-partner của")} <span className="font-medium">{tenantName}</span>{i18n(": quản lý nhân viên, kênh chat và cài đặt của doanh nghiệp này.")}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="ta-username">Tên đăng nhập</Label>
+            <Label htmlFor="ta-username">{i18n("Tên đăng nhập")}</Label>
             <Input id="ta-username" autoComplete="off" value={form.username} onChange={set("username")} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ta-fullname">Họ tên</Label>
+            <Label htmlFor="ta-fullname">{i18n("Họ tên")}</Label>
             <Input id="ta-fullname" value={form.fullname} onChange={set("fullname")} />
           </div>
           <div className="space-y-1.5">
@@ -78,12 +80,12 @@ export function AddTenantAdminDialog({
             <Input id="ta-email" type="email" autoComplete="off" value={form.email} onChange={set("email")} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ta-password">Mật khẩu</Label>
+            <Label htmlFor="ta-password">{i18n("Mật khẩu")}</Label>
             <Input
               id="ta-password"
               type="password"
               autoComplete="new-password"
-              placeholder="Tối thiểu 6 ký tự"
+              placeholder={i18n("Tối thiểu 6 ký tự")}
               value={form.password}
               onChange={set("password")}
             />
@@ -91,10 +93,10 @@ export function AddTenantAdminDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button type="button" disabled={!valid || create.isPending} onClick={() => void submit()}>
-            {create.isPending ? "Đang tạo..." : "Tạo tài khoản"}
+            {create.isPending ? i18n("Đang tạo...") : i18n("Tạo tài khoản")}
           </Button>
         </DialogFooter>
       </DialogContent>

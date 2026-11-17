@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,6 +26,7 @@ export function WebDataDryRunListItem({
   onApprovedChange,
   onDelete,
 }: WebDataDryRunListItemProps) {
+  const { tx: i18n } = useLocale();
   const isMutedRow = index % 2 === 0;
   const lastmod =
     item.lastmod &&
@@ -41,7 +46,7 @@ export function WebDataDryRunListItem({
         <Checkbox
           checked={approved}
           onCheckedChange={(checked) => onApprovedChange?.(checked === true)}
-          aria-label={`Duyệt URL ${item.url}`}
+          aria-label={i18n("Duyệt URL {url}", { url: asText(item.url) })}
         />
       </div>
       <p className="min-w-0 truncate text-sm text-foreground/90" title={item.url}>
@@ -52,19 +57,19 @@ export function WebDataDryRunListItem({
       </p>
       <p className="min-w-0 truncate text-sm text-muted-foreground">
         <span className="mr-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:hidden">
-          Miền
+          {i18n("Miền")}
         </span>
         {item.domain ?? "—"}
       </p>
       <p className="min-w-0 truncate text-sm text-muted-foreground">
         <span className="mr-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:hidden">
-          Nguồn
+          {i18n("Nguồn")}
         </span>
         {item.source}
       </p>
       <p className="min-w-0 truncate text-sm tabular-nums text-muted-foreground">
         <span className="mr-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:hidden">
-          Cập nhật
+          {i18n("Cập nhật")}
         </span>
         {lastmod}
       </p>
@@ -75,7 +80,7 @@ export function WebDataDryRunListItem({
           size="icon"
           className="size-8 rounded-lg text-amber-600/75 transition-colors hover:bg-amber-500/8 hover:text-amber-600"
           onClick={() => onDelete?.(item)}
-          aria-label="Xóa URL"
+          aria-label={i18n("Xóa URL")}
         >
           <Trash2 className="size-3.5" />
         </Button>

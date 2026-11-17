@@ -89,6 +89,9 @@ export default function AppSidebar({
     }));
   }, [filteredNavGroups, totalUnread]);
 
+  const mainGroups = navGroupsWithUnreadBadges.filter((group) => !group.footer);
+  const footerGroups = navGroupsWithUnreadBadges.filter((group) => group.footer);
+
   return (
     <UISidebar
       variant={config.variant}
@@ -105,10 +108,17 @@ export default function AppSidebar({
         <TeamSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        {navGroupsWithUnreadBadges.map((nav) => (
+        {mainGroups.map((nav) => (
           <NavGroupComponent key={nav.title} {...nav} />
         ))}
       </SidebarContent>
+      {footerGroups.length > 0 && (
+        <SidebarFooter className="border-t border-sidebar-foreground/15 p-0">
+          {footerGroups.map((nav) => (
+            <NavGroupComponent key={nav.title} {...nav} hideLabel />
+          ))}
+        </SidebarFooter>
+      )}
       {/* <SidebarFooter>
         {user && (
           <NavUser

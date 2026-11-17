@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   getCoreRowModel,
   getFacetedRowModel,
@@ -54,6 +56,7 @@ export function GroupDataTable({
   columnVisibility: externalColumnVisibility,
   onColumnVisibilityChange,
 }: DataTableProps) {
+  const { tx: i18n } = useLocale();
   // Danh sách các query params của api
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
@@ -216,7 +219,7 @@ export function GroupDataTable({
                     variant="secondary"
                     className={getStatusColor(group.is_active || 0)}
                   >
-                    {group.is_active === 1 ? "Hoạt động" : "Không hoạt động"}
+                    {group.is_active === 1 ? i18n("Hoạt động") : i18n("Không hoạt động")}
                   </Badge>
 
                   <div className="flex items-center gap-1">
@@ -231,7 +234,7 @@ export function GroupDataTable({
                       }}
                     >
                       <Pencil className="size-4" />
-                      <span className="sr-only">Sửa</span>
+                      <span className="sr-only">{i18n("Sửa")}</span>
                     </Button>
                     <Button
                       variant="ghost"
@@ -245,7 +248,7 @@ export function GroupDataTable({
                       }}
                     >
                       <Expand className="size-4" />
-                      <span className="sr-only">Mở rộng</span>
+                      <span className="sr-only">{i18n("Mở rộng")}</span>
                     </Button>
 
                     <Button
@@ -255,7 +258,7 @@ export function GroupDataTable({
                       onClick={() => onDeleteGroup(group.id)}
                     >
                       <Trash2 className="size-4" />
-                      <span className="sr-only">Xóa</span>
+                      <span className="sr-only">{i18n("Xóa")}</span>
                     </Button>
                   </div>
                 </div>
@@ -266,8 +269,8 @@ export function GroupDataTable({
           <div className="min-h-[200px] flex items-center justify-center rounded-md border border-dashed p-8 text-center animate-in fade-in-50">
             <EmptyData
               icon={IconMoodEmpty}
-              title="Dữ liệu nhóm trống."
-              description="Hãy thử thêm mới thông tin nhóm hoặc thay đổi thông tin tìm kiếm"
+              title={i18n("Dữ liệu nhóm trống.")}
+              description={i18n("Hãy thử thêm mới thông tin nhóm hoặc thay đổi thông tin tìm kiếm")}
               buttonText=""
               showButton={false}
               onButtonClick={() => {}}

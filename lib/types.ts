@@ -60,6 +60,8 @@ type NavItem = NavCollapsible | NavLink;
 interface NavGroup {
   title: string;
   items: NavItem[];
+  /** Ghim nhóm ở đáy thanh menu, không hiện tên nhóm. */
+  footer?: boolean;
 }
 
 interface SidebarData {

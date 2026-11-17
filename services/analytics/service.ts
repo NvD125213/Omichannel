@@ -12,7 +12,8 @@ export type AnalyticsKind =
   | "customers"
   | "agents"
   | "ai"
-  | "chat_queue";
+  | "chat_queue"
+  | "zalo";
 
 export interface AnalyticsRange {
   since: number;
@@ -546,6 +547,89 @@ export interface ChatQueueReport {
   fairness: { max: number; min: number; ratio: number; agents: number } | null;
 }
 
+// ─── ZBS và ZCC ─────────────────────────────────────────────────────────────
+
+export interface ZaloReport {
+  since: string;
+  until: string;
+  scope: ReportScope;
+  zbs: Record<
+    | "sent"
+    | "recipients"
+    | "delivered"
+    | "failed"
+    | "skipped"
+    | "success_rate"
+    | "uid_share"
+    | "spend"
+    | "spend_uid"
+    | "cost_per_message",
+    Metric
+  >;
+  zcc: Record<
+    | "requested"
+    | "accepted"
+    | "rejected"
+    | "expired"
+    | "waiting"
+    | "failed"
+    | "accept_rate"
+    | "called"
+    | "spend",
+    Metric
+  >;
+  daily: {
+    date: string;
+    sent: number;
+    failed: number;
+    spend: number;
+    zcc_requested: number;
+    zcc_accepted: number;
+  }[];
+  sources: {
+    source: string;
+    label: string;
+    sent: number;
+    failed: number;
+    spend: number;
+  }[];
+  templates: {
+    id: string;
+    label: string;
+    is_promotion: boolean;
+    sent: number;
+    failed: number;
+    success_rate: number | null;
+    uid_share: number | null;
+    spend: number;
+  }[];
+  staff: {
+    user_id: string;
+    name: string | null;
+    sent: number;
+    single: number;
+    failed: number;
+    spend: number;
+    zcc_requested: number;
+    zcc_accepted: number;
+    zcc_accept_rate: number | null;
+    zcc_called: number;
+  }[];
+  failures: { code: string | null; message: string; count: number }[];
+  campaigns: {
+    id: string;
+    name: string;
+    status: string;
+    started_at: string | null;
+    recipients: number;
+    sent: number;
+    failed: number;
+    success_rate: number | null;
+    uid_share: number | null;
+    spend: number;
+  }[];
+}
+
 export interface AnalyticsReportMap {
   executive: ExecutiveReport;
   tickets: TicketsReport;
@@ -554,6 +638,7 @@ export interface AnalyticsReportMap {
   agents: AgentsReport;
   ai: AiReport;
   chat_queue: ChatQueueReport;
+  zalo: ZaloReport;
 }
 
 interface ApiBody<T> {

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ContentSection } from "@/components/content-section";
 import { ProtectedRoute } from "@/components/protected-route";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +11,7 @@ import { useGetObjectSchema } from "@/hooks/object-schema/use-object-schema";
 import { useMe } from "@/hooks/user/use-me";
 
 function ObjectSchemaContent() {
+  const { tx: i18n } = useLocale();
   const { data: user } = useMe();
   const { data: schema, isLoading } = useGetObjectSchema(
     "customer",
@@ -17,7 +20,7 @@ function ObjectSchemaContent() {
 
   return (
     <ContentSection
-      title="Cấu trúc thông tin khách hàng"
+      title={i18n("Cấu trúc thông tin khách hàng")}
       desc="Thêm trường, sắp xếp bố cục và chọn trường dùng để tìm kiếm. Áp dụng cho tất cả khách hàng của doanh nghiệp."
       innerClassName="lg:max-w-none"
     >
@@ -27,8 +30,7 @@ function ObjectSchemaContent() {
         <Skeleton className="h-64 w-full" />
       ) : (
         <p className="text-muted-foreground text-sm">
-          Không tải được cấu hình. Tài khoản cần thuộc một doanh nghiệp và có
-          quyền xem khách hàng.
+          {i18n("Không tải được cấu hình. Tài khoản cần thuộc một doanh nghiệp và có quyền xem khách hàng.")}
         </p>
       )}
     </ContentSection>
@@ -38,7 +40,7 @@ function ObjectSchemaContent() {
 export default function ObjectSchemaPage() {
   return (
     <ProtectedRoute
-      requiredPermissions={[PERMISSIONS.EDIT_OWN_TENANT_SETTINGS]}
+      requiredPermissions={[PERMISSIONS.MANAGE_OBJECT_SCHEMAS]}
     >
       <ObjectSchemaContent />
     </ProtectedRoute>

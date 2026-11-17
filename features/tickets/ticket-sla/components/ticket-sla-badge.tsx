@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { AlarmClock, CheckCircle2, Clock, TimerOff } from "lucide-react";
 import {
   Select,
@@ -54,6 +58,7 @@ export function TicketSlaBadge({
   dueAt?: string | null;
   compact?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const style = status ? SLA_STYLES[status] : undefined;
   if (!style) return null;
   const Icon = style.icon;
@@ -61,7 +66,7 @@ export function TicketSlaBadge({
 
   return (
     <span
-      title={due ? `Hạn xử lý: ${due.date} ${due.time}` : undefined}
+      title={due ? i18n("Hạn xử lý: {date} {time}", { date: asText(due.date), time: asText(due.time) }) : undefined}
       className={cn(
         "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium whitespace-nowrap",
         compact ? "text-[10px]" : "text-xs",
@@ -69,7 +74,7 @@ export function TicketSlaBadge({
       )}
     >
       <Icon className="size-3 shrink-0" />
-      {style.label}
+      {i18n(style.label)}
     </span>
   );
 }
@@ -83,6 +88,7 @@ export function TicketSlaFilter({
   onChange: (value: string | undefined) => void;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Select
       value={value ?? ALL_SLA}
@@ -90,15 +96,15 @@ export function TicketSlaFilter({
     >
       <SelectTrigger
         className={cn("h-8 w-44 shrink-0", className)}
-        aria-label="Lọc theo SLA"
+        aria-label={i18n("Lọc theo SLA")}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL_SLA}>Tất cả SLA</SelectItem>
+        <SelectItem value={ALL_SLA}>{i18n("Tất cả SLA")}</SelectItem>
         {Object.entries(SLA_STYLES).map(([id, style]) => (
           <SelectItem key={id} value={id}>
-            {style.label}
+            {i18n(style.label)}
           </SelectItem>
         ))}
       </SelectContent>

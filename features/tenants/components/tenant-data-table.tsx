@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -78,6 +82,7 @@ export function TenantDataTable({
   columnVisibility: externalColumnVisibility,
   onColumnVisibilityChange,
 }: TenantDataTableProps) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
     "page_size",
@@ -152,7 +157,7 @@ export function TenantDataTable({
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Chọn tất cả"
+            aria-label={i18n("Chọn tất cả")}
           />
         </div>
       ),
@@ -161,7 +166,7 @@ export function TenantDataTable({
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Chọn dòng"
+            aria-label={i18n("Chọn dòng")}
           />
         </div>
       ),
@@ -177,7 +182,7 @@ export function TenantDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Tên doanh nghiệp
+          {i18n("Tên doanh nghiệp")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -209,7 +214,7 @@ export function TenantDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Trạng thái
+          {i18n("Trạng thái")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -227,7 +232,7 @@ export function TenantDataTable({
               isActive,
             )}`}
           >
-            {isActive === 1 ? "Hoạt động" : "Không hoạt động"}
+            {isActive === 1 ? i18n("Hoạt động") : i18n("Không hoạt động")}
           </span>
         );
       },
@@ -261,7 +266,7 @@ export function TenantDataTable({
                 : "text-red-600 bg-red-50 border border-red-200 dark:text-red-400 dark:bg-red-900/20"
             }`}
           >
-            {enabled ? "Đang bật" : "Đã tắt"}
+            {enabled ? i18n("Đang bật") : i18n("Đã tắt")}
           </span>
         );
       },
@@ -281,7 +286,7 @@ export function TenantDataTable({
               onClick={() => onEditTenant(tenant)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -291,7 +296,7 @@ export function TenantDataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -301,7 +306,7 @@ export function TenantDataTable({
                   onClick={() => onDeleteTenant(tenant.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -350,10 +355,10 @@ export function TenantDataTable({
                   <TableHead key={header.id} colSpan={header.colSpan}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
+                      : textOrNode(flexRender(
                           header.column.columnDef.header,
                           header.getContext(),
-                        )}
+                        ), i18n)}
                   </TableHead>
                 ))}
               </TableRow>
@@ -394,8 +399,8 @@ export function TenantDataTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Dữ liệu doanh nghiệp trống."
-                    description="Hãy thử thêm mới doanh nghiệp hoặc thay đổi thông tin tìm kiếm."
+                    title={i18n("Dữ liệu doanh nghiệp trống.")}
+                    description={i18n("Hãy thử thêm mới doanh nghiệp hoặc thay đổi thông tin tìm kiếm.")}
                     showButton={false}
                     buttonText=""
                     onButtonClick={() => null}

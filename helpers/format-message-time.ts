@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/translate";
 import {
   isThisWeek,
   isThisYear,
@@ -83,7 +84,7 @@ export function formatMessageTime(timestamp: unknown): string {
   }
 
   if (isYesterday(date)) {
-    return "Hôm qua";
+    return tr("Hôm qua");
   }
 
   if (isThisWeek(date)) {
@@ -110,7 +111,7 @@ export function formatConversationTimeParts(timestamp: unknown): string {
   }
 
   if (isYesterday(date)) {
-    return "Hôm qua";
+    return tr("Hôm qua");
   }
 
   const day = date.getDate();

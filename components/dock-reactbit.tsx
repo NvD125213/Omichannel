@@ -1,5 +1,7 @@
 'use client';
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   motion,
   MotionValue,
@@ -146,6 +148,7 @@ export default function Dock({
   dockHeight = 256,
   baseItemSize = 50
 }: DockProps) {
+  const { tx: i18n } = useLocale();
   const mouseX = useMotionValue(Infinity);
   const isHovered = useMotionValue(0);
 
@@ -167,7 +170,7 @@ export default function Dock({
         className={`${className} absolute bottom-2 left-1/2 transform -translate-x-1/2 flex items-end w-fit gap-4 rounded-2xl border-neutral-700 border-2 pb-2 px-4`}
         style={{ height: panelHeight }}
         role="toolbar"
-        aria-label="Thanh ứng dụng"
+        aria-label={i18n("Thanh ứng dụng")}
       >
         {items.map((item, index) => (
           <DockItem
@@ -181,7 +184,7 @@ export default function Dock({
             baseItemSize={baseItemSize}
           >
             <DockIcon>{item.icon}</DockIcon>
-            <DockLabel>{item.label}</DockLabel>
+            <DockLabel>{i18n(item.label)}</DockLabel>
           </DockItem>
         ))}
       </motion.div>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useState } from "react";
 import { Filter, Loader2, PencilLine, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,6 +49,7 @@ export function ChatFilterCustomDialog({
   filterType,
   filterDraft,
 }: ChatFilterCustomDialogProps) {
+  const { tx: i18n } = useLocale();
   const [name, setName] = useState(initialName);
   const [nameError, setNameError] = useState("");
 
@@ -152,13 +155,13 @@ export function ChatFilterCustomDialog({
 
               <div>
                 <DialogTitle className="text-lg">
-                  {isUpdateMode ? "Cập nhật bộ lọc" : "Lưu bộ lọc"}
+                  {isUpdateMode ? i18n("Cập nhật bộ lọc") : i18n("Lưu bộ lọc")}
                 </DialogTitle>
 
                 <DialogDescription className="mt-1">
                   {isUpdateMode
-                    ? "Chỉnh sửa tên và điều kiện của bộ lọc."
-                    : "Lưu bộ lọc để sử dụng lại nhanh chóng."}
+                    ? i18n("Chỉnh sửa tên và điều kiện của bộ lọc.")
+                    : i18n("Lưu bộ lọc để sử dụng lại nhanh chóng.")}
                 </DialogDescription>
               </div>
             </div>
@@ -170,7 +173,7 @@ export function ChatFilterCustomDialog({
                 htmlFor="custom-filter-name"
                 className="mb-2 block text-sm font-medium"
               >
-                Tên bộ lọc
+                {i18n("Tên bộ lọc")}
               </Label>
 
               <Input
@@ -180,7 +183,7 @@ export function ChatFilterCustomDialog({
                   setName(event.target.value);
                   if (nameError) setNameError("");
                 }}
-                placeholder="Ví dụ: Hội thoại đã giải quyết"
+                placeholder={i18n("Ví dụ: Hội thoại đã giải quyết")}
                 disabled={isSubmitting}
                 autoFocus
               />
@@ -191,7 +194,7 @@ export function ChatFilterCustomDialog({
             </div>
 
             <div className="rounded-xl border border-dashed p-4">
-              <div className="text-sm font-medium">Điều kiện đã chọn</div>
+              <div className="text-sm font-medium">{i18n("Điều kiện đã chọn")}</div>
               <div className="mt-3">
                 <ChatConversationFilterPreview
                   tenantId={tenantId}
@@ -208,7 +211,7 @@ export function ChatFilterCustomDialog({
               onClick={handleClose}
               disabled={isSubmitting}
             >
-              Hủy
+              {i18n("Hủy")}
             </Button>
 
             <Button
@@ -219,12 +222,12 @@ export function ChatFilterCustomDialog({
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Đang xử lý...
+                  {i18n("Đang xử lý...")}
                 </>
               ) : (
                 <>
                   <Save className="mr-2 h-4 w-4" />
-                  {isUpdateMode ? "Cập nhật" : "Lưu bộ lọc"}
+                  {isUpdateMode ? i18n("Cập nhật") : i18n("Lưu bộ lọc")}
                 </>
               )}
             </Button>

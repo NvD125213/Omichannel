@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -24,6 +26,7 @@ import {
 import { AuthCard } from "./auth-card";
 
 export default function ResetPassword1() {
+  const { tx: i18n } = useLocale();
   const [isLoading, setIsLoading] = useState(false);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
 
@@ -49,8 +52,8 @@ export default function ResetPassword1() {
   if (sentMessage) {
     return (
       <AuthCard
-        title="Kiểm tra email"
-        description="Liên kết có hiệu lực trong 30 phút và chỉ dùng được một lần."
+        title={i18n("Kiểm tra email")}
+        description={i18n("Liên kết có hiệu lực trong 30 phút và chỉ dùng được một lần.")}
       >
         <div className="space-y-6">
           <div className="flex items-start gap-3 rounded-lg border p-4 text-sm">
@@ -58,7 +61,7 @@ export default function ResetPassword1() {
             <p>{sentMessage}</p>
           </div>
           <Button asChild variant="outline" className="w-full">
-            <Link href="/sign-in">Quay lại đăng nhập</Link>
+            <Link href="/sign-in">{i18n("Quay lại đăng nhập")}</Link>
           </Button>
         </div>
       </AuthCard>
@@ -67,8 +70,8 @@ export default function ResetPassword1() {
 
   return (
     <AuthCard
-      title="Quên mật khẩu"
-      description="Nhập tên doanh nghiệp và email của tài khoản để nhận liên kết đặt lại mật khẩu."
+      title={i18n("Quên mật khẩu")}
+      description={i18n("Nhập tên doanh nghiệp và email của tài khoản để nhận liên kết đặt lại mật khẩu.")}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
@@ -77,10 +80,10 @@ export default function ResetPassword1() {
             name="name_tenant"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tên doanh nghiệp</FormLabel>
+                <FormLabel>{i18n("Tên doanh nghiệp")}</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder="Nhập tên doanh nghiệp"
+                    placeholder={i18n("Nhập tên doanh nghiệp")}
                     disabled={isLoading}
                     {...field}
                   />
@@ -111,11 +114,11 @@ export default function ResetPassword1() {
             {isLoading ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
-              "Gửi liên kết đặt lại"
+              i18n("Gửi liên kết đặt lại")
             )}
           </Button>
           <Button asChild variant="ghost" className="w-full">
-            <Link href="/sign-in">Quay lại đăng nhập</Link>
+            <Link href="/sign-in">{i18n("Quay lại đăng nhập")}</Link>
           </Button>
         </form>
       </Form>

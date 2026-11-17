@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState } from "react";
 import {
   Tooltip,
@@ -30,6 +34,7 @@ function hourLabel(hour: number) {
  * Thang tuần tự một hue; ô không có cuộc gọi để trống thay vì tô bước nhạt nhất.
  */
 export function CallHeatmap({ cells }: { cells: CallHeatCell[] }) {
+  const { tx: i18n } = useLocale();
   const [measure, setMeasure] = useState<Measure>("total");
 
   const grid = useMemo(() => {
@@ -65,13 +70,13 @@ export function CallHeatmap({ cells }: { cells: CallHeatCell[] }) {
 
   return (
     <ChartCard
-      title="Giờ cao điểm"
-      description="Cuộc gọi đến theo thứ trong tuần và giờ trong ngày"
+      title={i18n("Giờ cao điểm")}
+      description={i18n("Cuộc gọi đến theo thứ trong tuần và giờ trong ngày")}
       table={table}
       empty={cells.length === 0}
-      emptyText="Chưa có cuộc gọi đến trong khoảng này"
+      emptyText={i18n("Chưa có cuộc gọi đến trong khoảng này")}
       actions={
-        <div className="bg-muted flex rounded-lg p-0.5" role="group" aria-label="Chỉ số hiển thị">
+        <div className="bg-muted flex rounded-lg p-0.5" role="group" aria-label={i18n("Chỉ số hiển thị")}>
           {MEASURES.map((item) => (
             <button
               key={item.key}
@@ -85,7 +90,7 @@ export function CallHeatmap({ cells }: { cells: CallHeatCell[] }) {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {item.label}
+              {i18n(item.label)}
             </button>
           ))}
         </div>
@@ -97,7 +102,7 @@ export function CallHeatmap({ cells }: { cells: CallHeatCell[] }) {
             className="grid min-w-[600px] gap-[3px]"
             style={{ gridTemplateColumns: "28px repeat(24, minmax(0, 1fr))" }}
             role="img"
-            aria-label="Bản đồ nhiệt cuộc gọi theo thứ và giờ. Xem dạng bảng để đọc từng ô."
+            aria-label={i18n("Bản đồ nhiệt cuộc gọi theo thứ và giờ. Xem dạng bảng để đọc từng ô.")}
           >
             {WEEKDAY_SHORT.map((day, dayIndex) => (
               <HeatRow
@@ -123,7 +128,7 @@ export function CallHeatmap({ cells }: { cells: CallHeatCell[] }) {
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="text-muted-foreground flex items-center gap-1.5">
-            Ít
+            {i18n("Ít")}
             {Array.from({ length: STEPS }, (_, index) => (
               <span
                 key={index}
@@ -132,11 +137,11 @@ export function CallHeatmap({ cells }: { cells: CallHeatCell[] }) {
                 style={{ backgroundColor: `var(--viz-seq-${index + 1})` }}
               />
             ))}
-            Nhiều
+            {i18n("Nhiều")}
           </div>
           {peaks.length > 0 && (
             <p className="text-muted-foreground">
-              Cao điểm:{" "}
+              {i18n("Cao điểm:")}{" "}
               {peaks.map((cell, index) => (
                 <span key={`${cell.dow}-${cell.hour}`}>
                   {index > 0 && " · "}
@@ -167,6 +172,7 @@ function HeatRow({
   measure: Measure;
   max: number;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <>
       <span className="text-muted-foreground flex items-center text-[11px]">{day}</span>
@@ -184,7 +190,7 @@ function HeatRow({
               <span
                 className="h-6 rounded-[4px]"
                 style={{ backgroundColor: `var(--viz-seq-${step})` }}
-                aria-label={`${day} ${hourLabel(hour)}: ${cell.total} cuộc đến, ${cell.missed} nhỡ`}
+                aria-label={i18n("{day} {v1}: {total} cuộc đến, {missed} nhỡ", { day: asText(day), v1: asText(hourLabel(hour)), total: asText(cell.total), missed: asText(cell.missed) })}
               />
             </TooltipTrigger>
             <TooltipContent side="top" className="text-xs">
@@ -192,7 +198,7 @@ function HeatRow({
                 {day}, {hourLabel(hour)}–{hourLabel((hour + 1) % 24)}
               </p>
               <p>
-                {formatNumber(cell.total)} cuộc đến · {formatNumber(cell.missed)} nhỡ
+                {formatNumber(cell.total)} {i18n("cuộc đến ·")} {formatNumber(cell.missed)} {i18n("nhỡ")}
                 {rate !== null && ` (${formatPercent(rate, 0)})`}
               </p>
             </TooltipContent>

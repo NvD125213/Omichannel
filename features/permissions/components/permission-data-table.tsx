@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import React, { useState, useMemo, useCallback } from "react";
 import { FingerprintIcon, Home, Minus } from "lucide-react";
 import {
@@ -29,10 +33,13 @@ import {
 import { AppBreadcrumb } from "@/components/breadcrumb";
 import { EmptyData } from "@/components/empty-data";
 import { IconMoodEmpty } from "@tabler/icons-react";
+import { permissionLabel } from "@/constants/permission-labels";
 import {
   formatActionLabel,
   formatModelLabel,
   groupPermissionsForMatrix,
+  modelGroupLabel,
+  sortMatrixModels,
   sortMatrixActions,
   type PermissionItem,
 } from "@/features/permissions/utils/permission-matrix";
@@ -51,7 +58,7 @@ const ACTION_COL =
 
 /** Cột tên resource (sticky) */
 const MODEL_COL =
-  "sticky left-0 z-10 w-[220px] min-w-[220px] max-w-[220px] p-0 align-middle";
+  "sticky left-0 z-10 w-[260px] min-w-[260px] max-w-[260px] p-0 align-middle";
 
 type PermissionRow = {
   model: string;
@@ -81,6 +88,7 @@ function selectionState(
 }
 
 export default function PermissionsMatrix() {
+  const { tx: i18n } = useLocale();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedActions, setSelectedActions] = useState<Set<string>>(
     new Set(),
@@ -227,7 +235,7 @@ export default function PermissionsMatrix() {
         if (p.model) modelSet.add(p.model);
       });
     });
-    return Array.from(modelSet).sort((a, b) => a.localeCompare(b));
+    return sortMatrixModels(Array.from(modelSet));
   }, [rawData]);
 
   const matrixData = useMemo<PermissionRow[]>(() => {
@@ -249,7 +257,16 @@ export default function PermissionsMatrix() {
       filtered = filtered.filter(
         (row) =>
           row.model.toLowerCase().includes(q) ||
-          formatModelLabel(row.model).toLowerCase().includes(q),
+          formatModelLabel(row.model).toLowerCase().includes(q) ||
+          modelGroupLabel(row.model).toLowerCase().includes(q) ||
+          // Tìm theo tên từng quyền, ví dụ "giao ticket" hay "assign_ticket"
+          Object.values(row.cells).some((perms) =>
+            perms.some(
+              (permission) =>
+                permission.name.toLowerCase().includes(q) ||
+                permissionLabel(permission.name).toLowerCase().includes(q),
+            ),
+          ),
       );
     }
 
@@ -422,8 +439,8 @@ export default function PermissionsMatrix() {
         {filteredData.length === 0 ? (
           <EmptyData
             icon={IconMoodEmpty}
-            title="Chưa có thông tin quyền hạn"
-            description="Vui lòng kiểm tra lại thông tin người dùng hoặc liên hệ với quản trị viên để được hỗ trợ"
+            title={i18n("Chưa có thông tin quyền hạn")}
+            description={i18n("Vui lòng kiểm tra lại thông tin người dùng hoặc liên hệ với quản trị viên để được hỗ trợ")}
             showButton={false}
             buttonText=""
             className="m-4"
@@ -456,19 +473,19 @@ export default function PermissionsMatrix() {
                                   value === true,
                                 )
                               }
-                              aria-label="Chọn tất cả quyền hạn"
+                              aria-label={i18n("Chọn tất cả quyền hạn")}
                               className="size-4 shadow-none"
                             />
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
                           {allPermissionIds.length > 0
-                            ? "Chọn/bỏ chọn toàn bộ quyền hạn"
-                            : "Không có quyền để chọn"}
+                            ? i18n("Chọn/bỏ chọn toàn bộ quyền hạn")
+                            : i18n("Không có quyền để chọn")}
                         </TooltipContent>
                       </Tooltip>
                       <span className="pb-px text-left text-sm leading-none">
-                        Danh sách quyền hạn
+                        {i18n("Danh sách quyền hạn")}
                       </span>
                     </div>
                   </TableHead>
@@ -501,15 +518,15 @@ export default function PermissionsMatrix() {
                                       value === true,
                                     )
                                   }
-                                  aria-label={`Chọn tất cả cột ${formatActionLabel(action)}`}
+                                  aria-label={i18n("Chọn tất cả cột {v0}", { v0: asText(formatActionLabel(action)) })}
                                   className="size-4 shadow-none"
                                 />
                               </span>
                             </TooltipTrigger>
                             <TooltipContent>
                               {hasAny
-                                ? `Chọn/bỏ chọn toàn cột «${formatActionLabel(action)}»`
-                                : "Không có quyền trong cột này"}
+                                ? i18n("Chọn/bỏ chọn toàn cột «{v0}»", { v0: asText(formatActionLabel(action)) })
+                                : i18n("Không có quyền trong cột này")}
                             </TooltipContent>
                           </Tooltip>
                         </div>
@@ -519,14 +536,31 @@ export default function PermissionsMatrix() {
                 </TableRow>
               </TableHeader>
               <TableBody className="bg-background dark:bg-transparent">
-                {filteredData.map((row) => {
+                {filteredData.map((row, rowIndex) => {
                   const rowIds = collectPermissionIds(row);
                   const rowState = selectionState(rowIds, selectedPermissions);
                   const rowHasAny = rowIds.length > 0;
+                  const group = modelGroupLabel(row.model);
+                  const startsGroup =
+                    rowIndex === 0 ||
+                    modelGroupLabel(filteredData[rowIndex - 1].model) !== group;
 
                   return (
+                    <React.Fragment key={row.model}>
+                    {startsGroup && (
+                      <TableRow className="border-b bg-muted/60 hover:bg-muted/60">
+                        <TableCell
+                          className={cn(
+                            MODEL_COL,
+                            "h-8 bg-muted/60 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
+                          )}
+                        >
+                          {group}
+                        </TableCell>
+                        <TableCell colSpan={actions.length} className="h-8" />
+                      </TableRow>
+                    )}
                     <TableRow
-                      key={row.model}
                       className="border-b last:border-0 bg-background hover:bg-background dark:bg-transparent dark:hover:bg-transparent"
                     >
                       <TableCell
@@ -548,15 +582,15 @@ export default function PermissionsMatrix() {
                                       value === true,
                                     )
                                   }
-                                  aria-label={`Chọn tất cả hàng ${formatModelLabel(row.model)}`}
+                                  aria-label={i18n("Chọn tất cả hàng {v0}", { v0: asText(formatModelLabel(row.model)) })}
                                   className="size-4 shadow-none"
                                 />
                               </span>
                             </TooltipTrigger>
                             <TooltipContent>
                               {rowHasAny
-                                ? `Chọn/bỏ chọn toàn hàng «${formatModelLabel(row.model)}»`
-                                : "Không có quyền trong hàng này"}
+                                ? i18n("Chọn/bỏ chọn toàn hàng «{v0}»", { v0: asText(formatModelLabel(row.model)) })
+                                : i18n("Không có quyền trong hàng này")}
                             </TooltipContent>
                           </Tooltip>
                           <span className="min-w-0 truncate text-left text-sm leading-none pb-0.5">
@@ -583,7 +617,7 @@ export default function PermissionsMatrix() {
                                       <Checkbox
                                         checked={false}
                                         disabled
-                                        aria-label="Không áp dụng quyền này"
+                                        aria-label={i18n("Không áp dụng quyền này")}
                                         className="size-4 border-muted-foreground/70 shadow-none disabled:cursor-default disabled:opacity-100"
                                       />
                                       <Minus
@@ -593,7 +627,7 @@ export default function PermissionsMatrix() {
                                       />
                                     </span>
                                   </TooltipTrigger>
-                                  <TooltipContent>Không áp dụng</TooltipContent>
+                                  <TooltipContent>{i18n("Không áp dụng")}</TooltipContent>
                                 </Tooltip>
                               ) : (
                                 perms.map((permission) => (
@@ -607,20 +641,20 @@ export default function PermissionsMatrix() {
                                           onCheckedChange={() =>
                                             togglePermission(permission.id)
                                           }
-                                          aria-label={permission.name}
+                                          aria-label={permissionLabel(
+                                            permission.name,
+                                          )}
                                           className="size-4 shadow-none"
                                         />
                                       </span>
                                     </TooltipTrigger>
                                     <TooltipContent className="max-w-xs">
                                       <p className="font-medium">
+                                        {permissionLabel(permission.name)}
+                                      </p>
+                                      <p className="font-mono text-xs text-white/70 dark:text-black/70">
                                         {permission.name}
                                       </p>
-                                      {permission.description ? (
-                                        <p className="text-xs text-white/70 dark:text-black/70">
-                                          {permission.description}
-                                        </p>
-                                      ) : null}
                                     </TooltipContent>
                                   </Tooltip>
                                 ))
@@ -630,6 +664,7 @@ export default function PermissionsMatrix() {
                         );
                       })}
                     </TableRow>
+                    </React.Fragment>
                   );
                 })}
               </TableBody>

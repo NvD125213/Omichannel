@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { EllipsisVertical, Ticket, UserRound, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -20,6 +22,7 @@ import type { CustomerBrief } from "@/services/customer/crm-service";
 import { CreateTicketFromCallDialog } from "./create-ticket-from-call-dialog";
 
 export function CallLogRowActions({ log }: { log: CallLog }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const [candidates, setCandidates] = useState<CustomerBrief[]>([]);
@@ -66,7 +69,7 @@ export function CallLogRowActions({ log }: { log: CallLog }) {
             className="size-10 cursor-pointer sm:size-8"
           >
             <EllipsisVertical className="size-4" />
-            <span className="sr-only">Hành động</span>
+            <span className="sr-only">{i18n("Hành động")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -77,7 +80,7 @@ export function CallLogRowActions({ log }: { log: CallLog }) {
                 className="cursor-pointer"
               >
                 <UserRound className="size-4" />
-                Mở khách hàng
+                {i18n("Mở khách hàng")}
               </Link>
             </DropdownMenuItem>
           )}
@@ -88,14 +91,14 @@ export function CallLogRowActions({ log }: { log: CallLog }) {
               onClick={() => submitCustomer()}
             >
               <UserRoundPlus className="size-4" />
-              Tạo khách hàng
+              {i18n("Tạo khách hàng")}
             </DropdownMenuItem>
           )}
           {showOpenTicket && (
             <DropdownMenuItem asChild>
               <Link href={`/tickets/${log.ticket_id}`} className="cursor-pointer">
                 <Ticket className="size-4" />
-                Mở ticket
+                {i18n("Mở ticket")}
               </Link>
             </DropdownMenuItem>
           )}
@@ -105,7 +108,7 @@ export function CallLogRowActions({ log }: { log: CallLog }) {
               onClick={() => setIsTicketOpen(true)}
             >
               <Ticket className="size-4" />
-              Tạo ticket
+              {i18n("Tạo ticket")}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

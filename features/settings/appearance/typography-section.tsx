@@ -2,23 +2,28 @@
 
 import { FONT_OPTIONS, FONT_SIZE_OPTIONS } from "@/config/app-fonts";
 import { useFont } from "@/contexts/font-context";
+import { useLocale } from "@/contexts/locale-context";
 import { OptionCard, SettingGroup, SubLabel } from "./setting-primitives";
 
 export function TypographySection() {
+  const { tx: i18n } = useLocale();
   const { font, setFont, fontSize, setFontSize } = useFont();
+  const { t } = useLocale();
 
   return (
     <SettingGroup
-      title="Chữ"
-      description="Phông chữ và cỡ chữ của toàn bộ giao diện làm việc. Mọi phông đều có đủ dấu tiếng Việt."
+      title={t("Chữ")}
+      description={t(
+        "Phông chữ và cỡ chữ của toàn bộ giao diện làm việc. Mọi phông đều có đủ dấu tiếng Việt.",
+      )}
     >
       <div>
-        <SubLabel hint="Phông chỉ được tải khi bạn chọn nên không làm chậm trang.">
-          Phông chữ
+        <SubLabel hint={t("Phông chỉ được tải khi bạn chọn nên không làm chậm trang.")}>
+          {t("Phông chữ")}
         </SubLabel>
         <div
           role="group"
-          aria-label="Phông chữ"
+          aria-label={t("Phông chữ")}
           className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2"
         >
           {FONT_OPTIONS.map((option) => (
@@ -32,11 +37,11 @@ export function TypographySection() {
                 className="truncate pr-5 text-xl leading-tight"
                 style={{ fontFamily: option.sample }}
               >
-                Aa Ăă Ơơ Ưư
+                {i18n("Aa Ăă Ơơ Ưư")}
               </div>
-              <div className="text-sm font-medium">{option.label}</div>
-              <div className="text-muted-foreground text-xs leading-snug">
-                {option.hint}
+              <div className="text-sm font-medium break-words">{t(option.label)}</div>
+              <div className="text-muted-foreground text-xs leading-snug break-words">
+                {t(option.hint)}
               </div>
             </OptionCard>
           ))}
@@ -44,12 +49,12 @@ export function TypographySection() {
       </div>
 
       <div>
-        <SubLabel hint="Phóng to hoặc thu nhỏ toàn bộ chữ và khoảng cách.">
-          Cỡ chữ
+        <SubLabel hint={t("Phóng to hoặc thu nhỏ toàn bộ chữ và khoảng cách.")}>
+          {t("Cỡ chữ")}
         </SubLabel>
         <div
           role="group"
-          aria-label="Cỡ chữ"
+          aria-label={t("Cỡ chữ")}
           className="grid grid-cols-4 gap-2.5"
         >
           {FONT_SIZE_OPTIONS.map((option) => (
@@ -67,7 +72,7 @@ export function TypographySection() {
               >
                 Aa
               </span>
-              <span className="text-xs font-medium">{option.label}</span>
+              <span className="text-center text-xs leading-tight font-medium break-words">{t(option.label)}</span>
               <span className="text-muted-foreground text-[11px]">
                 {option.percent}%
               </span>

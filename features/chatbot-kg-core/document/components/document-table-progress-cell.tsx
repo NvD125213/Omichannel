@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, SkipForward, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -45,6 +47,7 @@ export function DocumentTableProgressCell({
   compact = false,
   className,
 }: DocumentTableProgressCellProps) {
+  const { tx: i18n } = useLocale();
   const tone = getStatusTone(status);
   const processing = highlighted || !isTerminalStatus(status);
   const isSuccess = tone === "success" && !processing;
@@ -95,12 +98,12 @@ export function DocumentTableProgressCell({
           )}
         >
           {processing
-            ? "Đang chạy"
+            ? i18n("Đang chạy")
             : isSuccess
               ? "100%"
               : isSkip
                 ? getStatusLabel(status)
-                : "Lỗi"}
+                : i18n("Lỗi")}
         </span>
       </div>
 

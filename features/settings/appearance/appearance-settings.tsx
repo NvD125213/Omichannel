@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useAppearance } from "@/contexts/appearance-context";
+import { useLocale } from "@/contexts/locale-context";
 import { useFont } from "@/contexts/font-context";
 import { useSidebarConfig } from "@/contexts/sidebar-context";
 import type { ThemeMode } from "@/lib/appearance/theme-engine";
@@ -12,6 +13,7 @@ import { toast } from "sonner";
 import { AdvancedColorSection } from "./advanced-color-section";
 import { AppearancePreview } from "./appearance-preview";
 import { ColorSection } from "./color-section";
+import { LanguageSection } from "./language-section";
 import { ModeSection } from "./mode-section";
 import { PaletteSection } from "./palette-section";
 import { ShapeSection } from "./shape-section";
@@ -25,6 +27,7 @@ import { TypographySection } from "./typography-section";
 export function AppearanceSettings() {
   const { resolvedTheme, setTheme } = useTheme();
   const appearance = useAppearance();
+  const { t } = useLocale();
   const font = useFont();
   const { resetConfig } = useSidebarConfig();
 
@@ -40,7 +43,7 @@ export function AppearanceSettings() {
     resetConfig();
     font.reset();
     setTheme("system");
-    toast.success("Đã khôi phục giao diện mặc định");
+    toast.success(t("Đã khôi phục giao diện mặc định"));
   };
 
   return (
@@ -55,6 +58,7 @@ export function AppearanceSettings() {
       </div>
 
       <div className="min-w-0 space-y-4 xl:order-1">
+        <LanguageSection />
         <ModeSection />
         <PaletteSection mode={mode} />
         <ColorSection mode={mode} />
@@ -64,17 +68,18 @@ export function AppearanceSettings() {
         <SidebarLayoutSection />
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <p className="text-muted-foreground text-xs">
-            Thay đổi được áp dụng ngay và lưu trên trình duyệt này.
+          <p className="text-muted-foreground min-w-0 flex-1 text-xs leading-snug text-pretty">
+            {t("Thay đổi được áp dụng ngay và lưu trên trình duyệt này.")}
           </p>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="shrink-0"
             onClick={handleReset}
           >
             <RotateCcw className="size-3.5" />
-            Khôi phục mặc định
+            {t("Khôi phục mặc định")}
           </Button>
         </div>
       </div>

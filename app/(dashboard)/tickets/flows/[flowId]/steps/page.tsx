@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { AppBreadcrumb } from "@/components/breadcrumb";
 import { Home, Workflow, ArrowUpAZ, ArrowDownAZ, Clock } from "lucide-react";
 import { IconBuilding } from "@tabler/icons-react";
@@ -40,6 +42,7 @@ const sortOptions: FilterOption[] = [
 ];
 
 function TicketFlowStepsPageContent() {
+  const { tx: i18n } = useLocale();
   const params = useParams();
   const flowId = params.flowId as string;
 
@@ -74,7 +77,7 @@ function TicketFlowStepsPageContent() {
     <div className="flex h-full bg-transparent animate-in fade-in duration-500">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm bước..."
+        searchPlaceholder={i18n("Tìm kiếm bước...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"

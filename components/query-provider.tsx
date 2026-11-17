@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   QueryCache,
   QueryClient,
@@ -12,6 +14,7 @@ import { WindowHistoryAdapter } from "use-query-params/adapters/window";
 import { useState } from "react";
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
+  const { tx: i18n } = useLocale();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -22,11 +25,11 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
             if (status === 401 || status === 403) return;
             // Truy vấn tự hiển thị lỗi và nút thử lại ngay trên trang (meta.silent)
             if (query.meta?.silent) return;
-            toast.error("Không tải được dữ liệu", {
+            toast.error(i18n("Không tải được dữ liệu"), {
               id: "query-load-error",
-              description: "Kiểm tra kết nối mạng rồi thử lại.",
+              description: i18n("Kiểm tra kết nối mạng rồi thử lại."),
               action: {
-                label: "Thử lại",
+                label: i18n("Thử lại"),
                 onClick: () => void query.fetch(),
               },
             });

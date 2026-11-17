@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -51,6 +53,7 @@ const PRIORITY_CLASS: Record<string, string> = {
 };
 
 export function TicketStatusBadge({ status }: { status: string }) {
+  const { tx: i18n } = useLocale();
   return (
     <Badge
       variant="secondary"
@@ -59,7 +62,7 @@ export function TicketStatusBadge({ status }: { status: string }) {
         STATUS_CLASS[status],
       )}
     >
-      {STATUS_LABELS[status] ?? status}
+      {i18n(STATUS_LABELS[status]) ?? status}
     </Badge>
   );
 }
@@ -69,6 +72,7 @@ export function TicketPriorityBadge({
 }: {
   priority?: string | null;
 }) {
+  const { tx: i18n } = useLocale();
   if (!priority) return null;
   return (
     <Badge
@@ -78,7 +82,7 @@ export function TicketPriorityBadge({
         PRIORITY_CLASS[priority],
       )}
     >
-      {PRIORITY_LABELS[priority] ?? priority}
+      {i18n(PRIORITY_LABELS[priority]) ?? priority}
     </Badge>
   );
 }
@@ -92,6 +96,7 @@ function TicketEntry({
   current: boolean;
   layout: "compact" | "full";
 }) {
+  const { tx: i18n } = useLocale();
   const created = ticket.created_at
     ? convertDateTime(ticket.created_at, "short")
     : null;
@@ -113,7 +118,7 @@ function TicketEntry({
       <>
         <span className="text-muted-foreground w-28 shrink-0 truncate text-xs font-medium">
           {ticket.code}
-          {current ? " · Đang xem" : ""}
+          {current ? i18n(" · Đang xem") : ""}
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {ticket.title}
@@ -139,7 +144,7 @@ function TicketEntry({
           <span className="flex shrink-0 items-center gap-1.5">
             {current && (
               <span className="text-primary text-[10px] font-medium">
-                Đang xem
+                {i18n("Đang xem")}
               </span>
             )}
             <TicketStatusBadge status={ticket.status} />
@@ -201,6 +206,7 @@ export function CustomerTicketList({
   layout?: "compact" | "full";
   title?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const canView = hasPermission(PERMISSIONS.VIEW_TICKETS);
   const [page, setPage] = useState(1);
@@ -229,14 +235,14 @@ export function CustomerTicketList({
   return (
     <section className="min-w-0 space-y-3 overflow-hidden rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h3 className="text-sm font-semibold">{i18n(title)}</h3>
         <div className="text-muted-foreground flex items-center gap-3 text-xs">
           {layout === "compact" && hasPermission(PERMISSIONS.VIEW_CUSTOMERS) && (
             <Link
               href={`/customers/${customerId}`}
               className="hover:text-foreground hover:underline"
             >
-              Hồ sơ
+              {i18n("Hồ sơ")}
             </Link>
           )}
           {!isLoading && <span>{total}</span>}
@@ -250,10 +256,10 @@ export function CustomerTicketList({
         </div>
       ) : isError || !payload ? (
         <p className="text-muted-foreground text-sm">
-          Không tải được danh sách ticket.
+          {i18n("Không tải được danh sách ticket.")}
         </p>
       ) : items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Chưa có ticket.</p>
+        <p className="text-muted-foreground text-sm">{i18n("Chưa có ticket.")}</p>
       ) : (
         <div className="space-y-2">
           {items.map((ticket) => (
@@ -281,7 +287,7 @@ export function CustomerTicketList({
             onClick={() => setPage((current) => current - 1)}
           >
             <ChevronLeft className="size-4" />
-            <span className="sr-only">Trang trước</span>
+            <span className="sr-only">{i18n("Trang trước")}</span>
           </Button>
           <Button
             type="button"

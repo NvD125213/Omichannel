@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   DndContext,
   DragEndEvent,
@@ -66,6 +68,7 @@ function TicketKanbanBoardComponent({
   onAssignToMe,
   onChangePriority,
 }: TicketKanbanBoardProps) {
+  const { tx: i18n } = useLocale();
   // We maintain local state for optimistic UI updates
   const [tickets, setTasks] = useState<Ticket[]>(initialTickets);
   const [activeTicket, setActiveTicket] = useState<Ticket | null>(null);
@@ -291,7 +294,7 @@ function TicketKanbanBoardComponent({
             <TicketKanbanColumn
               key={status.id}
               id={status.id}
-              title={status.title}
+              title={i18n(status.title)}
               color={status.color}
               tickets={isLoading ? [] : getTicketsByStatus(status.id)}
               loading={isLoading}

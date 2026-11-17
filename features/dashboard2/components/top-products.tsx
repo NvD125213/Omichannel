@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,13 +68,14 @@ const products = [
 ];
 
 export function TopProducts() {
+  const { tx: i18n } = useLocale();
   return (
     <Card className="cursor-pointer bg-linear-to-br from-fuchsia-500/5 border-border/50 shadow-sm hover:shadow-md transition-shadow">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:space-y-0 pb-4">
         <div>
-          <CardTitle>Sản phẩm nổi bật</CardTitle>
+          <CardTitle>{i18n("Sản phẩm nổi bật")}</CardTitle>
           <CardDescription>
-            Sản phẩm có hiệu suất tốt nhất tháng này
+            {i18n("Sản phẩm có hiệu suất tốt nhất tháng này")}
           </CardDescription>
         </div>
         <Button
@@ -81,7 +84,7 @@ export function TopProducts() {
           className="w-full sm:w-auto cursor-pointer"
         >
           <Eye className="size-4" />
-          Xem tất cả
+          {i18n("Xem tất cả")}
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -110,7 +113,7 @@ export function TopProducts() {
                   </div>
                   <span className="text-xs text-muted-foreground">•</span>
                   <span className="text-xs text-muted-foreground">
-                    {product.sales} lượt bán
+                    {product.sales} {i18n("lượt bán")}
                   </span>
                 </div>
               </div>
@@ -127,7 +130,7 @@ export function TopProducts() {
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   <span className="text-xs text-muted-foreground shrink-0">
-                    Tồn kho: {product.stock}
+                    {i18n("Tồn kho:")} {product.stock}
                   </span>
                   <Progress
                     value={

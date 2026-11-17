@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { DataTable } from "@/features/users/components/user-data-table";
 import { UserFormDialog } from "@/features/users/components/user-form-modal";
 import type { User } from "@/features/users/utils/schema";
@@ -63,6 +65,7 @@ const columnOptions: ColumnOption[] = [
  * Chỉ được render khi đã qua lớp bảo mật
  */
 function UsersPageContent() {
+  const { tx: i18n } = useLocale();
   // State để quản lý edit dialog
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -157,7 +160,7 @@ function UsersPageContent() {
     <div className="flex h-full bg-transparent">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm người dùng..."
+        searchPlaceholder={i18n("Tìm kiếm người dùng...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -206,15 +209,15 @@ function UsersPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa người dùng"
+          title={i18n("Xóa người dùng")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa người dùng{" "}
+              {i18n("Bạn có chắc chắn muốn xóa người dùng")}{" "}
               <span className="font-semibold">{deletingUser?.fullname}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

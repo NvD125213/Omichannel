@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Combine } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +34,7 @@ export function MergeConfirmDialog({
   sourceIds: string[];
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const { data, isLoading } = useMergePreview(targetId, sourceIds);
   const merge = useMergeCustomers();
   const preview = data && data.status_code < 400 ? data.data : null;
@@ -50,9 +53,9 @@ export function MergeConfirmDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Xác nhận gộp khách hàng</DialogTitle>
+          <DialogTitle>{i18n("Xác nhận gộp khách hàng")}</DialogTitle>
           <DialogDescription>
-            Khách bị gộp sẽ ngừng hoạt động. Thao tác này không tự hoàn tác được.
+            {i18n("Khách bị gộp sẽ ngừng hoạt động. Thao tác này không tự hoàn tác được.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -63,7 +66,7 @@ export function MergeConfirmDialog({
         {preview && (
           <div className="max-h-80 space-y-3 overflow-auto text-sm">
             <p>
-              Giữ lại:{" "}
+              {i18n("Giữ lại:")}{" "}
               <span className="font-medium">{preview.target.name}</span>
             </p>
             {preview.sources.map((source) => {
@@ -75,18 +78,18 @@ export function MergeConfirmDialog({
                 <div key={source.id} className="rounded-md border p-2">
                   <p className="font-medium">{source.name}</p>
                   <p className="text-muted-foreground">
-                    Chuyển {source.tickets} ticket, {source.calls} cuộc gọi,{" "}
-                    {source.notes} ghi chú, {source.tags} tag
+                    {i18n("Chuyển")} {source.tickets} ticket, {source.calls} {i18n("cuộc gọi,")}{" "}
+                    {source.notes} {i18n("ghi chú,")} {source.tags} tag
                   </p>
                   {conflicts.length > 0 && (
                     <p className="text-muted-foreground">
-                      Trường khác giá trị, giữ của khách giữ lại:{" "}
+                      {i18n("Trường khác giá trị, giữ của khách giữ lại:")}{" "}
                       {conflicts.join(", ")}
                     </p>
                   )}
                   {differences.length > 0 && (
                     <p className="text-muted-foreground">
-                      Lưu thành liên hệ khác: {differences.join(", ")}
+                      {i18n("Lưu thành liên hệ khác:")} {differences.join(", ")}
                     </p>
                   )}
                 </div>
@@ -97,7 +100,7 @@ export function MergeConfirmDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
@@ -105,7 +108,7 @@ export function MergeConfirmDialog({
             disabled={!preview || merge.isPending}
             onClick={submit}
           >
-            {merge.isPending ? "Đang gộp..." : "Gộp khách hàng"}
+            {merge.isPending ? i18n("Đang gộp...") : i18n("Gộp khách hàng")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -114,6 +117,7 @@ export function MergeConfirmDialog({
 }
 
 function DuplicateGroupCard({ group }: { group: DuplicateGroup }) {
+  const { tx: i18n } = useLocale();
   const [targetId, setTargetId] = useState(group.customers[0].id);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const sourceIds = group.customers
@@ -126,17 +130,17 @@ function DuplicateGroupCard({ group }: { group: DuplicateGroup }) {
         <div className="flex gap-1">
           {group.match_on.map((reason) => (
             <Badge key={reason} variant="secondary">
-              Trùng {MATCH_LABELS[reason]}
+              {i18n("Trùng")} {i18n(MATCH_LABELS[reason])}
             </Badge>
           ))}
         </div>
         <Button size="sm" onClick={() => setIsConfirmOpen(true)}>
-          Gộp
+          {i18n("Gộp")}
         </Button>
       </div>
       <fieldset className="space-y-1">
         <legend className="text-muted-foreground text-xs">
-          Chọn khách hàng giữ lại
+          {i18n("Chọn khách hàng giữ lại")}
         </legend>
         {group.customers.map((customer) => (
           <label
@@ -167,6 +171,7 @@ function DuplicateGroupCard({ group }: { group: DuplicateGroup }) {
 }
 
 export function CustomerDuplicatesDialog() {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const { data, isLoading } = useCustomerDuplicates(
@@ -180,14 +185,14 @@ export function CustomerDuplicatesDialog() {
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
         <Combine className="size-4" />
-        Khách trùng
+        {i18n("Khách trùng")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Khách hàng trùng</DialogTitle>
+            <DialogTitle>{i18n("Khách hàng trùng")}</DialogTitle>
             <DialogDescription>
-              Phát hiện theo số điện thoại và email đã chuẩn hóa.
+              {i18n("Phát hiện theo số điện thoại và email đã chuẩn hóa.")}
             </DialogDescription>
           </DialogHeader>
 
@@ -195,7 +200,7 @@ export function CustomerDuplicatesDialog() {
             {isLoading && <Skeleton className="h-24 w-full" />}
             {!isLoading && groups.length === 0 && (
               <p className="text-muted-foreground py-8 text-center text-sm">
-                Không có khách hàng trùng.
+                {i18n("Không có khách hàng trùng.")}
               </p>
             )}
             {groups.map((group) => (
@@ -218,7 +223,7 @@ export function CustomerDuplicatesDialog() {
                   disabled={page <= 1}
                   onClick={() => setPage(page - 1)}
                 >
-                  Trước
+                  {i18n("Trước")}
                 </Button>
                 <Button
                   variant="outline"

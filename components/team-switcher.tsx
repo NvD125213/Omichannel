@@ -2,6 +2,7 @@
 
 import { isAdminPath } from "@/constants/admin-sidebar-data";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { Check, ChevronsUpDown } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -65,7 +66,9 @@ export function TeamSwitcher() {
   const { isMobile, state } = useSidebar();
   const { hasGraphAccess } = useGraphAccess();
   const { isPlatformAdmin } = useAuth();
-  const isCollapsed = state === "collapsed";
+  const { t } = useLocale();
+  // Trên điện thoại menu là ngăn kéo đủ rộng, nên luôn hiện tên dù bản máy tính đang thu gọn
+  const isCollapsed = state === "collapsed" && !isMobile;
 
   const availableWorkspaces = useMemo(
     () =>
@@ -97,7 +100,7 @@ export function TeamSwitcher() {
       <div className="relative size-8 shrink-0 overflow-hidden rounded-lg transition-transform group-hover/team:scale-[1.02]">
         <Image
           src={APP_LOGO_SRC}
-          alt={`Logo ${activeWorkspace.name}`}
+          alt={`Logo ${t(activeWorkspace.name)}`}
           fill
           sizes="32px"
           priority
@@ -109,10 +112,10 @@ export function TeamSwitcher() {
         <>
           <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
             <span className="truncate font-semibold">
-              {activeWorkspace.name}
+              {t(activeWorkspace.name)}
             </span>
             <span className="truncate text-xs text-white">
-              {activeWorkspace.plan}
+              {t(activeWorkspace.plan)}
             </span>
           </div>
           {availableWorkspaces.length > 1 && (
@@ -143,7 +146,7 @@ export function TeamSwitcher() {
             sideOffset={4}
           >
             <DropdownMenuLabel className="text-xs text-muted-foreground uppercase tracking-wider">
-              Chuyển hệ thống
+              {t("Chuyển hệ thống")}
             </DropdownMenuLabel>
             {availableWorkspaces.map((workspace) => {
               const isActive = isWorkspaceActive(pathname, workspace);
@@ -163,10 +166,10 @@ export function TeamSwitcher() {
                       className="object-contain p-1"
                     />
                   </div>
-                  <div className="flex-1">
-                    <div className="font-medium">{workspace.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {workspace.plan}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium leading-snug break-words">{t(workspace.name)}</div>
+                    <div className="text-xs leading-snug break-words text-muted-foreground">
+                      {t(workspace.plan)}
                     </div>
                   </div>
                   {isActive && <Check className="size-4 text-primary" />}

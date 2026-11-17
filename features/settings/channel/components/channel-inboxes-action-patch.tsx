@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -680,6 +682,7 @@ const defaultValues: InboxEditFormValues = {
 export function ChannelInboxesActionPatch({
   inboxId,
 }: ChannelInboxesActionPatchProps) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -872,31 +875,31 @@ export function ChannelInboxesActionPatch({
 
   const handleSaveSettings = form.handleSubmit(async (values) => {
     if (!tenantId) {
-      toast.error("Không tìm thấy đơn vị");
+      toast.error(i18n("Không tìm thấy đơn vị"));
       return;
     }
     if (!values.name.trim()) {
-      toast.error("Vui lòng nhập tên kênh");
+      toast.error(i18n("Vui lòng nhập tên kênh"));
       return;
     }
 
     if (channelKey === "website" && !values.website_url.trim()) {
-      toast.error("Vui lòng nhập website URL");
+      toast.error(i18n("Vui lòng nhập website URL"));
       return;
     }
     if (
       (channelKey === "sms" || channelKey === "whatsapp") &&
       !values.phone_number.trim()
     ) {
-      toast.error("Vui lòng nhập số điện thoại");
+      toast.error(i18n("Vui lòng nhập số điện thoại"));
       return;
     }
     if (channelKey === "email" && !values.email.trim()) {
-      toast.error("Vui lòng nhập email");
+      toast.error(i18n("Vui lòng nhập email"));
       return;
     }
     if (channelKey === "line" && !values.line_channel_id.trim()) {
-      toast.error("Vui lòng nhập LINE Channel ID");
+      toast.error(i18n("Vui lòng nhập LINE Channel ID"));
       return;
     }
 
@@ -949,7 +952,7 @@ export function ChannelInboxesActionPatch({
 
   const handleSaveConfiguration = form.handleSubmit(async (values) => {
     if (!tenantId) {
-      toast.error("Không tìm thấy đơn vị");
+      toast.error(i18n("Không tìm thấy đơn vị"));
       return;
     }
 
@@ -988,26 +991,26 @@ export function ChannelInboxesActionPatch({
   const handleCopyHmacToken = async () => {
     const token = form.getValues("hmac_token").trim();
     if (!token) {
-      toast.error("Chưa có secret key");
+      toast.error(i18n("Chưa có secret key"));
       return;
     }
     try {
       await navigator.clipboard.writeText(token);
-      toast.success("Đã sao chép secret key");
+      toast.success(i18n("Đã sao chép secret key"));
     } catch {
-      toast.error("Không thể sao chép secret key");
+      toast.error(i18n("Không thể sao chép secret key"));
     }
   };
 
   const handleSaveCollaborators = async () => {
     if (!tenantId) {
-      toast.error("Không tìm thấy đơn vị");
+      toast.error(i18n("Không tìm thấy đơn vị"));
       return;
     }
 
     const numericInboxId = toNumericId(inboxId);
     if (numericInboxId === null) {
-      toast.error("Mã hộp thư không hợp lệ");
+      toast.error(i18n("Mã hộp thư không hợp lệ"));
       return;
     }
 
@@ -1020,7 +1023,7 @@ export function ChannelInboxesActionPatch({
 
     if (selectedMemberIds.length > 0 && userIds.length === 0) {
       toast.error(
-        "Không lấy được UUID người dùng hợp lệ từ danh sách nhân viên",
+        i18n("Không lấy được UUID người dùng hợp lệ từ danh sách nhân viên"),
       );
       return;
     }
@@ -1066,14 +1069,14 @@ export function ChannelInboxesActionPatch({
           disabled={isBusy}
         >
           <ArrowLeft className="size-4" />
-          <span className="sr-only">Quay lại</span>
+          <span className="sr-only">{i18n("Quay lại")}</span>
         </Button>
         <div className="min-w-0 space-y-1">
           <h2 className="text-xl font-semibold tracking-tight">
-            Cập nhật kênh
+            {i18n("Cập nhật kênh")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Chỉnh sửa cấu hình {CHANNEL_LABELS[channelKey]} và cộng tác viên.
+            {i18n("Chỉnh sửa cấu hình")} {i18n(CHANNEL_LABELS[channelKey])} {i18n("và cộng tác viên.")}
           </p>
         </div>
       </div>
@@ -1084,19 +1087,19 @@ export function ChannelInboxesActionPatch({
             value="settings"
             className="rounded-none border-b-2 border-transparent px-4 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
-            Cài đặt
+            {i18n("Cài đặt")}
           </TabsTrigger>
           <TabsTrigger
             value="collaborators"
             className="rounded-none border-b-2 border-transparent px-4 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
-            Cộng tác viên
+            {i18n("Cộng tác viên")}
           </TabsTrigger>
           <TabsTrigger
             value="configuration"
             className="rounded-none border-b-2 border-transparent px-4 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
-            Cấu hình
+            {i18n("Cấu hình")}
           </TabsTrigger>
         </TabsList>
 

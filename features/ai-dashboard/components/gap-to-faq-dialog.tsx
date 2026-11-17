@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,6 +29,7 @@ export function GapToFaqDialog({
   gap: { question_key: string; sample_question: string };
   onClose: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState(gap.sample_question);
   const [answer, setAnswer] = useState("");
@@ -41,26 +44,26 @@ export function GapToFaqDialog({
     },
     onSuccess: () => {
       track("gap_to_faq");
-      toast.success("Đã thêm FAQ, bot sẽ dùng câu trả lời này");
+      toast.success(i18n("Đã thêm FAQ, bot sẽ dùng câu trả lời này"));
       void queryClient.invalidateQueries({ queryKey: ["chatbot-kg-core"] });
       void queryClient.invalidateQueries({ queryKey: ["analytics", "ai"] });
       onClose();
     },
-    onError: () => toast.error("Chưa thêm được FAQ. Bạn thử lại nhé."),
+    onError: () => toast.error(i18n("Chưa thêm được FAQ. Bạn thử lại nhé.")),
   });
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Thêm FAQ từ câu hỏi của khách</DialogTitle>
+          <DialogTitle>{i18n("Thêm FAQ từ câu hỏi của khách")}</DialogTitle>
           <DialogDescription>
-            Bot sẽ trả lời câu này bằng nội dung bạn nhập.
+            {i18n("Bot sẽ trả lời câu này bằng nội dung bạn nhập.")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="gap-question">Câu hỏi</Label>
+            <Label htmlFor="gap-question">{i18n("Câu hỏi")}</Label>
             <Input
               id="gap-question"
               value={question}
@@ -68,7 +71,7 @@ export function GapToFaqDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="gap-answer">Câu trả lời</Label>
+            <Label htmlFor="gap-answer">{i18n("Câu trả lời")}</Label>
             <Textarea
               id="gap-answer"
               rows={5}
@@ -79,14 +82,14 @@ export function GapToFaqDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
             disabled={!question.trim() || !answer.trim() || save.isPending}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "Đang lưu..." : "Thêm FAQ"}
+            {save.isPending ? i18n("Đang lưu...") : i18n("Thêm FAQ")}
           </Button>
         </DialogFooter>
       </DialogContent>

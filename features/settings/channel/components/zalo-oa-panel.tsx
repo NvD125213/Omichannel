@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { MessageCircleMore, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -17,9 +21,11 @@ import {
 } from "@/hooks/chatwoot/use-zalo-oa";
 import { useMe } from "@/hooks/user/use-me";
 import type { ZaloOaConnection } from "@/services/chatwoot/zalo-oa";
+import { ZaloOaHealthBlock, useZaloOaHealth } from "./zalo-oa-health";
 
 /** Danh sách kết nối Zalo OA của doanh nghiệp. Ẩn hẳn khi chưa có kết nối nào. */
 export function ZaloOaPanel() {
+  const { tx: i18n } = useLocale();
   const { data: currentUser } = useMe();
   const tenantId = currentUser?.tenant_id ?? "";
   const { hasPermission } = useAuth();
@@ -29,22 +35,23 @@ export function ZaloOaPanel() {
   const remove = useDeleteZaloOa(tenantId);
   const [deleting, setDeleting] = useState<ZaloOaConnection | null>(null);
   const [alsoInbox, setAlsoInbox] = useState(true);
+  const { data: healthItems } = useZaloOaHealth(tenantId);
 
   useEffect(() => {
     // Zalo đưa người dùng quay lại với ?zalo=connected sau khi cấp quyền
     const params = new URLSearchParams(window.location.search);
     if (params.get("zalo") === "connected") {
-      toast.success("Đã cấp quyền cho Zalo OA");
+      toast.success(i18n("Đã cấp quyền cho Zalo OA"));
       void refetch();
       window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [refetch]);
+  }, [refetch, i18n]);
 
   const reconnect = async (item: ZaloOaConnection) => {
     const res = await authorize.mutateAsync(item.id);
     const info = (res as any).data as { reconnected: boolean; authorization_url: string | null } | undefined;
     if (res.status_code >= 400 || !info) return;
-    if (info.reconnected) toast.success("Đã làm mới kết nối Zalo OA");
+    if (info.reconnected) toast.success(i18n("Đã làm mới kết nối Zalo OA"));
     else if (info.authorization_url) window.location.href = info.authorization_url;
   };
 
@@ -54,12 +61,13 @@ export function ZaloOaPanel() {
 
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold">Kết nối Zalo OA</h3>
+      <h3 className="text-sm font-semibold">{i18n("Kết nối Zalo OA")}</h3>
       <ul className="divide-y rounded-xl border">
         {items.map((item) => {
           const connected = item.status === "connected";
           return (
-            <li key={item.id} className="flex flex-wrap items-center gap-3 p-3">
+            <li key={item.id}>
+            <div className="flex flex-wrap items-center gap-3 p-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400">
                 <MessageCircleMore className="size-5" />
               </span>
@@ -78,7 +86,7 @@ export function ZaloOaPanel() {
                     : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                 }
               >
-                {connected ? "Đã kết nối" : "Cần cấp quyền"}
+                {connected ? i18n("Đã kết nối") : i18n("Cần cấp quyền")}
               </Badge>
               {canManage && (
                 <div className="flex gap-1">
@@ -89,13 +97,13 @@ export function ZaloOaPanel() {
                     onClick={() => void reconnect(item)}
                   >
                     <RefreshCw className="size-3.5" />
-                    {connected ? "Kết nối lại" : "Cấp quyền"}
+                    {connected ? i18n("Kết nối lại") : i18n("Cấp quyền")}
                   </Button>
                   <Button
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label={`Xóa ${item.name ?? "Zalo OA"}`}
+                    aria-label={i18n("Xóa {v0}", { v0: asText(item.name ?? "Zalo OA") })}
                     onClick={() => {
                       setAlsoInbox(true);
                       setDeleting(item);
@@ -105,6 +113,13 @@ export function ZaloOaPanel() {
                   </Button>
                 </div>
               )}
+            </div>
+            <ZaloOaHealthBlock
+              tenantId={tenantId}
+              confId={item.id}
+              health={healthItems?.find((h) => h.inbox_id === item.inbox_id)}
+              canManage={canManage}
+            />
             </li>
           );
         })}
@@ -113,22 +128,22 @@ export function ZaloOaPanel() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Xóa kết nối Zalo OA"
+        title={i18n("Xóa kết nối Zalo OA")}
         description={
           <div className="space-y-3">
             <p>
-              Ngừng nhận tin từ <span className="font-semibold">{deleting?.name ?? "Zalo OA"}</span>.
+              {i18n("Ngừng nhận tin từ")} <span className="font-semibold">{deleting?.name ?? "Zalo OA"}</span>.
             </p>
             <label className="flex cursor-pointer items-start gap-2 text-sm">
               <Checkbox checked={alsoInbox} onCheckedChange={(v) => setAlsoInbox(v === true)} />
               <span>
-                Xóa luôn kênh chat và các hội thoại của kênh này. Bỏ chọn nếu muốn giữ lại lịch sử.
+                {i18n("Xóa luôn kênh chat và các hội thoại của kênh này. Bỏ chọn nếu muốn giữ lại lịch sử.")}
               </span>
             </label>
           </div>
         }
-        confirmText="Xóa"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleting) await remove.mutateAsync({ id: deleting.id, deleteInbox: alsoInbox });

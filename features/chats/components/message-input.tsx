@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   File,
   FileArchive,
@@ -25,7 +29,9 @@ import { Button } from "@/components/ui/button";
 import { useTypewriter } from "@/hooks/use-typewriter";
 import { useMatchMedia } from "@/hooks/use-match-media";
 import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionTextarea, useMentionRegistry } from "@/components/mention/mention-textarea";
+import { publicGroupApi } from "@/services/chatwoot/zalo-personal";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import {
   useCreateTenantConversationMessage,
@@ -177,6 +183,8 @@ interface MessageInputProps {
   onSendMessage: (content: string) => void;
   /** Tên khách để điền {{ten}} trong tin nhắn nhanh */
   contactName?: string;
+  /** Hội thoại là nhóm Zalo cá nhân: gõ @ để nhắc thành viên nhóm (tin gửi đi), đồng nghiệp (ghi chú nội bộ) */
+  isZaloGroup?: boolean;
   disabled?: boolean;
   placeholder?: string;
   replyDraft?: ReplyDraft | null;
@@ -196,6 +204,7 @@ export function MessageInput({
   conversationId,
   onSendMessage,
   contactName,
+  isZaloGroup = false,
   disabled = false,
   placeholder = "Nhập tin nhắn...",
   replyDraft = null,
@@ -203,6 +212,7 @@ export function MessageInput({
   onBeforeSend,
   onSendResult,
 }: MessageInputProps) {
+  const { tx: i18n } = useLocale();
   // Màn hình trò chuyện gắn `key` theo hội thoại nên mỗi hội thoại có một ô soạn riêng; nháp và tệp
   // đính kèm được khôi phục từ nơi lưu theo hội thoại, tránh gửi nhầm nội dung gõ dở cho khách khác.
   const draftKey = `${tenantId}:${conversationId}`;
@@ -227,6 +237,20 @@ export function MessageInput({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   // Giữ chế độ ghi chú khi đổi hội thoại: gửi nhầm thành ghi chú ít hại hơn lộ ghi chú cho khách
   const [isPrivate, setIsPrivate] = useState(getPrivateMode);
+  const mentions = useMentionRegistry();
+  // Thành viên nhóm Zalo để gợi ý khi trả lời trong nhóm (trang đầu, trưởng/phó nhóm đứng trước)
+  const { data: zaloMembers } = useQuery({
+    queryKey: ["zalo-group", "public", tenantId, conversationId, "mention-members"],
+    enabled: isZaloGroup && !!tenantId && !!conversationId,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await publicGroupApi(tenantId, Number(conversationId)).detail(0);
+      if (res.status_code >= 400) return [];
+      return res.data.members
+        .filter((m) => !m.is_me && m.name)
+        .map((m) => ({ id: m.id, name: m.name as string, avatar: m.avatar }));
+    },
+  });
   const [cannedQuery, setCannedQuery] = useState<string | null>(null);
   const [cannedIndex, setCannedIndex] = useState(0);
 
@@ -365,8 +389,8 @@ export function MessageInput({
     const trimmedMessage = message.trim();
     if (!canSend || !tenantId.trim() || !conversationId.trim()) return;
 
-    // Chụp snapshot dữ liệu trước khi clear input
-    const capturedContent = trimmedMessage;
+    // Chụp snapshot dữ liệu trước khi clear input; "@Tên" đã chọn thành mã nhắc tên
+    const capturedContent = mentions.encode(trimmedMessage);
     const capturedFiles = stagedFiles.map((sf) => sf.file);
     const capturedReplyAttrs = { ...replyAttributes };
     const capturedPrivate = isPrivate;
@@ -596,7 +620,7 @@ export function MessageInput({
             type="button"
             onClick={() => onClearReply?.()}
             className="ml-1 shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Hủy trích dẫn"
+            aria-label={i18n("Hủy trích dẫn")}
           >
             <X className="size-3.5" />
           </button>
@@ -653,7 +677,7 @@ export function MessageInput({
                   type="button"
                   onClick={() => removeFile(id)}
                   className="ml-0.5 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 hover:text-destructive"
-                  aria-label={`Xóa ${file.name}`}
+                  aria-label={i18n("Xóa {name}", { name: asText(file.name) })}
                 >
                   <X className="size-3" />
                 </button>
@@ -667,7 +691,7 @@ export function MessageInput({
       {isPrivate && (
         <div className="mb-1.5 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
           <StickyNote className="size-3.5 shrink-0" />
-          Ghi chú nội bộ: khách hàng không nhìn thấy nội dung này
+          {i18n("Ghi chú nội bộ: khách hàng không nhìn thấy nội dung này")}
         </div>
       )}
 
@@ -676,7 +700,7 @@ export function MessageInput({
       {cannedQuery !== null && (
         <ul
           role="listbox"
-          aria-label="Tin nhắn nhanh"
+          aria-label={i18n("Tin nhắn nhanh")}
           className="bg-popover absolute right-0 bottom-full left-0 z-50 mb-1.5 max-h-64 overflow-y-auto rounded-lg border p-1 shadow-md"
         >
           {cannedMatches.map((item, index) => (
@@ -699,7 +723,7 @@ export function MessageInput({
           ))}
           {cannedMatches.length === 0 && (
             <li className="text-muted-foreground px-2 py-2 text-sm">
-              Chưa có tin nhắn nhanh phù hợp.
+              {i18n("Chưa có tin nhắn nhanh phù hợp.")}
             </li>
           )}
           <li className="border-t pt-1">
@@ -707,7 +731,7 @@ export function MessageInput({
               href="/settings/canned-response"
               className="text-muted-foreground hover:text-foreground block px-2 py-1 text-xs"
             >
-              Thiết lập tin nhắn nhanh
+              {i18n("Thiết lập tin nhắn nhanh")}
             </Link>
           </li>
         </ul>
@@ -737,7 +761,7 @@ export function MessageInput({
           disabled={isComposerDisabled}
           onClick={handlePickFile}
           className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-          aria-label="Đính kèm tệp"
+          aria-label={i18n("Đính kèm tệp")}
         >
           <Paperclip className="size-4" />
         </Button>
@@ -754,8 +778,8 @@ export function MessageInput({
             isPrivate && "text-amber-600 hover:text-amber-600 dark:text-amber-400",
           )}
           aria-pressed={isPrivate}
-          aria-label="Ghi chú nội bộ"
-          title="Ghi chú nội bộ"
+          aria-label={i18n("Ghi chú nội bộ")}
+          title={i18n("Ghi chú nội bộ")}
         >
           <StickyNote className="size-4" />
         </Button>
@@ -772,14 +796,20 @@ export function MessageInput({
         )}
 
         {/* Textarea */}
-        <Textarea
+        <MentionTextarea
+          registry={mentions}
+          scheme={isPrivate ? "user" : "zalo"}
+          candidates={isPrivate ? undefined : (zaloMembers ?? [])}
+          disabledMentions={!isPrivate && !isZaloGroup}
+          wrapperClassName={cn(suggestReply.isPending && "hidden", "order-first basis-full")}
           ref={textareaRef}
+          data-chat-composer=""
           placeholder={
             isPrivate
-              ? "Viết ghi chú nội bộ..."
+              ? i18n("Viết ghi chú nội bộ... (gõ @ để nhắc đồng nghiệp)")
               : isTouchInput
-                ? placeholder
-                : `${placeholder} (gõ / để chọn mẫu)`
+                ? i18n(placeholder)
+                : i18n("{placeholder} (gõ / để chọn mẫu)", { placeholder: asText(placeholder) })
           }
           value={message}
           onChange={(event) => {
@@ -809,8 +839,8 @@ export function MessageInput({
             setCannedIndex(0);
           }}
           className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-          aria-label="Tin nhắn nhanh"
-          title="Tin nhắn nhanh (gõ /)"
+          aria-label={i18n("Tin nhắn nhanh")}
+          title={i18n("Tin nhắn nhanh (gõ /)")}
         >
           <Zap className="size-4" />
         </Button>
@@ -824,8 +854,8 @@ export function MessageInput({
             disabled={isComposerDisabled || suggestReply.isPending}
             onClick={() => suggestReply.mutate()}
             className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-            aria-label="Gợi ý trả lời bằng AI"
-            title="Gợi ý trả lời bằng AI (Alt+G). Bạn xem lại trước khi gửi."
+            aria-label={i18n("Gợi ý trả lời bằng AI")}
+            title={i18n("Gợi ý trả lời bằng AI (Alt+G). Bạn xem lại trước khi gửi.")}
           >
             <Sparkles
               className={suggestReply.isPending ? "size-4 animate-pulse" : "size-4"}
@@ -844,7 +874,7 @@ export function MessageInput({
             className="mb-0.5 size-7 text-muted-foreground hover:text-foreground"
             aria-expanded={showEmojiPicker}
             aria-haspopup="dialog"
-            aria-label="Mở bảng emoji"
+            aria-label={i18n("Mở bảng emoji")}
           >
             <Smile className="size-4" />
           </Button>
@@ -872,7 +902,7 @@ export function MessageInput({
             "mb-0.5 size-7 shrink-0 rounded-lg transition-all",
             canSend ? "opacity-100" : "opacity-40",
           )}
-          aria-label="Gửi (Enter)"
+          aria-label={i18n("Gửi (Enter)")}
         >
           <Send className="size-3.5" />
         </Button>

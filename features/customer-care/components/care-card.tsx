@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Building2,
   CalendarClock,
@@ -43,20 +47,22 @@ import {
   fromDateInput,
   toDateInput,
 } from "./care-kit";
+import { OccasionsSection, daysLeftText } from "./care-occasions";
 
 const NONE = "__none";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="text-muted-foreground shrink-0 text-xs">{label}</span>
+      <span className="text-muted-foreground shrink-0 text-xs">{i18n(label)}</span>
       <div className="min-w-0 text-right text-sm">{children}</div>
     </div>
   );
 }
 
 function stamp(iso: string | null, channel?: string | null) {
-  if (!iso) return <span className="text-muted-foreground">Chưa có</span>;
+  if (!iso) return <span className="text-muted-foreground">{tr("Chưa có")}</span>;
   return (
     <span title={formatDay(iso)}>
       {dayDistance(iso)}
@@ -75,6 +81,7 @@ function NextCareEditor({
   save: (payload: CareCustomerUpdate, done: string) => void;
   pending: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const { unit } = card;
   const [value, setValue] = useState(toDateInput(unit.next_care_at));
   const changed = value !== toDateInput(unit.next_care_at);
@@ -86,7 +93,7 @@ function NextCareEditor({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           className="h-8 text-xs"
-          aria-label="Ngày chăm sóc kế tiếp"
+          aria-label={i18n("Ngày chăm sóc kế tiếp")}
         />
         <Button
           type="button"
@@ -97,7 +104,7 @@ function NextCareEditor({
             save({ next_care_at: fromDateInput(value) }, "Đã hẹn ngày chăm sóc")
           }
         >
-          Hẹn
+          {i18n("Hẹn")}
         </Button>
       </div>
       {unit.next_care_manual && (
@@ -109,7 +116,7 @@ function NextCareEditor({
             save({ next_care_at: null }, "Đã quay về hạn theo quy tắc")
           }
         >
-          Bỏ ngày tự hẹn, tính theo quy tắc
+          {i18n("Bỏ ngày tự hẹn, tính theo quy tắc")}
         </button>
       )}
     </div>
@@ -123,6 +130,7 @@ function CompanyPicker({
   onPick: (companyId: string) => void;
   pending: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
   const { data, isFetching } = useCareCustomers({
@@ -143,19 +151,18 @@ function CompanyPicker({
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Tìm công ty"
+          placeholder={i18n("Tìm công ty")}
           className="h-8 text-xs"
         />
         <Button type="submit" size="sm" variant="outline" className="h-8">
-          Tìm
+          {i18n("Tìm")}
         </Button>
       </form>
       {isFetching && companies.length === 0 ? (
         <Skeleton className="h-8 w-full" />
       ) : companies.length === 0 ? (
         <p className="text-muted-foreground text-xs">
-          Chưa có công ty nào khớp. Mở hồ sơ một khách rồi chọn “Chuyển thành
-          công ty” để tạo.
+          {i18n("Chưa có công ty nào khớp. Mở hồ sơ một khách rồi chọn “Chuyển thành công ty” để tạo.")}
         </p>
       ) : (
         <ul className="divide-y rounded-md border">
@@ -173,7 +180,7 @@ function CompanyPicker({
                 disabled={pending}
                 onClick={() => onPick(company.id)}
               >
-                Chọn
+                {i18n("Chọn")}
               </Button>
             </li>
           ))}
@@ -184,6 +191,7 @@ function CompanyPicker({
 }
 
 export function CareCard({ customerId }: { customerId: string }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission(PERMISSIONS.EDIT_CUSTOMER);
   const { data: card, isLoading, isError } = useCareCard(customerId);
@@ -209,6 +217,13 @@ export function CareCard({ customerId }: { customerId: string }) {
   const channel = (key: string | null) =>
     key ? (settings?.channels[key] ?? key) : null;
   const isContactOfCompany = card.is_contact_of_company;
+  // Sắp có dịp trong khoảng nhường: việc định kỳ dời tới sau dịp, nên nói rõ để không ai tưởng hệ thống quên
+  const yielding =
+    unit.next_occasion &&
+    card.occasion_quiet_days > 0 &&
+    unit.next_occasion.days_left <= card.occasion_quiet_days
+      ? unit.next_occasion
+      : null;
   const save = (payload: CareCustomerUpdate, done: string, id = customerId) =>
     update.mutate(
       { id, payload },
@@ -225,7 +240,7 @@ export function CareCard({ customerId }: { customerId: string }) {
       <header className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <HeartHandshake className="text-muted-foreground size-4" />
-          Chăm sóc
+          {i18n("Chăm sóc")}
         </h3>
         <CareStateBadge state={unit.care_state} />
       </header>
@@ -233,28 +248,28 @@ export function CareCard({ customerId }: { customerId: string }) {
       <div className="space-y-3 p-4">
         {isContactOfCompany && (
           <div className="bg-muted/50 rounded-md px-3 py-2 text-xs">
-            Đầu mối của{" "}
+            {i18n("Đầu mối của")}{" "}
             <Link
               href={`/customers/${unit.id}`}
               className="text-primary font-medium hover:underline"
             >
               {unit.name}
             </Link>
-            . Nhóm phụ trách và hạn chăm sóc tính ở hồ sơ công ty.
+            {i18n(". Nhóm phụ trách và hạn chăm sóc tính ở hồ sơ công ty.")}
           </div>
         )}
 
         {unit.health_status && unit.health_status !== "ok" && (
           <div className="rounded-md border px-3 py-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium">Tình trạng khách</span>
+              <span className="text-xs font-medium">{i18n("Tình trạng khách")}</span>
               <HealthBadge level={unit.health_status} />
             </div>
             <HealthReasons reasons={unit.health_reasons} limit={4} />
           </div>
         )}
 
-        <Row label="Nhóm phụ trách">
+        <Row label={i18n("Nhóm phụ trách")}>
           {canEdit && !isContactOfCompany ? (
             <Select
               value={unit.owner_group_id ?? NONE}
@@ -270,7 +285,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>Chưa có nhóm</SelectItem>
+                <SelectItem value={NONE}>{i18n("Chưa có nhóm")}</SelectItem>
                 {groups.map((group) => (
                   <SelectItem key={group.id} value={group.id}>
                     {group.name}
@@ -280,18 +295,18 @@ export function CareCard({ customerId }: { customerId: string }) {
             </Select>
           ) : (
             (unit.owner_group?.name ?? (
-              <span className="text-muted-foreground">Chưa có nhóm</span>
+              <span className="text-muted-foreground">{i18n("Chưa có nhóm")}</span>
             ))
           )}
         </Row>
-        <Row label="Trao đổi gần nhất">
+        <Row label={i18n("Trao đổi gần nhất")}>
           {stamp(unit.last_contact_at, unit.last_channel_label)}
         </Row>
-        <Row label="Khách chủ động gần nhất">
+        <Row label={i18n("Khách chủ động gần nhất")}>
           {stamp(unit.last_inbound_at)}
         </Row>
         {isContactOfCompany && (
-          <Row label="Riêng đầu mối này">
+          <Row label={i18n("Riêng đầu mối này")}>
             {stamp(
               card.self.last_contact_at,
               channel(card.self.last_channel),
@@ -303,7 +318,7 @@ export function CareCard({ customerId }: { customerId: string }) {
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-medium">
               <CalendarClock className="text-muted-foreground size-3.5" />
-              Hạn chăm sóc kế tiếp
+              {i18n("Hạn chăm sóc kế tiếp")}
             </span>
             <span className="text-sm">
               {unit.next_care_at ? (
@@ -311,15 +326,22 @@ export function CareCard({ customerId }: { customerId: string }) {
                   {formatDay(unit.next_care_at)}
                 </span>
               ) : (
-                <span className="text-muted-foreground">Chưa có</span>
+                <span className="text-muted-foreground">{i18n("Chưa có")}</span>
               )}
             </span>
           </div>
           <p className="text-muted-foreground text-xs">
             {card.interval_days
-              ? `Quy tắc: liên hệ lại sau ${card.interval_days} ngày kể từ lần trao đổi gần nhất.`
-              : "Doanh nghiệp chưa có quy tắc chăm sóc áp cho khách này."}
+              ? i18n("Quy tắc: liên hệ lại sau {interval_days} ngày kể từ lần trao đổi gần nhất.", { interval_days: asText(card.interval_days) })
+              : i18n("Doanh nghiệp chưa có quy tắc chăm sóc áp cho khách này.")}
           </p>
+          {yielding && !unit.next_care_manual && (
+            <p className="text-xs text-pink-700 dark:text-pink-300">
+              {i18n("Sắp có dịp")} {yielding.name}
+              {yielding.person ? i18n(" của {name}", { name: asText(yielding.person.name) }) : ""} (
+              {daysLeftText(yielding.days_left)}{i18n("): việc định kỳ nhường cho dịp này, một lần liên hệ là đủ.")}
+            </p>
+          )}
           {canEdit && !isContactOfCompany && (
             <NextCareEditor
               key={unit.next_care_at ?? "none"}
@@ -338,11 +360,18 @@ export function CareCard({ customerId }: { customerId: string }) {
               className="text-primary block text-xs hover:underline"
             >
               {unit.care_task.assignee
-                ? `Việc chăm sóc đang do ${unit.care_task.assignee.name} xử lý`
-                : "Việc chăm sóc đang chờ nhóm nhận"}
+                ? i18n("Việc chăm sóc đang do {name} xử lý", { name: asText(unit.care_task.assignee.name) })
+                : i18n("Việc chăm sóc đang chờ nhóm nhận")}
             </Link>
           )}
         </div>
+
+        <OccasionsSection
+          card={card}
+          customerId={customerId}
+          canEdit={canEdit}
+          leadDays={settings?.occasion_lead_days}
+        />
 
         {b2b && (
           <div className="space-y-2.5 border-t pt-3">
@@ -350,12 +379,11 @@ export function CareCard({ customerId }: { customerId: string }) {
               <>
                 <div className="flex items-center gap-1.5 text-xs font-medium">
                   <UsersRound className="text-muted-foreground size-3.5" />
-                  Đầu mối ({card.contacts.length})
+                  {i18n("Đầu mối (")}{card.contacts.length})
                 </div>
                 {card.contacts.length === 0 ? (
                   <p className="text-muted-foreground text-xs">
-                    Chưa có đầu mối. Mở hồ sơ một người liên hệ rồi gắn vào
-                    công ty này.
+                    {i18n("Chưa có đầu mối. Mở hồ sơ một người liên hệ rồi gắn vào công ty này.")}
                   </p>
                 ) : (
                   <ul className="space-y-2">
@@ -371,7 +399,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                           {contact.is_primary_contact && (
                             <Star
                               className="size-3.5 shrink-0 fill-amber-400 text-amber-400"
-                              aria-label="Đầu mối chính"
+                              aria-label={i18n("Đầu mối chính")}
                             />
                           )}
                         </div>
@@ -379,8 +407,8 @@ export function CareCard({ customerId }: { customerId: string }) {
                           {[
                             roleLabel(contact.contact_role),
                             contact.last_contact_at
-                              ? `trao đổi ${dayDistance(contact.last_contact_at)}`
-                              : "chưa từng trao đổi",
+                              ? i18n("trao đổi {when}", { when: asText(dayDistance(contact.last_contact_at)) })
+                              : i18n("chưa từng trao đổi"),
                           ]
                             .filter(Boolean)
                             .join(" · ")}
@@ -392,7 +420,7 @@ export function CareCard({ customerId }: { customerId: string }) {
               </>
             ) : isContactOfCompany ? (
               <>
-                <Row label="Vai trò">
+                <Row label={i18n("Vai trò")}>
                   {canEdit ? (
                     <Select
                       value={card.self.contact_role ?? NONE}
@@ -408,23 +436,23 @@ export function CareCard({ customerId }: { customerId: string }) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NONE}>Chưa chọn</SelectItem>
+                        <SelectItem value={NONE}>{i18n("Chưa chọn")}</SelectItem>
                         {roles.map((role) => (
                           <SelectItem key={role.key} value={role.key}>
-                            {role.label}
+                            {i18n(role.label)}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   ) : (
-                    roleLabel(card.self.contact_role) || "Chưa chọn"
+                    roleLabel(card.self.contact_role) || i18n("Chưa chọn")
                   )}
                 </Row>
-                <Row label="Đầu mối chính">
+                <Row label={i18n("Đầu mối chính")}>
                   {card.self.is_primary_contact ? (
                     <Badge variant="secondary" className="gap-1 text-[11px]">
                       <Star className="size-3 fill-amber-400 text-amber-400" />
-                      Đầu mối chính
+                      {i18n("Đầu mối chính")}
                     </Badge>
                   ) : canEdit ? (
                     <Button
@@ -440,10 +468,10 @@ export function CareCard({ customerId }: { customerId: string }) {
                         )
                       }
                     >
-                      Đặt làm đầu mối chính
+                      {i18n("Đặt làm đầu mối chính")}
                     </Button>
                   ) : (
-                    "Không"
+                    i18n("Không")
                   )}
                 </Row>
                 {canEdit && (
@@ -462,7 +490,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                       )
                     }
                   >
-                    Gỡ khỏi công ty
+                    {i18n("Gỡ khỏi công ty")}
                   </button>
                 )}
               </>
@@ -471,7 +499,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                 <>
                   <div className="flex items-center gap-1.5 text-xs font-medium">
                     <Building2 className="text-muted-foreground size-3.5" />
-                    Công ty
+                    {i18n("Công ty")}
                   </div>
                   {picking ? (
                     <CompanyPicker
@@ -489,7 +517,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                         className="h-7"
                         onClick={() => setPicking(true)}
                       >
-                        Gắn vào công ty
+                        {i18n("Gắn vào công ty")}
                       </Button>
                       <Button
                         type="button"
@@ -504,7 +532,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                           )
                         }
                       >
-                        Chuyển thành công ty
+                        {i18n("Chuyển thành công ty")}
                       </Button>
                     </div>
                   )}
@@ -523,7 +551,7 @@ export function CareCard({ customerId }: { customerId: string }) {
                     save({ kind: "contact" }, "Hồ sơ này giờ là khách lẻ")
                   }
                 >
-                  Chuyển lại thành khách lẻ
+                  {i18n("Chuyển lại thành khách lẻ")}
                 </button>
               )}
           </div>

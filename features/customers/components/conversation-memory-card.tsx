@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Brain, Pencil, Trash2, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -48,6 +52,7 @@ function MemoryEditor({
   onSave: (changes: { facts: Record<string, string | null>; summary?: string | null }) => void;
   onCancel: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [draft, setDraft] = useState<Record<string, string>>(() => ({
     ...Object.fromEntries(SLOTS.map(({ key }) => [key, factValue(memory, key)])),
     summary: memory.summary ?? "",
@@ -78,7 +83,7 @@ function MemoryEditor({
     >
       {SLOTS.map(({ key, label, long }) => (
         <label key={key} className="block space-y-0.5">
-          <span className="text-muted-foreground text-[11px]">{label}</span>
+          <span className="text-muted-foreground text-[11px]">{i18n(label)}</span>
           {long ? (
             <Textarea
               value={draft[key]}
@@ -105,7 +110,7 @@ function MemoryEditor({
         </label>
       ))}
       <label className="block space-y-0.5">
-        <span className="text-muted-foreground text-[11px]">Tóm tắt các lần trước</span>
+        <span className="text-muted-foreground text-[11px]">{i18n("Tóm tắt các lần trước")}</span>
         <Textarea
           value={draft.summary}
           rows={4}
@@ -115,14 +120,14 @@ function MemoryEditor({
         />
       </label>
       <p className="text-muted-foreground text-[11px]">
-        Mục bạn sửa sẽ được giữ nguyên, bot không ghi đè lại.
+        {i18n("Mục bạn sửa sẽ được giữ nguyên, bot không ghi đè lại.")}
       </p>
       <div className="flex justify-end gap-1.5">
         <Button type="button" size="sm" variant="ghost" className="h-8" onClick={onCancel}>
-          Hủy
+          {i18n("Hủy")}
         </Button>
         <Button type="submit" size="sm" className="h-8" disabled={saving}>
-          {saving ? "Đang lưu..." : "Lưu"}
+          {saving ? i18n("Đang lưu...") : i18n("Lưu")}
         </Button>
       </div>
     </form>
@@ -140,6 +145,7 @@ export function ConversationMemoryCard({
   conversationId: number;
   tenantId?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission(PERMISSIONS.EDIT_CUSTOMER);
   const { data, isLoading } = useConversationMemory(conversationId, tenantId, true);
@@ -160,7 +166,7 @@ export function ConversationMemoryCard({
       <div className="flex items-center justify-between gap-2">
         <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
           <Brain className="size-3.5" aria-hidden />
-          Bot đã ghi nhớ
+          {i18n("Bot đã ghi nhớ")}
         </p>
         {canEdit && !editing && (
           <div className="flex items-center gap-0.5">
@@ -169,8 +175,8 @@ export function ConversationMemoryCard({
               size="icon"
               variant="ghost"
               className="size-7"
-              aria-label="Sửa trí nhớ về khách"
-              title="Sửa"
+              aria-label={i18n("Sửa trí nhớ về khách")}
+              title={i18n("Sửa")}
               onClick={() => setEditing(true)}
             >
               <Pencil className="size-3.5" />
@@ -181,8 +187,8 @@ export function ConversationMemoryCard({
                 size="icon"
                 variant="ghost"
                 className="text-destructive hover:text-destructive size-7"
-                aria-label="Xóa trí nhớ về khách"
-                title="Xóa"
+                aria-label={i18n("Xóa trí nhớ về khách")}
+                title={i18n("Xóa")}
                 onClick={() => setConfirmClear(true)}
               >
                 <Trash2 className="size-3.5" />
@@ -201,7 +207,7 @@ export function ConversationMemoryCard({
         />
       ) : isEmpty ? (
         <p className="text-muted-foreground text-sm">
-          Chưa có gì. Thông tin khách tự nói sẽ hiện ở đây sau vài lượt chat.
+          {i18n("Chưa có gì. Thông tin khách tự nói sẽ hiện ở đây sau vài lượt chat.")}
         </p>
       ) : (
         <>
@@ -211,10 +217,10 @@ export function ConversationMemoryCard({
               return (
                 <div key={key}>
                   <dt className="text-muted-foreground flex items-center gap-1 text-[11px]">
-                    {label}
+                    {i18n(label)}
                     {staffEdited && (
-                      <span title="Nhân viên đã sửa" className="inline-flex">
-                        <UserRoundPen className="size-3" aria-label="Nhân viên đã sửa" />
+                      <span title={i18n("Nhân viên đã sửa")} className="inline-flex">
+                        <UserRoundPen className="size-3" aria-label={i18n("Nhân viên đã sửa")} />
                       </span>
                     )}
                   </dt>
@@ -225,14 +231,14 @@ export function ConversationMemoryCard({
           </dl>
           {memory.summary && (
             <div className="space-y-0.5">
-              <p className="text-muted-foreground text-[11px]">Tóm tắt các lần trước</p>
+              <p className="text-muted-foreground text-[11px]">{i18n("Tóm tắt các lần trước")}</p>
               <p className="bg-muted/50 rounded-md p-2 text-sm whitespace-pre-line">{memory.summary}</p>
             </div>
           )}
           {memory.updated_at && (
             <p className="text-muted-foreground text-[11px]">
-              Cập nhật {convertDateTime(memory.updated_at, "short").date}
-              {memory.conversation_count > 0 ? ` · ${memory.conversation_count} hội thoại` : ""}
+              {i18n("Cập nhật")} {convertDateTime(memory.updated_at, "short").date}
+              {memory.conversation_count > 0 ? i18n(" · {conversation_count} hội thoại", { conversation_count: asText(memory.conversation_count) }) : ""}
             </p>
           )}
         </>
@@ -241,10 +247,10 @@ export function ConversationMemoryCard({
       <ConfirmDialog
         open={confirmClear}
         onOpenChange={setConfirmClear}
-        title="Xóa trí nhớ về khách"
-        description="Bot sẽ coi khách này như người mới và hỏi lại từ đầu."
-        confirmText="Xóa trí nhớ"
-        cancelText="Hủy"
+        title={i18n("Xóa trí nhớ về khách")}
+        description={i18n("Bot sẽ coi khách này như người mới và hỏi lại từ đầu.")}
+        confirmText={i18n("Xóa trí nhớ")}
+        cancelText={i18n("Hủy")}
         loading={clear.isPending}
         onConfirm={() => clear.mutate(undefined, { onSuccess: () => setConfirmClear(false) })}
       />

@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { Fragment, type ReactNode } from "react";
 import { formatByUnit, NA } from "@/features/analytics/lib/format";
 import type { ScorecardUnit } from "@/services/analytics/service";
@@ -26,6 +29,7 @@ export function durationParts(totalSeconds: number): { amount: number; unit: str
 
 /** Thời lượng cho giá trị lớn của thẻ: con số to, đơn vị nhỏ và nhạt để không tràn thẻ. */
 export function Duration({ seconds }: { seconds: number | null | undefined }) {
+  const { tx: i18n } = useLocale();
   if (seconds === null || seconds === undefined || Number.isNaN(seconds)) {
     return <>{NA}</>;
   }
@@ -41,7 +45,7 @@ export function Duration({ seconds }: { seconds: number | null | undefined }) {
               (index < parts.length - 1 ? " mr-2" : "")
             }
           >
-            {part.unit}
+            {i18n(part.unit)}
           </span>
         </Fragment>
       ))}

@@ -1,7 +1,11 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import SignIn from "@/features/auth/components/sign-in";
 import { Suspense } from "react";
 
 function SignInFallback() {
+  const { tx: i18n } = useLocale();
   return (
     <div className="relative container grid min-h-screen flex-col items-center justify-center px-4 lg:max-w-none lg:grid-cols-2 lg:px-0">
       <div className="bg-muted relative hidden h-full flex-col p-10 text-white lg:flex dark:border-r">
@@ -14,7 +18,7 @@ function SignInFallback() {
             <div className="flex flex-col">
               <span className="text-xl font-semibold">OMNI HUB</span>
               <span className="text-muted-foreground text-sm">
-                Bảng điều khiển OMNI HUB
+                {i18n("Bảng điều khiển OMNI HUB")}
               </span>
             </div>
           </div>
@@ -24,9 +28,9 @@ function SignInFallback() {
         <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
           <div className="flex flex-col space-y-2 text-center">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Chào mừng trở lại
+              {i18n("Chào mừng trở lại")}
             </h1>
-            <p className="text-muted-foreground text-sm">Đang tải...</p>
+            <p className="text-muted-foreground text-sm">{i18n("Đang tải...")}</p>
           </div>
         </div>
       </div>

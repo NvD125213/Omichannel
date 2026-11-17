@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { AlertList } from "@/features/analytics/components/kit/alert-list";
@@ -75,14 +79,15 @@ function sparkOf(card: ScorecardCard, trend: ExecutiveReport["trend"]) {
 }
 
 function ScorecardTile({ card, trend }: { card: ScorecardCard; trend: ExecutiveReport["trend"] }) {
+  const { tx: i18n } = useLocale();
   const spark = sparkOf(card, trend);
   const isQuota = card.key === "ai_tokens_pct";
   const noun = SAMPLE_NOUN[card.key];
 
   return (
     <StatTile
-      label={SCORECARD_LABELS[card.key] ?? card.key}
-      hint={SCORECARD_HINTS[card.key]}
+      label={i18n(SCORECARD_LABELS[card.key]) ?? card.key}
+      hint={i18n(SCORECARD_HINTS[card.key])}
       value={valueNode(card.value, card.unit)}
       delta={isQuota ? null : describeDelta(card, card.unit)}
       hideDelta={isQuota}
@@ -92,12 +97,12 @@ function ScorecardTile({ card, trend }: { card: ScorecardCard; trend: ExecutiveR
         isQuota
           ? "Cảnh báo từ 80% hạn mức"
           : card.target !== null
-            ? `Mục tiêu từ ${formatByUnit(card.target, card.unit)}`
+            ? i18n("Mục tiêu từ {v0}", { v0: asText(formatByUnit(card.target, card.unit)) })
             : undefined
       }
       footnote={
         noun && card.sample !== null
-          ? `Trên ${formatNumber(card.sample)} ${noun}${card.sample < 10 ? ", mẫu còn nhỏ" : ""}`
+          ? i18n("Trên {v0} {noun}{v2}", { v0: asText(formatNumber(card.sample)), noun: asText(noun), v2: asText(card.sample < 10 ? ", mẫu còn nhỏ" : "") })
           : undefined
       }
       spark={spark?.values}
@@ -107,15 +112,16 @@ function ScorecardTile({ card, trend }: { card: ScorecardCard; trend: ExecutiveR
 }
 
 function CallbackPanel({ report }: { report: ExecutiveReport }) {
+  const { tx: i18n } = useLocale();
   const { callbacks } = report;
   return (
     <Panel
-      title="Gọi lại cuộc gọi nhỡ"
-      description="Cuộc gọi nhỡ trong kỳ đã có cuộc gọi đi hoặc cuộc gọi đến được nghe từ cùng số."
+      title={i18n("Gọi lại cuộc gọi nhỡ")}
+      description={i18n("Cuộc gọi nhỡ trong kỳ đã có cuộc gọi đi hoặc cuộc gọi đến được nghe từ cùng số.")}
     >
       {callbacks.missed === 0 ? (
         <p className="text-muted-foreground py-6 text-center text-sm">
-          Không có cuộc gọi nhỡ trong kỳ.
+          {i18n("Không có cuộc gọi nhỡ trong kỳ.")}
         </p>
       ) : (
         <div className="space-y-4">
@@ -126,8 +132,8 @@ function CallbackPanel({ report }: { report: ExecutiveReport }) {
             ]}
           />
           <dl className="space-y-1.5 border-t pt-3">
-            <Fact label="Gọi lại trong 1 giờ" value={formatPercent(callbacks.within_hour_rate, 0)} />
-            <Fact label="Thời gian gọi lại (trung vị)" value={formatMinutes(callbacks.median_callback_minutes)} />
+            <Fact label={i18n("Gọi lại trong 1 giờ")} value={formatPercent(callbacks.within_hour_rate, 0)} />
+            <Fact label={i18n("Thời gian gọi lại (trung vị)")} value={formatMinutes(callbacks.median_callback_minutes)} />
           </dl>
         </div>
       )}
@@ -136,6 +142,7 @@ function CallbackPanel({ report }: { report: ExecutiveReport }) {
 }
 
 function BacklogPanel({ report }: { report: ExecutiveReport }) {
+  const { tx: i18n } = useLocale();
   const { backlog } = report;
   const items: RankedItem[] = backlog.aging.map((bucket, index) => ({
     key: bucket.label,
@@ -145,19 +152,19 @@ function BacklogPanel({ report }: { report: ExecutiveReport }) {
   }));
   return (
     <Panel
-      title="Tồn đọng hiện tại"
-      description="Ticket chưa giải quyết, chia theo tuổi. Ảnh chụp lúc xem, không phụ thuộc khoảng ngày."
+      title={i18n("Tồn đọng hiện tại")}
+      description={i18n("Ticket chưa giải quyết, chia theo tuổi. Ảnh chụp lúc xem, không phụ thuộc khoảng ngày.")}
     >
       <div className="space-y-4">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5">
-          <Fact label="Đang mở" value={formatNumber(backlog.open)} emphasis />
-          <Fact label="Quá hạn" value={formatNumber(backlog.overdue)} emphasis={backlog.overdue > 0} />
-          <Fact label="Chưa giao" value={formatNumber(backlog.unassigned)} emphasis={backlog.unassigned > 0} />
-          <Fact label="Sắp trễ SLA" value={formatNumber(backlog.at_risk)} emphasis={backlog.at_risk > 0} />
+          <Fact label={i18n("Đang mở")} value={formatNumber(backlog.open)} emphasis />
+          <Fact label={i18n("Quá hạn")} value={formatNumber(backlog.overdue)} emphasis={backlog.overdue > 0} />
+          <Fact label={i18n("Chưa giao")} value={formatNumber(backlog.unassigned)} emphasis={backlog.unassigned > 0} />
+          <Fact label={i18n("Sắp trễ SLA")} value={formatNumber(backlog.at_risk)} emphasis={backlog.at_risk > 0} />
         </dl>
         {backlog.open === 0 ? (
           <p className="text-muted-foreground border-t pt-4 text-center text-sm">
-            Không còn ticket tồn đọng.
+            {i18n("Không còn ticket tồn đọng.")}
           </p>
         ) : (
           <div className="border-t pt-4">
@@ -178,6 +185,7 @@ const STAR_COLORS = [
 ];
 
 function CsatPanel({ report }: { report: ExecutiveReport }) {
+  const { tx: i18n } = useLocale();
   const { distribution, low_scores: lowScores } = report.csat;
   const total = Object.values(distribution).reduce((sum, count) => sum + count, 0);
   const items: RankedItem[] = [5, 4, 3, 2, 1].map((star) => ({
@@ -188,20 +196,20 @@ function CsatPanel({ report }: { report: ExecutiveReport }) {
   }));
   return (
     <Panel
-      title="Phân bố đánh giá CSAT"
-      description="Theo số sao khách chấm trong kỳ: đỏ là không hài lòng, xanh là hài lòng."
+      title={i18n("Phân bố đánh giá CSAT")}
+      description={i18n("Theo số sao khách chấm trong kỳ: đỏ là không hài lòng, xanh là hài lòng.")}
     >
       {total === 0 ? (
         <p className="text-muted-foreground py-6 text-center text-sm">
-          Chưa có đánh giá nào trong kỳ.
+          {i18n("Chưa có đánh giá nào trong kỳ.")}
         </p>
       ) : (
         <div className="space-y-4">
           <RankedBars items={items} max={Math.max(...items.map((item) => item.value), 1)} />
           {lowScores > 0 && (
             <p className="border-t pt-3 text-xs leading-relaxed">
-              <span className="font-semibold">{lowScores} đánh giá từ 2 sao trở xuống</span>{" "}
-              <span className="text-muted-foreground">nên được liên hệ lại.</span>
+              <span className="font-semibold">{lowScores} {i18n("đánh giá từ 2 sao trở xuống")}</span>{" "}
+              <span className="text-muted-foreground">{i18n("nên được liên hệ lại.")}</span>
             </p>
           )}
         </div>
@@ -211,26 +219,27 @@ function CsatPanel({ report }: { report: ExecutiveReport }) {
 }
 
 function AiPanel({ report }: { report: ExecutiveReport }) {
+  const { tx: i18n } = useLocale();
   const ai = report.ai;
   if (!ai?.enabled) return null;
 
   return (
     <Panel
-      title="AI chatbot: từ phiên chat đến khách hàng"
-      description="Phiên chat của khách thật với bot (đã loại phiên thử nghiệm) và mức dùng token của tháng."
+      title={i18n("AI chatbot: từ phiên chat đến khách hàng")}
+      description={i18n("Phiên chat của khách thật với bot (đã loại phiên thử nghiệm) và mức dùng token của tháng.")}
       actions={
         <Link
           href="/ai/dashboard"
           className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-0.5 rounded-sm text-xs outline-none focus-visible:ring-2"
         >
-          Báo cáo AI
+          {i18n("Báo cáo AI")}
           <ArrowUpRight className="size-3.5" aria-hidden />
         </Link>
       }
     >
       {!ai.available || !ai.funnel ? (
         <p className="text-muted-foreground py-6 text-center text-sm">
-          Chưa đọc được số liệu phiên chat từ hệ thống AI.
+          {i18n("Chưa đọc được số liệu phiên chat từ hệ thống AI.")}
         </p>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
@@ -245,7 +254,7 @@ function AiPanel({ report }: { report: ExecutiveReport }) {
           <div className="space-y-4">
             {ai.plan && (
               <Meter
-                label="Token AI trong tháng"
+                label={i18n("Token AI trong tháng")}
                 used={ai.plan.tokens_used}
                 limit={ai.plan.tokens_limit}
                 unit="token"
@@ -254,8 +263,8 @@ function AiPanel({ report }: { report: ExecutiveReport }) {
             )}
             {ai.gaps && (
               <dl className="space-y-1.5 border-t pt-3">
-                <Fact label="Câu bot chưa trả lời được" value={formatNumber(ai.gaps.open)} emphasis={ai.gaps.open > 0} />
-                <Fact label="Đã bổ sung kiến thức" value={formatPercent(ai.gaps.closure_rate, 0)} />
+                <Fact label={i18n("Câu bot chưa trả lời được")} value={formatNumber(ai.gaps.open)} emphasis={ai.gaps.open > 0} />
+                <Fact label={i18n("Đã bổ sung kiến thức")} value={formatPercent(ai.gaps.closure_rate, 0)} />
               </dl>
             )}
           </div>
@@ -266,6 +275,7 @@ function AiPanel({ report }: { report: ExecutiveReport }) {
 }
 
 function ExecutiveBody({ report }: { report: ExecutiveReport }) {
+  const { tx: i18n } = useLocale();
   const { trend } = report;
   const grouped = GROUP_ORDER.map((group) => ({
     group,
@@ -298,10 +308,10 @@ function ExecutiveBody({ report }: { report: ExecutiveReport }) {
         </Section>
       ))}
 
-      <Section title="Xu hướng theo ngày">
+      <Section title={i18n("Xu hướng theo ngày")}>
         <div className="grid gap-4 lg:grid-cols-2">
           <TrendChart
-            title="Ticket mới và đã xử lý"
+            title={i18n("Ticket mới và đã xử lý")}
             data={trend.tickets}
             series={[
               { key: "created", label: "Ticket mới", color: "var(--viz-1)", type: ticketMode },
@@ -309,14 +319,14 @@ function ExecutiveBody({ report }: { report: ExecutiveReport }) {
             ]}
           />
           <TrendChart
-            title="Tồn đọng cuối ngày"
-            description="Số ticket chưa giải quyết vào cuối mỗi ngày"
+            title={i18n("Tồn đọng cuối ngày")}
+            description={i18n("Số ticket chưa giải quyết vào cuối mỗi ngày")}
             data={trend.tickets}
             series={[{ key: "backlog", label: "Tồn đọng", color: "var(--viz-1)", type: "area" }]}
           />
           <TrendChart
-            title="Cuộc gọi đến"
-            description="Đã nghe và nhỡ, cộng lại là tổng cuộc gọi đến"
+            title={i18n("Cuộc gọi đến")}
+            description={i18n("Đã nghe và nhỡ, cộng lại là tổng cuộc gọi đến")}
             data={trend.calls}
             series={[
               { key: "answered", label: "Đã nghe", color: "var(--viz-3)", stackId: "inbound", type: callMode },
@@ -325,8 +335,8 @@ function ExecutiveBody({ report }: { report: ExecutiveReport }) {
           />
           {aiTrend && (
             <TrendChart
-              title="Phiên chat AI"
-              description="Bot tự xử lý và phải chuyển nhân viên (gồm cả phiên thử nghiệm)"
+              title={i18n("Phiên chat AI")}
+              description={i18n("Bot tự xử lý và phải chuyển nhân viên (gồm cả phiên thử nghiệm)")}
               data={aiTrend}
               series={[
                 { key: "self_served", label: "Bot tự xử lý", color: "var(--viz-3)", stackId: "sessions", type: aiMode },
@@ -337,7 +347,7 @@ function ExecutiveBody({ report }: { report: ExecutiveReport }) {
         </div>
       </Section>
 
-      <Section title="Tình trạng hiện tại">
+      <Section title={i18n("Tình trạng hiện tại")}>
         <div className="grid gap-4 lg:grid-cols-3">
           <BacklogPanel report={report} />
           <CallbackPanel report={report} />

@@ -1,6 +1,9 @@
+import { tr } from "@/lib/i18n/translate";
 /**
  * Chuẩn hóa quyền cho ma trận action × model (resource).
  */
+
+import { ACTION_LABELS, modelMeta } from "@/constants/permission-labels";
 
 export interface PermissionItem {
   id: string;
@@ -15,11 +18,13 @@ const ACTION_PREFIXES = [
   "assign_permissions_to",
   "delete_permission_from",
   "view_role_permissions_by",
+  "reassign",
   "manage",
   "sync",
   "send",
   "bulk",
   "assign",
+  "run",
   "create",
   "edit",
   "delete",
@@ -34,8 +39,10 @@ export const MATRIX_ACTION_ORDER = [
   "edit",
   "delete",
   "assign",
+  "reassign",
   "manage",
   "send",
+  "run",
   "sync",
   "bulk",
   "current",
@@ -181,6 +188,9 @@ export function sortMatrixActions(actions: string[]): string[] {
 }
 
 export function formatModelLabel(model: string): string {
+  const known = modelMeta(model);
+  if (known) return known.label;
+  // Hàng backend mới thêm mà frontend chưa đặt nhãn: hiện tên gốc cho dễ nhận ra
   return model
     .replace(/_/g, " ")
     .split(" ")
@@ -189,5 +199,23 @@ export function formatModelLabel(model: string): string {
 }
 
 export function formatActionLabel(action: string): string {
-  return action.charAt(0).toUpperCase() + action.slice(1);
+  return (
+    tr(ACTION_LABELS[action]) ??
+    action.charAt(0).toUpperCase() + action.slice(1)
+  );
+}
+
+/** Nhóm tính năng của một hàng; hàng chưa khai báo vào nhóm "Khác". */
+export function modelGroupLabel(model: string): string {
+  return modelMeta(model)?.group ?? tr("Khác");
+}
+
+/** Xếp hàng theo nhóm tính năng rồi theo thứ tự khai báo; hàng lạ xuống cuối theo tên. */
+export function sortMatrixModels(models: string[]): string[] {
+  return [...models].sort((a, b) => {
+    const orderA = modelMeta(a)?.order ?? Number.MAX_SAFE_INTEGER;
+    const orderB = modelMeta(b)?.order ?? Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.localeCompare(b);
+  });
 }

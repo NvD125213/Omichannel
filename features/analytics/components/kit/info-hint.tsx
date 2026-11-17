@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Info } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import {
@@ -22,6 +24,7 @@ export function InfoHint({
   children: ReactNode;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
   const pointerType = useRef<string>("mouse");
 
@@ -30,7 +33,7 @@ export function InfoHint({
       <TooltipTrigger asChild>
         <button
           type="button"
-          aria-label={label}
+          aria-label={i18n(label)}
           onPointerDown={(event) => {
             pointerType.current = event.pointerType;
           }}

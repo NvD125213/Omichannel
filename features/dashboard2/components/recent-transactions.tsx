@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,6 +84,7 @@ const transactions = [
 ];
 
 export function RecentTransactions() {
+  const { tx: i18n } = useLocale();
   const statusLabel: Record<string, string> = {
     completed: "Hoàn thành",
     pending: "Đang xử lý",
@@ -92,9 +95,9 @@ export function RecentTransactions() {
     <Card className="cursor-pointer bg-linear-to-br from-violet-500/5 border-border/50 shadow-sm hover:shadow-md transition-shadow">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:space-y-0 pb-4">
         <div>
-          <CardTitle>Giao dịch gần đây</CardTitle>
+          <CardTitle>{i18n("Giao dịch gần đây")}</CardTitle>
           <CardDescription>
-            Các giao dịch mới nhất của khách hàng
+            {i18n("Các giao dịch mới nhất của khách hàng")}
           </CardDescription>
         </div>
         <Button
@@ -103,7 +106,7 @@ export function RecentTransactions() {
           className="w-full sm:w-auto cursor-pointer"
         >
           <Eye className="size-4" />
-          Xem tất cả
+          {i18n("Xem tất cả")}
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -165,13 +168,13 @@ export function RecentTransactions() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem className="cursor-pointer">
-                      Xem chi tiết
+                      {i18n("Xem chi tiết")}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="cursor-pointer">
-                      Tải biên lai
+                      {i18n("Tải biên lai")}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="cursor-pointer">
-                      Liên hệ khách hàng
+                      {i18n("Liên hệ khách hàng")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

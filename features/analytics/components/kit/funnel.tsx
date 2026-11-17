@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { formatNumber, formatPercent } from "@/features/analytics/lib/format";
 
 export interface FunnelStep {
@@ -21,6 +24,7 @@ const ORDINAL = [
  * trước, chỉ ghi khi số liệu nhất quán (bước sau không lớn hơn bước trước), lệch thì bỏ qua thay vì ghi số vô nghĩa.
  */
 export function Funnel({ steps }: { steps: FunnelStep[] }) {
+  const { tx: i18n } = useLocale();
   const top = Math.max(steps[0]?.count ?? 0, 1);
 
   return (
@@ -35,15 +39,15 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
         return (
           <li key={step.key} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate" title={step.hint ?? step.label}>
-                {step.label}
+              <span className="min-w-0 truncate" title={i18n(step.hint) ?? i18n(step.label)}>
+                {i18n(step.label)}
               </span>
               <span className="shrink-0 tabular-nums">
                 <span className="font-semibold">{formatNumber(step.count)}</span>
                 {conversion !== null && (
                   <span
                     className="text-muted-foreground ml-1.5 text-xs"
-                    title="Tỷ lệ so với bước trước"
+                    title={i18n("Tỷ lệ so với bước trước")}
                   >
                     {formatPercent(conversion, 0)}
                   </span>

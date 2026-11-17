@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -88,6 +92,7 @@ export function CustomerFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: CustomerFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -229,7 +234,7 @@ export function CustomerFormDialog({
         <SheetTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm khách hàng
+            {i18n("Thêm khách hàng")}
           </Button>
         </SheetTrigger>
       )}
@@ -239,12 +244,12 @@ export function CustomerFormDialog({
       >
         <SheetHeader className="border-b border-neutral-200 px-4 py-4 text-left">
           <SheetTitle className="text-foreground">
-            {isEditMode ? "Sửa khách hàng" : "Thêm khách hàng"}
+            {isEditMode ? i18n("Sửa khách hàng") : i18n("Thêm khách hàng")}
           </SheetTitle>
           <SheetDescription className="text-neutral-600">
             {isEditMode
-              ? "Cập nhật thông tin khách hàng."
-              : "Tạo khách hàng mới theo cấu trúc thông tin của doanh nghiệp."}
+              ? i18n("Cập nhật thông tin khách hàng.")
+              : i18n("Tạo khách hàng mới theo cấu trúc thông tin của doanh nghiệp.")}
           </SheetDescription>
         </SheetHeader>
         <Form {...form}>
@@ -263,7 +268,7 @@ export function CustomerFormDialog({
                   <section key={section.id} className="space-y-3">
                     {sections.length > 1 && (
                       <h3 className="text-sm font-medium text-foreground">
-                        {section.title}
+                        {i18n(section.title)}
                       </h3>
                     )}
                     <div className="grid grid-cols-2 gap-4">
@@ -283,7 +288,7 @@ export function CustomerFormDialog({
                               }
                             >
                               <FormLabel className="text-foreground">
-                                {schemaField.label}
+                                {i18n(schemaField.label)}
                                 {schemaField.required && (
                                   <span className="text-destructive">*</span>
                                 )}
@@ -332,8 +337,8 @@ export function CustomerFormDialog({
                                 className="w-full justify-between border-neutral-300 bg-background font-normal text-foreground shadow-none"
                               >
                                 {selectedIds.length === 0
-                                  ? "Chọn tag"
-                                  : `${selectedIds.length} tag đã chọn`}
+                                  ? i18n("Chọn tag")
+                                  : i18n("{length} tag đã chọn", { length: asText(selectedIds.length) })}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
                               </Button>
                             </FormControl>
@@ -346,10 +351,10 @@ export function CustomerFormDialog({
                           className="w-(--radix-popover-trigger-width) p-0"
                         >
                           <Command>
-                            <CommandInput placeholder="Tìm tag..." />
+                            <CommandInput placeholder={i18n("Tìm tag...")} />
 
                             <CommandList className="max-h-[250px] overflow-y-auto">
-                              <CommandEmpty>Không tìm thấy tag.</CommandEmpty>
+                              <CommandEmpty>{i18n("Không tìm thấy tag.")}</CommandEmpty>
 
                               <CommandGroup>
                                 {availableTags.map((tag) => {
@@ -488,15 +493,15 @@ export function CustomerFormDialog({
                 <section className="space-y-3">
                   <div className="space-y-1">
                     <h3 className="text-sm font-medium text-foreground">
-                      Thông tin bổ sung cũ
+                      {i18n("Thông tin bổ sung cũ")}
                     </h3>
                     <p className="text-xs text-neutral-600">
-                      Dữ liệu nhập tự do trước đây của khách hàng này.
+                      {i18n("Dữ liệu nhập tự do trước đây của khách hàng này.")}
                     </p>
                   </div>
                   <div className="grid grid-cols-[3fr_7fr_auto] items-center gap-2 text-xs font-medium text-neutral-600">
-                    <span>Trường thông tin</span>
-                    <span>Giá trị</span>
+                    <span>{i18n("Trường thông tin")}</span>
+                    <span>{i18n("Giá trị")}</span>
                     <span className="w-8" />
                   </div>
                   {fields.map((item, index) => (
@@ -512,7 +517,7 @@ export function CustomerFormDialog({
                             <FormControl>
                               <Input
                                 {...field}
-                                placeholder="Ví dụ: Nghể nghiệp"
+                                placeholder={i18n("Ví dụ: Nghể nghiệp")}
                                 className={FIELD_CLASS}
                               />
                             </FormControl>
@@ -528,7 +533,7 @@ export function CustomerFormDialog({
                             <FormControl>
                               <Input
                                 {...field}
-                                placeholder="Ví dụ: Lập trình viên"
+                                placeholder={i18n("Ví dụ: Lập trình viên")}
                                 className={FIELD_CLASS}
                               />
                             </FormControl>
@@ -550,7 +555,7 @@ export function CustomerFormDialog({
                           }
                           remove(index);
                         }}
-                        aria-label="Xóa trường"
+                        aria-label={i18n("Xóa trường")}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -564,7 +569,7 @@ export function CustomerFormDialog({
                     onClick={() => append({ key: "", value: "" })}
                   >
                     <Plus className="size-4" />
-                    Thêm trường
+                    {i18n("Thêm trường")}
                   </Button>
                   {form.formState.errors.metadata_entries?.message ? (
                     <p className="text-xs text-destructive">
@@ -582,17 +587,17 @@ export function CustomerFormDialog({
                   variant="outline"
                   className="border-neutral-300 bg-background shadow-none"
                 >
-                  Hủy
+                  {i18n("Hủy")}
                 </Button>
               </SheetClose>
               <Button type="submit" disabled={isPending}>
                 {isEditMode
                   ? isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật")
                   : isPending
-                    ? "Đang lưu..."
-                    : "Lưu"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu")}
               </Button>
             </SheetFooter>
           </form>

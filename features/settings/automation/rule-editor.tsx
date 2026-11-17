@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -65,20 +67,21 @@ function OptionSelect({
   onChange: (value: string) => void;
   placeholder: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-full">
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={i18n(placeholder)} />
       </SelectTrigger>
       <SelectContent>
         {options.length === 0 ? (
           <div className="text-muted-foreground px-2 py-1.5 text-sm">
-            Chưa có dữ liệu
+            {i18n("Chưa có dữ liệu")}
           </div>
         ) : (
           options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
-              {option.label}
+              {i18n(option.label)}
             </SelectItem>
           ))
         )}
@@ -96,6 +99,7 @@ export function ConditionEditor({
   onChange: (rows: ConditionRow[]) => void;
   sources: SourceOptions;
 }) {
+  const { tx: i18n } = useLocale();
   const patch = (index: number, change: Partial<ConditionRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
 
@@ -108,7 +112,7 @@ export function ConditionEditor({
           <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_8rem_1.4fr_auto]">
             <OptionSelect
               value={row.key}
-              placeholder="Điều kiện"
+              placeholder={i18n("Điều kiện")}
               options={CONDITIONS.map((c) => ({ value: c.key, label: c.label }))}
               onChange={(key) =>
                 patch(index, {
@@ -120,20 +124,20 @@ export function ConditionEditor({
             />
             <OptionSelect
               value={row.operator}
-              placeholder="So sánh"
+              placeholder={i18n("So sánh")}
               options={def.operators}
               onChange={(operator) => patch(index, { operator })}
             />
             {options ? (
               <OptionSelect
                 value={row.values[0] ?? ""}
-                placeholder="Chọn giá trị"
+                placeholder={i18n("Chọn giá trị")}
                 options={options}
                 onChange={(value) => patch(index, { values: [value] })}
               />
             ) : (
               <Input
-                placeholder="Nhập nội dung"
+                placeholder={i18n("Nhập nội dung")}
                 value={row.values[0] ?? ""}
                 onChange={(event) => patch(index, { values: [event.target.value] })}
               />
@@ -142,7 +146,7 @@ export function ConditionEditor({
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Xóa điều kiện"
+              aria-label={i18n("Xóa điều kiện")}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
               <Trash2 className="size-4" />
@@ -151,7 +155,7 @@ export function ConditionEditor({
         );
       })}
       <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, newCondition()])}>
-        <Plus className="size-4" /> Thêm điều kiện
+        <Plus className="size-4" /> {i18n("Thêm điều kiện")}
       </Button>
     </div>
   );
@@ -166,6 +170,7 @@ export function ActionEditor({
   onChange: (rows: ActionRow[]) => void;
   sources: SourceOptions;
 }) {
+  const { tx: i18n } = useLocale();
   const patch = (index: number, change: Partial<ActionRow>) =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
 
@@ -178,7 +183,7 @@ export function ActionEditor({
           <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.6fr_auto]">
             <OptionSelect
               value={row.name}
-              placeholder="Hành động"
+              placeholder={i18n("Hành động")}
               options={ACTIONS.map((a) => ({ value: a.name, label: a.label }))}
               onChange={(name) => patch(index, { name, params: [] })}
             />
@@ -186,7 +191,7 @@ export function ActionEditor({
               {def.input === "select" && (
                 <OptionSelect
                   value={row.params[0] ?? ""}
-                  placeholder="Chọn"
+                  placeholder={i18n("Chọn")}
                   options={options}
                   onChange={(value) => patch(index, { params: [value] })}
                 />
@@ -194,7 +199,7 @@ export function ActionEditor({
               {def.input === "labels" && (
                 <div className="flex flex-wrap gap-1.5 rounded-md border p-2">
                   {options.length === 0 && (
-                    <span className="text-muted-foreground text-sm">Chưa có nhãn nào</span>
+                    <span className="text-muted-foreground text-sm">{i18n("Chưa có nhãn nào")}</span>
                   )}
                   {options.map((option) => {
                     const active = row.params.includes(option.value);
@@ -213,7 +218,7 @@ export function ActionEditor({
                           })
                         }
                       >
-                        {option.label}
+                        {i18n(option.label)}
                       </Button>
                     );
                   })}
@@ -222,7 +227,7 @@ export function ActionEditor({
               {def.input === "text" && (
                 <Textarea
                   rows={2}
-                  placeholder="Nội dung tin nhắn"
+                  placeholder={i18n("Nội dung tin nhắn")}
                   value={row.params[0] ?? ""}
                   onChange={(event) => patch(index, { params: [event.target.value] })}
                 />
@@ -239,7 +244,7 @@ export function ActionEditor({
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Xóa hành động"
+              aria-label={i18n("Xóa hành động")}
               disabled={rows.length <= 1}
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
             >
@@ -249,7 +254,7 @@ export function ActionEditor({
         );
       })}
       <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, newAction()])}>
-        <Plus className="size-4" /> Thêm hành động
+        <Plus className="size-4" /> {i18n("Thêm hành động")}
       </Button>
     </div>
   );

@@ -1,8 +1,11 @@
 "use client";
 
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
+
 import { Phone, PhoneCall, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCGVCallSDK } from "@/components/cgv-call-sdk-provider";
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -110,6 +113,7 @@ function formatTimer(totalSeconds: number) {
 
 export function SoftphoneHeaderButton() {
   const { sdk, ready, callSession, widgetAllowed } = useCGVCallSDK();
+  const { t } = useLocale();
   const [widget, setWidget] = useState<WidgetState>(IDLE_WIDGET);
   const [elapsed, setElapsed] = useState(0);
   const panelHidden = useSoftphoneVisibility((state) => state.panelHidden);
@@ -228,6 +232,8 @@ export function SoftphoneHeaderButton() {
     )?.click();
   }, [sdk]);
 
+  useShortcut("softphone", toggle, visible);
+
   if (!visible) return null;
 
   const isOpen = !panelHidden && widget.status >= 2 && !widget.minimized;
@@ -250,20 +256,20 @@ export function SoftphoneHeaderButton() {
         : Phone;
 
   const label = connected
-    ? `Đang trong cuộc gọi ${timer}`
+    ? t("Đang trong cuộc gọi {timer}", { timer })
     : ringingInbound
-      ? "Có cuộc gọi đến"
+      ? t("Có cuộc gọi đến")
       : dialing
-        ? "Đang gọi ra"
+        ? t("Đang gọi ra")
         : isOpen
-          ? "Ẩn bàn phím gọi"
-          : "Mở bàn phím gọi";
+          ? t("Ẩn bàn phím gọi")
+          : t("Mở bàn phím gọi");
   const baseTitle =
     !inCall && !widget.registered
-      ? `${label} (chưa kết nối tổng đài)`
+      ? `${label} ${t("(chưa kết nối tổng đài)")}`
       : label;
   const title = isHidden
-    ? `${baseTitle} · Bấm để hiện lại webphone${popupActive ? " và thông tin cuộc gọi" : ""}`
+    ? `${baseTitle} · ${t("Bấm để hiện lại webphone")}${popupActive ? ` ${t("và thông tin cuộc gọi")}` : ""}`
     : baseTitle;
 
   return (
