@@ -59,6 +59,8 @@ import {
 } from "./zalo-info-request-dialog";
 import { PERMISSIONS } from "@/constants/permission";
 import { ZaloGroupPanel } from "@/features/zalo-personal/group-panel";
+import { PollDialog } from "@/features/zalo-private/components/dialogs";
+import { BarChart3 } from "lucide-react";
 import { publicGroupApi } from "@/services/chatwoot/zalo-personal";
 import {
   ZaloSendDialog,
@@ -150,6 +152,7 @@ export function ChatHeader({
   const tenantId = user?.tenant_id ?? "";
   const [isZaloInfoOpen, setIsZaloInfoOpen] = useState(false);
   const [isZaloGroupOpen, setIsZaloGroupOpen] = useState(false);
+  const [isZaloPollOpen, setIsZaloPollOpen] = useState(false);
   // Nhóm Zalo cá nhân: contact của hội thoại mang mã "zpg:" do hệ thống đặt khi chép tin nhóm vào
   const isZaloPersonalGroup = Boolean(conversation?.meta?.sender?.identifier?.startsWith("zpg:"));
   const zaloGroupApi = useMemo(
@@ -526,6 +529,12 @@ export function ChatHeader({
                   <Users className="size-4" />
                   {i18n("Thông tin nhóm Zalo")}
                 </DropdownMenuItem>
+                {hasPermission(PERMISSIONS.MANAGE_ZALO_GROUP_MEMBERS) && (
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => setIsZaloPollOpen(true)}>
+                    <BarChart3 className="size-4" />
+                    {i18n("Tạo bình chọn trong nhóm")}
+                  </DropdownMenuItem>
+                )}
               </>
             )}
             <DropdownMenuSeparator />
@@ -546,6 +555,10 @@ export function ChatHeader({
           source="chat"
           conversationId={Number(conversation.id)}
         />
+      )}
+
+      {isZaloPollOpen && zaloGroupApi && (
+        <PollDialog open onOpenChange={setIsZaloPollOpen} api={zaloGroupApi} />
       )}
 
       {isZaloGroupOpen && zaloGroupApi && conversation && (

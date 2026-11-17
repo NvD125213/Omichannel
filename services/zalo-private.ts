@@ -37,6 +37,9 @@ export interface PrivateThread {
   unread_count: number;
   last_message: PrivateMessageRow | null;
   shared_customer_id?: string | null;
+  thread_id?: string;
+  pinned?: boolean;
+  muted?: boolean;
 }
 
 export const getPrivateKey = async () =>
@@ -253,5 +256,163 @@ export const createPrivateGroup = async (
         name: name || undefined,
         user_ids: userIds,
       },
+    )
+  ).data;
+
+// --- Danh bạ, lời mời kết bạn, hồ sơ, thao tác với tin, ghim / tắt chuông -------------------------------------
+
+export interface DirectoryPerson {
+  id: string;
+  name: string | null;
+  avatar: string | null;
+  phone?: string | null;
+}
+
+export interface DirectoryGroup {
+  id: string;
+  name: string | null;
+  avatar: string | null;
+  total_members: number | null;
+}
+
+export interface FriendRequestItem extends DirectoryPerson {
+  message: string | null;
+  time: number | null;
+}
+
+export interface ZaloProfile {
+  id: string;
+  name: string | null;
+  zalo_name: string | null;
+  avatar: string | null;
+  cover: string | null;
+  gender: number | null;
+  dob: string | null;
+  status: string | null;
+  phone: string | null;
+  alias: string | null;
+  is_friend: boolean;
+  requested_by_me: boolean;
+  requested_me: boolean;
+  blocked: boolean;
+}
+
+export type FriendAction =
+  | "accept"
+  | "reject"
+  | "send"
+  | "undo"
+  | "remove"
+  | "block"
+  | "unblock"
+  | "alias"
+  | "remove_alias";
+
+export const getPrivateDirectory = async (channelId: string, fresh = false) =>
+  (
+    await apiClient.get<
+      ZaloApiBody<{ friends: DirectoryPerson[]; groups: DirectoryGroup[] }>
+    >(`${base}/accounts/${channelId}/directory`, {
+      params: { fresh: fresh || undefined },
+    })
+  ).data;
+
+export const openPrivateThread = async (
+  channelId: string,
+  threadType: "user" | "group",
+  threadId: string,
+) =>
+  (
+    await apiClient.post<
+      ZaloApiBody<{ id: string; thread_type: string; thread_id: string }>
+    >(`${base}/accounts/${channelId}/threads`, {
+      thread_type: threadType,
+      thread_id: threadId,
+    })
+  ).data;
+
+export const getFriendRequests = async (channelId: string) =>
+  (
+    await apiClient.get<
+      ZaloApiBody<{
+        received: FriendRequestItem[];
+        sent: FriendRequestItem[];
+        suggested: FriendRequestItem[];
+      }>
+    >(`${base}/accounts/${channelId}/friend-requests`)
+  ).data;
+
+export const privateFriendAction = async (
+  channelId: string,
+  action: FriendAction,
+  userId: string,
+  extra?: { message?: string; alias?: string },
+) =>
+  (
+    await apiClient.post<ZaloApiBody<unknown>>(
+      `${base}/accounts/${channelId}/friends/actions`,
+      {
+        action,
+        user_id: userId,
+        ...extra,
+      },
+    )
+  ).data;
+
+export const getZaloProfile = async (channelId: string, userId: string) =>
+  (
+    await apiClient.get<ZaloApiBody<ZaloProfile>>(
+      `${base}/accounts/${channelId}/users/${userId}`,
+    )
+  ).data;
+
+export const undoPrivateMessage = async (
+  threadId: string,
+  rowId: string,
+  cliMsgId?: string | null,
+) =>
+  (
+    await apiClient.post<ZaloApiBody<unknown>>(
+      `${base}/threads/${threadId}/messages/${rowId}/undo`,
+      { cli_msg_id: cliMsgId ?? undefined },
+    )
+  ).data;
+
+export const deletePrivateMessage = async (
+  threadId: string,
+  rowId: string,
+  cliMsgId?: string | null,
+  uidFrom?: string | null,
+) =>
+  (
+    await apiClient.post<ZaloApiBody<unknown>>(
+      `${base}/threads/${threadId}/messages/${rowId}/delete`,
+      {
+        cli_msg_id: cliMsgId ?? undefined,
+        uid_from: uidFrom ?? undefined,
+      },
+    )
+  ).data;
+
+export const forwardPrivateMessage = async (
+  threadId: string,
+  text: string,
+  targets: { thread_type: "user" | "group"; thread_id: string }[],
+) =>
+  (
+    await apiClient.post<ZaloApiBody<{ sent: number; failed: number }>>(
+      `${base}/threads/${threadId}/forward`,
+      { text, targets },
+    )
+  ).data;
+
+export const setPrivateThreadPrefs = async (
+  threadId: string,
+  prefs: { pinned?: boolean; muted?: boolean },
+) =>
+  (
+    await apiClient.patch<ZaloApiBody<{ pinned: boolean; muted: boolean }>>(
+      `${base}/threads/${threadId}`,
+      prefs,
     )
   ).data;

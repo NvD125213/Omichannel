@@ -166,7 +166,8 @@ export type ZaloGroupAction =
   | "transfer_owner"
   | "update_settings"
   | "leave"
-  | "disperse";
+  | "disperse"
+  | "create_poll";
 
 export interface ZaloGroupActionBody {
   action: ZaloGroupAction;
@@ -176,6 +177,12 @@ export interface ZaloGroupActionBody {
   settings?: Partial<ZaloGroupSettings>;
   silent?: boolean;
   confirm_name?: string;
+  question?: string;
+  options?: string[];
+  allow_multi?: boolean;
+  allow_add_option?: boolean;
+  anonymous?: boolean;
+  expired_time?: number;
 }
 
 export interface ZaloGroupLink {
@@ -309,6 +316,42 @@ export const createZaloGroup = async (
       {
         name: name || undefined,
         user_ids: userIds,
+      },
+    )
+  ).data;
+
+export const listZaloChannelFriends = async (
+  tenantId: string,
+  channelId: string,
+  fresh = false,
+) =>
+  (
+    await apiClient.get<
+      ApiBody<
+        {
+          id: string;
+          name: string | null;
+          avatar: string | null;
+          phone: string | null;
+        }[]
+      >
+    >(`${base(tenantId)}/${channelId}/friends`, {
+      params: { fresh: fresh || undefined },
+    })
+  ).data;
+
+export const openZaloChannelConversation = async (
+  tenantId: string,
+  channelId: string,
+  threadType: "user" | "group",
+  threadId: string,
+) =>
+  (
+    await apiClient.post<ApiBody<{ conversation_id: number }>>(
+      `${base(tenantId)}/${channelId}/conversations`,
+      {
+        thread_type: threadType,
+        thread_id: threadId,
       },
     )
   ).data;

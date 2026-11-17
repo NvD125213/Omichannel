@@ -19,13 +19,13 @@ export function ZaloPrivatePage() {
     );
   }
   return (
-    <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-4 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex h-full w-full max-w-7xl flex-col gap-3 px-4 py-4 lg:px-6">
       <div>
         <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
           <Lock className="size-5" />
           {i18n("Zalo của tôi")}
         </h1>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground hidden text-sm sm:block">
           {i18n("Tài khoản Zalo riêng của bạn. Tin nhắn được mã hóa, quản trị viên và đồng nghiệp không xem được.")}
         </p>
       </div>

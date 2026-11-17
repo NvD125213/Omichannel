@@ -151,15 +151,15 @@ export function ZaloPersonalPanel() {
                   <Badge variant="outline" className={status.tone}>
                     {i18n(status.label)}
                   </Badge>
-                  {canManage && (
+                  {(canManage || canView) && (
                     <div className="flex gap-1">
                       {item.has_session && (
                         <Button size="sm" variant="outline" onClick={() => setGroupsOf(item)}>
                           <Users className="size-3.5" />
-                          {i18n("Nhóm")}
+                          {i18n("Danh bạ")}
                         </Button>
                       )}
-                      {needsQr ? (
+                      {!canManage ? null : needsQr ? (
                         <Button size="sm" onClick={() => setLogin({ id: item.id, name: item.name })}>
                           <QrCode className="size-3.5" />
                           {i18n("Quét mã QR")}
@@ -177,18 +177,20 @@ export function ZaloPersonalPanel() {
                           </Button>
                         )
                       )}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="size-8"
-                        aria-label={i18n("Xóa {v0}", { v0: asText(item.name ?? "Zalo") })}
-                        onClick={() => {
-                          setAlsoInbox(false);
-                          setDeleting(item);
-                        }}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
+                      {canManage && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-8"
+                          aria-label={i18n("Xóa {v0}", { v0: asText(item.name ?? "Zalo") })}
+                          onClick={() => {
+                            setAlsoInbox(false);
+                            setDeleting(item);
+                          }}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Search, Users, X } from "lucide-react";
+import { Loader2, MessageCircle, Plus, Search, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { fold } from "@/components/mention/mention-textarea";
@@ -22,7 +24,9 @@ import { Switch } from "@/components/ui/switch";
 import { useLocale } from "@/contexts/locale-context";
 import { asText } from "@/lib/i18n/translate";
 import {
+  listZaloChannelFriends,
   listZaloChannelGroups,
+  openZaloChannelConversation,
   setZaloGroupSync,
   type ZaloApiBody,
   type ZaloUserBrief,
@@ -176,7 +180,7 @@ export function CreateZaloGroupDialog({
   );
 }
 
-/** Nhóm của một tài khoản Zalo dùng chung: bật/tắt đưa tin của từng nhóm vào hộp thư. */
+/** Danh bạ của một tài khoản Zalo dùng chung: bạn bè và nhóm; nhắn trước cho người chưa có hội thoại, bật/tắt đồng bộ nhóm. */
 export function ZaloChannelGroupsDialog({
   open,
   onOpenChange,
@@ -196,9 +200,47 @@ export function ZaloChannelGroupsDialog({
 }) {
   const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [term, setTerm] = useState("");
+  const [tab, setTab] = useState<"friends" | "groups">("friends");
   const [saving, setSaving] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
   const key = ["zalo-personal", "groups", tenantId, channelId];
+  const friendsQuery = useQuery({
+    queryKey: ["zalo-personal", "friends", tenantId, channelId],
+    enabled: open && !!tenantId && tab === "friends",
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await listZaloChannelFriends(tenantId, channelId);
+      if (res.status_code >= 400) throw new Error(res.message);
+      return res.data;
+    },
+    retry: false,
+  });
+  const friendItems = useMemo(() => {
+    const q = fold(term.trim());
+    const digits = term.replace(/\D/g, "");
+    return (friendsQuery.data ?? []).filter(
+      (f) => !q || fold(f.name ?? "").includes(q) || (digits.length >= 3 && (f.phone ?? "").includes(digits)),
+    );
+  }, [friendsQuery.data, term]);
+
+  const openChat = async (type: "user" | "group", id: string) => {
+    setOpening(`${type}:${id}`);
+    try {
+      const res = await openZaloChannelConversation(tenantId, channelId, type, id);
+      if (res.status_code >= 400) {
+        toast.error(res.message);
+        return;
+      }
+      onOpenChange(false);
+      router.push(`/chats?conversation_id=${res.data.conversation_id}`);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? i18n("Không mở được hội thoại"));
+    } finally {
+      setOpening(null);
+    }
+  };
   const groups = useQuery({
     queryKey: key,
     enabled: open && !!tenantId,
@@ -235,28 +277,82 @@ export function ZaloChannelGroupsDialog({
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {i18n("Nhóm Zalo")}
+            {i18n("Danh bạ Zalo")}
             {channelName ? ` · ${channelName}` : ""}
           </DialogTitle>
           <DialogDescription>
-            {i18n("Bật nhóm nào thì tin nhắn mới của nhóm đó vào hộp thư. Nhóm trên {n} thành viên mặc định tắt.", {
-              n: asText(groups.data?.auto_max_members ?? 200),
-            })}
+            {tab === "friends"
+              ? i18n("Nhắn trước cho bạn bè chưa có hội thoại: hệ thống tạo hội thoại trong hộp thư rồi mở trang Trò chuyện.")
+              : i18n("Bật nhóm nào thì tin nhắn mới của nhóm đó vào hộp thư. Nhóm trên {n} thành viên mặc định tắt.", {
+                  n: asText(groups.data?.auto_max_members ?? 200),
+                })}
           </DialogDescription>
         </DialogHeader>
+        <div className="bg-muted flex gap-1 rounded-lg p-1">
+          {(["friends", "groups"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setTab(value)}
+              className={cn(
+                "flex-1 rounded-md py-1.5 text-sm font-medium",
+                tab === value ? "bg-background shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              {value === "friends" ? i18n("Bạn bè") : i18n("Nhóm")}
+            </button>
+          ))}
+        </div>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
-            <Input className="pl-8" value={term} placeholder={i18n("Tìm nhóm")} onChange={(e) => setTerm(e.target.value)} />
+            <Input
+              className="pl-8"
+              value={term}
+              placeholder={String(tab === "friends" ? i18n("Tìm theo tên hoặc số điện thoại") : i18n("Tìm nhóm"))}
+              onChange={(e) => setTerm(e.target.value)}
+            />
           </div>
-          {onCreateGroup && (
+          {onCreateGroup && tab === "groups" && (
             <Button variant="outline" onClick={onCreateGroup}>
               <Plus className="size-4" />
               {i18n("Tạo nhóm")}
             </Button>
           )}
         </div>
-        {groups.isLoading ? (
+        {tab === "friends" ? (
+          friendsQuery.isLoading ? (
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-11 w-full" />
+              ))}
+            </div>
+          ) : friendsQuery.isError ? (
+            <p className="text-sm">{(friendsQuery.error as Error).message}</p>
+          ) : (
+            <ul className="-mx-1 min-h-0 flex-1 divide-y overflow-y-auto">
+              {friendItems.map((friend) => (
+                <li key={friend.id} className="flex items-center gap-3 px-1 py-2">
+                  <Avatar className="size-9">
+                    {friend.avatar && <AvatarImage src={friend.avatar} alt="" />}
+                    <AvatarFallback className="text-xs">{initials(friend.name)}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{friend.name ?? friend.id}</p>
+                    {friend.phone && <p className="text-muted-foreground text-xs">{friend.phone}</p>}
+                  </div>
+                  <Button size="sm" variant="outline" disabled={opening !== null} onClick={() => void openChat("user", friend.id)}>
+                    {opening === `user:${friend.id}` ? <Loader2 className="size-3.5 animate-spin" /> : <MessageCircle className="size-3.5" />}
+                    {i18n("Nhắn tin")}
+                  </Button>
+                </li>
+              ))}
+              {friendItems.length === 0 && (
+                <li className="text-muted-foreground py-6 text-center text-sm">{i18n("Không có bạn bè nào")}</li>
+              )}
+            </ul>
+          )
+        ) : groups.isLoading ? (
           <div className="space-y-2">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-11 w-full" />
@@ -286,6 +382,21 @@ export function ZaloChannelGroupsDialog({
                     </p>
                   </div>
                   {saving === group.id && <Loader2 className="text-muted-foreground size-4 animate-spin" />}
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8"
+                    aria-label={i18n("Mở hội thoại nhóm")}
+                    title={String(i18n("Mở hội thoại nhóm"))}
+                    disabled={opening !== null}
+                    onClick={() =>
+                      group.conversation_id
+                        ? (onOpenChange(false), router.push(`/chats?conversation_id=${group.conversation_id}`))
+                        : void openChat("group", group.id)
+                    }
+                  >
+                    {opening === `group:${group.id}` ? <Loader2 className="size-4 animate-spin" /> : <MessageCircle className="size-4" />}
+                  </Button>
                   <Switch
                     checked={group.sync_enabled}
                     disabled={!canManage || saving !== null}
