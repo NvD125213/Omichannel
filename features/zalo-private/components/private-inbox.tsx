@@ -1058,7 +1058,8 @@ export function PrivateInbox() {
         onAdd={() => setAdding(true)}
         onQr={() => setLogin({ id: account.id })}
       />
-      <div className="bg-card flex min-h-[520px] flex-1 overflow-hidden rounded-xl border">
+      {/* Cao theo màn hình, không theo số tin: danh sách và tin nhắn cuộn bên trong */}
+      <div className="bg-card flex h-[calc(100dvh-19rem)] min-h-[420px] overflow-hidden rounded-xl border md:h-[calc(100dvh-16.5rem)]">
         <div className={cn("flex w-full flex-col border-r md:w-80", current && "hidden md:flex")}>
           <div className="flex items-center justify-between border-b px-3 py-2">
             <p className="text-sm font-semibold">{i18n("Cuộc trò chuyện")}</p>
