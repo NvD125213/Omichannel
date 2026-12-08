@@ -222,6 +222,7 @@ export function MessageInput({
   const isTouchInput = useMatchMedia("(pointer: coarse)");
   const numericConversationId = Number(conversationId);
   const canSuggest = Number.isInteger(numericConversationId);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const suggestReply = useConversationAssist<{ text: string }>(
     tenantId,
     numericConversationId,
@@ -254,7 +255,6 @@ export function MessageInput({
   const [cannedQuery, setCannedQuery] = useState<string | null>(null);
   const [cannedIndex, setCannedIndex] = useState(0);
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const emojiContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -378,8 +378,9 @@ export function MessageInput({
         emitTypingStatus("off");
         isTypingActiveRef.current = false;
       }
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
+      const textarea = textareaRef.current;
+      if (textarea) {
+        textarea.style.height = "auto";
       }
     },
     [clearTypingTimeout, emitTypingStatus, onClearReply, onSendMessage],

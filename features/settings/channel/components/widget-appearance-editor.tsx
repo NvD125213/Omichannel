@@ -274,7 +274,10 @@ export function WidgetAppearanceEditor({ inboxId }: { inboxId: string }) {
 
   // Giá trị mới nhất, để gửi ngay trong khung hình kế tiếp khi đang kéo thanh trượt
   const latest = useRef({ theme, open, availability });
-  latest.current = { theme, open, availability };
+  // Cập nhật ref trong effect (không ghi ref khi render); effect này khai báo trước nên chạy trước các effect gửi tin bên dưới
+  useEffect(() => {
+    latest.current = { theme, open, availability };
+  });
   const rafId = useRef(0);
   const post = () => {
     frame.current?.contentWindow?.postMessage(

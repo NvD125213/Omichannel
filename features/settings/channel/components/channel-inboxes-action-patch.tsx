@@ -21,7 +21,10 @@ import {
   useUpdateTenantInbox,
 } from "@/hooks/chatwoot/use-chatwoot";
 import { useAuth } from "@/contexts/auth-context";
-import type { UpdateTenantInboxRequest } from "@/services/chatwoot/interface";
+import type {
+  InboxUpdateEmailChannel,
+  UpdateTenantInboxRequest,
+} from "@/services/chatwoot/interface";
 import {
   createDefaultContactCapture,
   pickContactCapture,
@@ -30,7 +33,10 @@ import {
 import {
   InboxCollaboratorsTab,
   InboxConfigurationTab,
+  InboxEmailConfigurationTab,
   InboxSettingsTab,
+  type EmailSection,
+  type SaveEmailChannelResult,
 } from "./patch-components";
 import {
   CHANNEL_LABELS,
@@ -151,6 +157,21 @@ function isSuccessResponse(response: unknown): boolean {
   if (!response || typeof response !== "object") return false;
   const statusCode = (response as Record<string, unknown>).status_code;
   return statusCode === 200 || statusCode === 201;
+}
+
+/** Lý do lỗi chi tiết messaging trả về, vd. sai mật khẩu IMAP. */
+function pickUpstreamErrorDetail(response: unknown): string {
+  if (!response || typeof response !== "object") return "";
+  const root = response as Record<string, unknown>;
+  const data = root.data as Record<string, unknown> | null | undefined;
+  const upstream = data?.messaging_json as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  for (const value of [upstream?.message, upstream?.error, root.message]) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
 }
 
 function pickString(
@@ -705,6 +726,8 @@ export function ChannelInboxesActionPatch({
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingConfiguration, setSavingConfiguration] = useState(false);
   const [savingMembers, setSavingMembers] = useState(false);
+  const [savingEmailSection, setSavingEmailSection] =
+    useState<EmailSection | null>(null);
 
   const form = useForm<InboxEditFormValues>({
     defaultValues: {
@@ -734,6 +757,12 @@ export function ChannelInboxesActionPatch({
   const inboxMemberRecords = useMemo(
     () => extractInboxMemberRecords(inboxMembersResponse, inboxRecord),
     [inboxMembersResponse, inboxRecord],
+  );
+
+  // Đọc thẳng từ query: inboxRecord không cập nhật khi form chính đang sửa dở
+  const emailRecord = useMemo(
+    () => extractSingleRecord(inboxResponse) ?? inboxRecord,
+    [inboxResponse, inboxRecord],
   );
 
   const agents = useMemo(() => {
@@ -988,6 +1017,55 @@ export function ChannelInboxesActionPatch({
     }
   });
 
+  const handleSaveEmailChannel = async (
+    section: EmailSection,
+    channel: InboxUpdateEmailChannel,
+  ): Promise<SaveEmailChannelResult> => {
+    if (!tenantId) {
+      const detail = i18n("Không tìm thấy đơn vị");
+      return { ok: false, record: null, detail, savedDespiteError: false };
+    }
+
+    setSavingEmailSection(section);
+    try {
+      let ok = false;
+      let detail = "";
+      try {
+        const res = await updateInbox.mutateAsync({
+          tenantId,
+          inboxId,
+          data: { channel },
+        });
+        ok = isSuccessResponse(res);
+        if (!ok) detail = pickUpstreamErrorDetail(res);
+      } catch (error) {
+        // toast handled by hook
+        detail = pickUpstreamErrorDetail(
+          (error as { response?: { data?: unknown } })?.response?.data,
+        );
+      }
+
+      // Messaging thử kết nối mail trước khi lưu nhưng có thể vẫn lưu khi thử thất bại,
+      // nên luôn đọc lại để hiện đúng trạng thái trên máy chủ.
+      const queryKey = chatwootOmniKeys.tenantInbox(tenantId, inboxId);
+      await queryClient.refetchQueries({ queryKey });
+      const queryState = queryClient.getQueryState(queryKey);
+      const record =
+        queryState?.status === "success"
+          ? extractSingleRecord(queryState.data)
+          : null;
+      const savedDespiteError =
+        !ok &&
+        record !== null &&
+        Object.entries(channel).every(
+          ([key, value]) => String(record[key] ?? "") === String(value ?? ""),
+        );
+      return { ok, record, detail, savedDespiteError };
+    } finally {
+      setSavingEmailSection(null);
+    }
+  };
+
   const handleCopyHmacToken = async () => {
     const token = form.getValues("hmac_token").trim();
     if (!token) {
@@ -1045,7 +1123,11 @@ export function ChannelInboxesActionPatch({
     }
   };
 
-  const isBusy = savingSettings || savingConfiguration || savingMembers;
+  const isBusy =
+    savingSettings ||
+    savingConfiguration ||
+    savingMembers ||
+    savingEmailSection !== null;
 
   if (!hydrated) {
     return (
@@ -1155,13 +1237,23 @@ export function ChannelInboxesActionPatch({
           hidden={activeTab !== "configuration"}
           className="mt-0 w-full overflow-x-hidden pb-6 outline-none data-[state=inactive]:hidden"
         >
-          <InboxConfigurationTab
-            form={form}
-            isBusy={isBusy}
-            savingConfiguration={savingConfiguration}
-            onSubmit={handleSaveConfiguration}
-            onCopyHmacToken={() => void handleCopyHmacToken()}
-          />
+          {channelKey === "email" && emailRecord ? (
+            <InboxEmailConfigurationTab
+              key={inboxId}
+              record={emailRecord}
+              isBusy={isBusy}
+              savingSection={savingEmailSection}
+              onSave={handleSaveEmailChannel}
+            />
+          ) : (
+            <InboxConfigurationTab
+              form={form}
+              isBusy={isBusy}
+              savingConfiguration={savingConfiguration}
+              onSubmit={handleSaveConfiguration}
+              onCopyHmacToken={() => void handleCopyHmacToken()}
+            />
+          )}
         </TabsContent>
       </Tabs>
     </div>

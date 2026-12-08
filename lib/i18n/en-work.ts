@@ -4778,4 +4778,37 @@ export const WORK_EN: Record<string, string> = {
   "Zalo không gửi sự kiện “OA gửi tin”: tin gửi từ oa.zalo.me chỉ hiện dạng ghi chú bổ sung. Bật các sự kiện oa_send_* trong mục Webhook của Zalo App.":
     "Zalo is not sending “OA sent message” events, so messages sent from oa.zalo.me only appear as recovered notes. Turn on the oa_send_* events in the Webhook section of the Zalo App.",
   "Không kiểm tra được kênh Zalo OA": "Could not check the Zalo OA channel",
+  "Bật cấu hình IMAP cho kênh này": "Enable IMAP configuration for this inbox",
+  "Bật IMAP để nhận email vào hệ thống.":
+    "Enabling IMAP lets you receive email.",
+  "Bật cấu hình SMTP cho kênh này": "Enable SMTP configuration for this inbox",
+  "Bật SMTP để gửi email từ hệ thống.": "Enabling SMTP lets you send email.",
+  "Địa chỉ máy chủ": "Server address",
+  Cổng: "Port",
+  "Tài khoản đăng nhập": "Login",
+  "Bật SSL": "Enable SSL",
+  "Cập nhật cấu hình IMAP": "Update IMAP settings",
+  "Cập nhật cấu hình SMTP": "Update SMTP settings",
+  "Để bật SMTP, vui lòng cấu hình IMAP trước.":
+    "To enable SMTP, please configure IMAP first.",
+  "Tên miền gửi": "Domain",
+  "Mã hóa kết nối": "Encryption",
+  "Kiểm tra chứng chỉ SSL": "OpenSSL verify mode",
+  "Phương thức xác thực": "Authentication",
+  "Chuyển tiếp email": "Forward to email",
+  "Chuyển tiếp email của bạn tới địa chỉ này":
+    "Forward your emails to this address",
+  "Hệ thống chưa bật chuyển tiếp email vào kênh. Vui lòng liên hệ quản trị viên để bật tính năng này.":
+    "Forwarding emails to this inbox is currently disabled. Please contact your administrator to enable it.",
+  "Chỉ quản trị viên mới xem và sửa được cấu hình IMAP, SMTP.":
+    "Only administrators can view and edit IMAP and SMTP settings.",
+  "Đang kiểm tra và lưu...": "Checking and saving...",
+  "Không lưu được cấu hình. Vui lòng kiểm tra lại thông tin.":
+    "Could not save the settings. Please check the details.",
+  "Thông tin vừa nhập vẫn được lưu dù kết nối thất bại. Hãy sửa lại rồi cập nhật lần nữa, hoặc tắt cấu hình này.":
+    "The details you entered were saved even though the connection failed. Correct them and update again, or turn this off.",
+  "Vui lòng nhập địa chỉ máy chủ": "Enter the server address",
+  "Vui lòng nhập tài khoản đăng nhập": "Enter the login",
+  "Vui lòng nhập tên miền gửi": "Enter the domain",
+  "Cổng phải là số từ 1 đến 65535": "Port must be a number from 1 to 65535",
 };

@@ -52,7 +52,7 @@ export function ZaloOaPanel() {
     const info = (res as any).data as { reconnected: boolean; authorization_url: string | null } | undefined;
     if (res.status_code >= 400 || !info) return;
     if (info.reconnected) toast.success(i18n("Đã làm mới kết nối Zalo OA"));
-    else if (info.authorization_url) window.location.href = info.authorization_url;
+    else if (info.authorization_url) window.location.assign(info.authorization_url);
   };
 
   if (isLoading) return <Skeleton className="h-24 w-full" />;
