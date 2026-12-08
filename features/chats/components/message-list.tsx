@@ -1142,9 +1142,11 @@ export function MessageList({
                           <div
                             className={cn(
                               "mb-2 flex min-w-0 gap-2 rounded-md px-2 py-1.5 text-left",
-                              isOwnMessage
-                                ? "bg-primary-foreground/15 border-l-4 border-primary-foreground/40"
-                                : "border-l-4 border-primary bg-black/4 dark:bg-white/6",
+                              message.private
+                                ? "border-l-4 border-amber-400 bg-amber-200/50 dark:border-amber-600 dark:bg-amber-900/40"
+                                : isOwnMessage
+                                  ? "bg-primary-foreground/15 border-l-4 border-primary-foreground/40"
+                                  : "border-l-4 border-primary bg-black/4 dark:bg-white/6",
                             )}
                           >
                             <Reply className="mt-0.5 size-3.5 shrink-0 opacity-80" />
@@ -1152,9 +1154,11 @@ export function MessageList({
                               <p
                                 className={cn(
                                   "truncate text-xs font-semibold",
-                                  isOwnMessage
-                                    ? "text-primary-foreground"
-                                    : "text-foreground",
+                                  message.private
+                                    ? "text-amber-950 dark:text-amber-100"
+                                    : isOwnMessage
+                                      ? "text-primary-foreground"
+                                      : "text-foreground",
                                 )}
                               >
                                 {quotedLabel}
@@ -1162,9 +1166,11 @@ export function MessageList({
                               <p
                                 className={cn(
                                   "line-clamp-2 text-xs",
-                                  isOwnMessage
-                                    ? "text-primary-foreground/90"
-                                    : "text-muted-foreground",
+                                  message.private
+                                    ? "text-amber-800 dark:text-amber-200/80"
+                                    : isOwnMessage
+                                      ? "text-primary-foreground/90"
+                                      : "text-muted-foreground",
                                 )}
                               >
                                 {quotedPreview}
@@ -1192,7 +1198,7 @@ export function MessageList({
                               <MessageAttachment
                                 key={`${messageId}-attachment-${attachment.id ?? attachmentIndex}`}
                                 attachment={attachment}
-                                isOwnMessage={isOwnMessage}
+                                isOwnMessage={isOwnMessage && !message.private}
                               />
                             ))}
                           </div>
@@ -1201,9 +1207,14 @@ export function MessageList({
                         <div
                           className={cn(
                             "mt-1 flex min-w-0 items-center gap-1 text-xs",
-                            isOwnMessage
-                              ? "justify-end text-primary-foreground/70"
-                              : "text-muted-foreground",
+                            isOwnMessage && "justify-end",
+                            isDeleted
+                              ? "text-muted-foreground"
+                              : message.private
+                                ? "text-amber-800 dark:text-amber-200/80"
+                                : isOwnMessage
+                                  ? "text-primary-foreground/70"
+                                  : "text-muted-foreground",
                           )}
                         >
                           <span className="truncate font-medium opacity-90">
