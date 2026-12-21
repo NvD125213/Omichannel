@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Loader2,
@@ -68,6 +72,7 @@ export function FaqFormPanelFooter({
   state,
   onDelete,
 }: FaqFormPanelFooterProps) {
+  const { tx: i18n } = useLocale();
   const { isEditMode, isSaving, isFormValid } = state;
 
   return (
@@ -81,7 +86,7 @@ export function FaqFormPanelFooter({
           onClick={onDelete}
         >
           <Trash2 className="size-4" />
-          Xóa FAQ
+          {i18n("Xóa FAQ")}
         </Button>
       ) : (
         <span />
@@ -96,12 +101,12 @@ export function FaqFormPanelFooter({
         {isSaving ? (
           <>
             <Loader2 className="size-4 animate-spin" />
-            Đang lưu...
+            {i18n("Đang lưu...")}
           </>
         ) : isEditMode ? (
-          "Cập nhật"
+          i18n("Cập nhật")
         ) : (
-          "Thêm FAQ"
+          i18n("Thêm FAQ")
         )}
       </Button>
     </div>
@@ -114,6 +119,7 @@ export function FaqFormDataPanel({
   onSuccess,
   onFormStateChange,
 }: FaqFormDataPanelProps) {
+  const { tx: i18n } = useLocale();
   const isEditMode = Boolean(faq?.id);
   const [variants, setVariants] = useState<string[]>([]);
   const [manualVariant, setManualVariant] = useState("");
@@ -188,7 +194,7 @@ export function FaqFormDataPanel({
     const trimmedQuestion = values.question.trim();
     const trimmedAnswer = values.answer.trim();
     if (!trimmedQuestion || !trimmedAnswer) {
-      toast.error("Vui lòng nhập đủ câu hỏi và câu trả lời trước khi gợi ý");
+      toast.error(i18n("Vui lòng nhập đủ câu hỏi và câu trả lời trước khi gợi ý"));
       return;
     }
 
@@ -203,7 +209,7 @@ export function FaqFormDataPanel({
 
     const incoming = result.variants ?? [];
     if (incoming.length === 0) {
-      toast.message("Không có gợi ý mới");
+      toast.message(i18n("Không có gợi ý mới"));
       return;
     }
 
@@ -211,7 +217,7 @@ export function FaqFormDataPanel({
       const merged = new Set([...prev, ...incoming]);
       return Array.from(merged);
     });
-    toast.success(`Đã thêm ${incoming.length} gợi ý câu hỏi tương đương`);
+    toast.success(i18n("Đã thêm {length} gợi ý câu hỏi tương đương", { length: asText(incoming.length) }));
   };
 
   const handleAddManualVariant = () => {
@@ -244,10 +250,10 @@ export function FaqFormDataPanel({
           question_variants: variants,
         },
       });
-      toast.success("Đã cập nhật FAQ");
+      toast.success(i18n("Đã cập nhật FAQ"));
     } else {
       await createFaq({ graphId, data: payload });
-      toast.success("Đã thêm FAQ mới");
+      toast.success(i18n("Đã thêm FAQ mới"));
     }
 
     onSuccess?.();
@@ -266,14 +272,14 @@ export function FaqFormDataPanel({
           render={({ field }) => (
             <FormItem className="gap-1.5">
               <SidebarDetailField
-                label="Câu hỏi"
-                description="Câu hỏi chính mà agent sẽ nhận diện"
+                label={i18n("Câu hỏi")}
+                description={i18n("Câu hỏi chính mà agent sẽ nhận diện")}
               >
                 <FormControl>
                   <Textarea
                     {...field}
                     rows={3}
-                    placeholder="VD: Trường có bao nhiêu ngành?"
+                    placeholder={i18n("VD: Trường có bao nhiêu ngành?")}
                     className="min-h-[88px] resize-none rounded-[calc(0.75rem-0.125rem)] border-0 bg-transparent px-3 py-2.5 text-sm leading-relaxed shadow-none focus-visible:ring-0"
                   />
                 </FormControl>
@@ -289,14 +295,14 @@ export function FaqFormDataPanel({
           render={({ field }) => (
             <FormItem className="gap-1.5">
               <SidebarDetailField
-                label="Câu trả lời"
-                description="Nội dung agent sẽ trả lời khi khớp câu hỏi"
+                label={i18n("Câu trả lời")}
+                description={i18n("Nội dung agent sẽ trả lời khi khớp câu hỏi")}
               >
                 <FormControl>
                   <Textarea
                     {...field}
                     rows={4}
-                    placeholder="VD: Có 20 ngành"
+                    placeholder={i18n("VD: Có 20 ngành")}
                     className="min-h-[108px] resize-none rounded-[calc(0.75rem-0.125rem)] border-0 bg-transparent px-3 py-2.5 text-sm leading-relaxed shadow-none focus-visible:ring-0"
                   />
                 </FormControl>
@@ -313,10 +319,10 @@ export function FaqFormDataPanel({
             <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/20 px-4 py-3.5">
               <div className="space-y-0.5">
                 <FormLabel className="text-sm font-medium text-foreground/90">
-                  Kích hoạt FAQ
+                  {i18n("Kích hoạt FAQ")}
                 </FormLabel>
                 <p className="text-xs leading-relaxed text-muted-foreground/80">
-                  Agent chỉ sử dụng FAQ khi được bật
+                  {i18n("Agent chỉ sử dụng FAQ khi được bật")}
                 </p>
               </div>
               <FormControl>
@@ -337,10 +343,10 @@ export function FaqFormDataPanel({
               </div>
               <div className="space-y-0.5">
                 <p className="text-sm font-medium text-foreground/90">
-                  Câu hỏi tương đương
+                  {i18n("Câu hỏi tương đương")}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground/80">
-                  AI gợi ý các cách hỏi khác để agent nhận diện chính xác hơn
+                  {i18n("AI gợi ý các cách hỏi khác để agent nhận diện chính xác hơn")}
                 </p>
               </div>
             </div>
@@ -361,7 +367,7 @@ export function FaqFormDataPanel({
               render={({ field }) => (
                 <FormItem className="w-full gap-1.5 sm:max-w-[120px]">
                   <FormLabel className="text-xs text-muted-foreground">
-                    Số lượng gợi ý
+                    {i18n("Số lượng gợi ý")}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -396,7 +402,7 @@ export function FaqFormDataPanel({
               ) : (
                 <Wand2 className="size-4" />
               )}
-              Gợi ý biến thể
+              {i18n("Gợi ý biến thể")}
             </Button>
           </div>
 
@@ -419,7 +425,7 @@ export function FaqFormDataPanel({
                       type="button"
                       onClick={() => handleRemoveVariant(index)}
                       className="mt-0.5 shrink-0 rounded-md p-0.5 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
-                      aria-label="Xóa biến thể"
+                      aria-label={i18n("Xóa biến thể")}
                     >
                       <X className="size-3.5" />
                     </button>
@@ -431,10 +437,10 @@ export function FaqFormDataPanel({
             <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-8 text-center">
               <Sparkles className="mx-auto size-5 text-muted-foreground/50" />
               <p className="mt-2 text-sm text-muted-foreground/80">
-                Chưa có biến thể nào
+                {i18n("Chưa có biến thể nào")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground/65">
-                Nhập câu hỏi và câu trả lời, sau đó bấm gợi ý hoặc thêm thủ công
+                {i18n("Nhập câu hỏi và câu trả lời, sau đó bấm gợi ý hoặc thêm thủ công")}
               </p>
             </div>
           )}
@@ -443,7 +449,7 @@ export function FaqFormDataPanel({
             <Input
               value={manualVariant}
               onChange={(event) => setManualVariant(event.target.value)}
-              placeholder="Thêm biến thể thủ công..."
+              placeholder={i18n("Thêm biến thể thủ công...")}
               className="h-9 rounded-lg"
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
@@ -459,7 +465,7 @@ export function FaqFormDataPanel({
               className="size-9 shrink-0 rounded-lg"
               disabled={!manualVariant.trim()}
               onClick={handleAddManualVariant}
-              aria-label="Thêm biến thể"
+              aria-label={i18n("Thêm biến thể")}
             >
               <Plus className="size-4" />
             </Button>

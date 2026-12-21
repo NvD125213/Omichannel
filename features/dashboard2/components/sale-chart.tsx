@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -50,15 +52,16 @@ const chartConfig = {
 };
 
 export function SalesChart() {
+  const { tx: i18n } = useLocale();
   const [timeRange, setTimeRange] = useState("12m");
 
   return (
     <Card className="cursor-pointer bg-linear-to-br from-violet-500/5 border-border/50 shadow-sm hover:shadow-md transition-shadow">
       <CardHeader className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 pb-2">
         <div>
-          <CardTitle>Hiệu suất bán hàng</CardTitle>
+          <CardTitle>{i18n("Hiệu suất bán hàng")}</CardTitle>
           <CardDescription>
-            So sánh doanh số theo tháng với mục tiêu
+            {i18n("So sánh doanh số theo tháng với mục tiêu")}
           </CardDescription>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:space-x-2 sm:gap-0 w-full sm:w-auto">
@@ -68,18 +71,18 @@ export function SalesChart() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="3m" className="cursor-pointer">
-                3 tháng gần nhất
+                {i18n("3 tháng gần nhất")}
               </SelectItem>
               <SelectItem value="6m" className="cursor-pointer">
-                6 tháng gần nhất
+                {i18n("6 tháng gần nhất")}
               </SelectItem>
               <SelectItem value="12m" className="cursor-pointer">
-                12 tháng gần nhất
+                {i18n("12 tháng gần nhất")}
               </SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" className="w-full sm:w-auto cursor-pointer">
-            Xuất dữ liệu
+            {i18n("Xuất dữ liệu")}
           </Button>
         </div>
       </CardHeader>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { AlignLeft, Pencil, Trash2, UsersRound, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,7 @@ export function TeamListData({
   onEdit,
   onDelete,
 }: TeamListDataProps) {
+  const { tx: i18n } = useLocale();
   if (isLoading) {
     return (
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -74,8 +77,8 @@ export function TeamListData({
       <div className="rounded-md border bg-transparent py-6 px-4">
         <EmptyData
           icon={IconMoodEmpty}
-          title="Chưa có đội nhóm nào."
-          description="Hãy tạo đội nhóm mới để bắt đầu quản lý thành viên."
+          title={i18n("Chưa có đội nhóm nào.")}
+          description={i18n("Hãy tạo đội nhóm mới để bắt đầu quản lý thành viên.")}
           showButton={false}
           buttonText=""
           onButtonClick={() => {}}
@@ -114,7 +117,7 @@ export function TeamListData({
                     </p>
                   ) : (
                     <p className="line-clamp-2 text-xs italic leading-relaxed text-muted-foreground/50">
-                      Chưa có mô tả
+                      {i18n("Chưa có mô tả")}
                     </p>
                   )}
                 </div>
@@ -126,14 +129,14 @@ export function TeamListData({
                       className="gap-1 border-0 bg-blue-500/10 text-[11px] font-medium text-blue-600 hover:bg-blue-500/15 dark:bg-blue-500/15 dark:text-blue-400"
                     >
                       <Zap className="size-3" />
-                      Tự động gán
+                      {i18n("Tự động gán")}
                     </Badge>
                   ) : (
                     <Badge
                       variant="secondary"
                       className="gap-1 border-0 bg-muted/50 text-[11px] font-medium text-muted-foreground/60"
                     >
-                      Gán thủ công
+                      {i18n("Gán thủ công")}
                     </Badge>
                   )}
 
@@ -149,7 +152,7 @@ export function TeamListData({
                           <Pencil className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>Chỉnh sửa</TooltipContent>
+                      <TooltipContent>{i18n("Chỉnh sửa")}</TooltipContent>
                     </Tooltip>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -162,7 +165,7 @@ export function TeamListData({
                           <Trash2 className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>Xóa</TooltipContent>
+                      <TooltipContent>{i18n("Xóa")}</TooltipContent>
                     </Tooltip>
                   </div>
                 </div>

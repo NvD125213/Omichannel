@@ -61,8 +61,6 @@ export const chatbotKgCoreKeys = {
     [...chatbotKgCoreKeys.all, "agents", params ?? {}] as const,
   agent: (agentId: string) =>
     [...chatbotKgCoreKeys.all, "agent", agentId] as const,
-  agentLeads: (agentId: string, params?: KgCore.ListAgentLeadsParams) =>
-    [...chatbotKgCoreKeys.agent(agentId), "leads", params ?? {}] as const,
 };
 
 export const useGetHealthReady = () => {
@@ -92,6 +90,69 @@ export const useGetGraph = (graphId: string) => {
     queryFn: () => chatbotKgCoreService.getGraph(graphId),
     enabled: !!graphId,
   });
+};
+
+// KG Core ghi cả lượt AI hỗ trợ nhân viên vào lỗ hổng kiến thức, đây không phải câu hỏi của khách
+const ASSIST_PROMPT_PREFIXES = [
+  "Soạn đúng một tin nhắn tiếp theo",
+  "Tóm tắt nội bộ cho nhân viên",
+  "Trả về đúng một JSON với các khóa",
+];
+const GAP_DISPLAY_LIMIT = 8;
+
+function toDateParam(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Số liệu sử dụng AI của một graph trong `days` ngày gần nhất. */
+export const useGetAiUsage = (graphId: string, days: number) => {
+  const end = new Date();
+  const start = new Date(end);
+  start.setDate(end.getDate() - days + 1);
+  const range = { from: toDateParam(start), to: toDateParam(end) };
+  const key = ["chatbot-kg-core", "ai-usage", graphId, range.from, range.to];
+  const enabled = !!graphId;
+
+  const overview = useQuery({
+    queryKey: [...key, "overview"],
+    queryFn: () => chatbotKgCoreService.getDashboardOverview(graphId, range),
+    enabled,
+  });
+  const timeseries = useQuery({
+    queryKey: [...key, "timeseries"],
+    queryFn: () => chatbotKgCoreService.getDashboardTimeseries(graphId, range),
+    enabled,
+  });
+  const topics = useQuery({
+    queryKey: [...key, "topics"],
+    queryFn: () => chatbotKgCoreService.getDashboardTopics(graphId, range),
+    enabled,
+  });
+  const gaps = useQuery({
+    queryKey: [...key, "knowledge-gaps"],
+    queryFn: () => chatbotKgCoreService.getKnowledgeGaps(graphId, days),
+    enabled,
+  });
+
+  return {
+    overview: overview.data,
+    timeseries: timeseries.data,
+    topics: topics.data,
+    gaps: gaps.data && {
+      items: gaps.data.items
+        .filter(
+          (gap) =>
+            !ASSIST_PROMPT_PREFIXES.some((prefix) =>
+              gap.sample_question.startsWith(prefix),
+            ),
+        )
+        .slice(0, GAP_DISPLAY_LIMIT),
+    },
+    isLoading: overview.isLoading,
+    isError: overview.isError,
+  };
 };
 
 export const useGetGraphSummary = (graphId: string) => {
@@ -265,18 +326,6 @@ export const useGetAgentById = (agentId: string) => {
     queryKey: chatbotKgCoreKeys.agent(agentId),
     queryFn: () => chatbotKgCoreService.getAgentById(agentId),
     enabled: !!agentId,
-  });
-};
-
-export const useListAgentLeads = (
-  agentId: string,
-  params?: KgCore.ListAgentLeadsParams,
-) => {
-  return useQuery({
-    queryKey: chatbotKgCoreKeys.agentLeads(agentId, params),
-    queryFn: () => chatbotKgCoreService.listAgentLeads(agentId, params),
-    enabled: !!agentId,
-    placeholderData: keepPreviousData,
   });
 };
 
@@ -614,27 +663,6 @@ export const useDeleteAgentById = () => {
   return useMutation({
     mutationFn: (agentId: string) =>
       chatbotKgCoreService.deleteAgentById(agentId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: chatbotKgCoreKeys.all });
-    },
-    onError: (error: unknown) => {
-      const message = (error as { response?: { data?: { message?: string } } })
-        ?.response?.data?.message;
-      toast.error(message || "Có lỗi xảy ra khi gọi kg-core API");
-    },
-  });
-};
-
-export const usePatchLead = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      leadId,
-      data,
-    }: {
-      leadId: string;
-      data: KgCore.PatchLeadRequest;
-    }) => chatbotKgCoreService.patchLead(leadId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: chatbotKgCoreKeys.all });
     },

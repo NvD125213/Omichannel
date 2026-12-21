@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   DndContext,
   KeyboardSensor,
@@ -334,6 +338,7 @@ export function DataTable({
   keyPersonnelData?: z.infer<typeof schema>[];
   focusDocumentsData?: z.infer<typeof schema>[];
 }) {
+  const { tx: i18n } = useLocale();
   const [data, setData] = React.useState(() => initialData);
   const [pastPerformance, setPastPerformance] = React.useState(
     () => pastPerformanceData,
@@ -538,7 +543,9 @@ export function DataTable({
     currentTable: ReturnType<typeof useReactTable<z.infer<typeof schema>>>;
     currentDataIds: UniqueIdentifier[];
     handleCurrentDragEnd: (event: DragEndEvent) => void;
-  }) => (
+  }) => {
+  const { tx: i18n } = useLocale();
+  return ((
     <>
       <div className="overflow-hidden rounded-lg border border-border/50 bg-linear-to-br from-violet-500/5 via-background to-background shadow-sm">
         <DndContext
@@ -557,10 +564,10 @@ export function DataTable({
                       <TableHead key={header.id} colSpan={header.colSpan}>
                         {header.isPlaceholder
                           ? null
-                          : flexRender(
+                          : textOrNode(flexRender(
                               header.column.columnDef.header,
                               header.getContext(),
-                            )}
+                            ), i18n)}
                       </TableHead>
                     );
                   })}
@@ -599,7 +606,7 @@ export function DataTable({
         <div className="flex w-full items-center gap-8 lg:w-fit">
           <div className="hidden items-center gap-2 lg:flex">
             <Label htmlFor="rows-per-page" className="text-sm font-medium">
-              Số hàng/trang
+              {i18n("Số hàng/trang")}
             </Label>
             <Select
               value={`${currentTable.getState().pagination.pageSize}`}
@@ -675,7 +682,8 @@ export function DataTable({
         </div>
       </div>
     </>
-  );
+  ));
+};
 
   return (
     <Tabs
@@ -776,10 +784,10 @@ export function DataTable({
                         <TableHead key={header.id} colSpan={header.colSpan}>
                           {header.isPlaceholder
                             ? null
-                            : flexRender(
+                            : textOrNode(flexRender(
                                 header.column.columnDef.header,
                                 header.getContext(),
-                              )}
+                              ), i18n)}
                         </TableHead>
                       );
                     })}
@@ -818,7 +826,7 @@ export function DataTable({
           <div className="flex w-full items-center gap-8 lg:w-fit">
             <div className="hidden items-center gap-2 lg:flex">
               <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                Số hàng/trang
+                {i18n("Số hàng/trang")}
               </Label>
               <Select
                 value={`${table.getState().pagination.pageSize}`}

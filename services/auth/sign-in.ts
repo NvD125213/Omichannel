@@ -3,8 +3,9 @@ import { LoginRequest, LoginResponse } from "@/lib/auth";
 
 /**
  * Sign in API - Xử lý đăng nhập người dùng
- * @param credentials - Thông tin đăng nhập (username và password)
- * @returns Promise<LoginResponse> - Kết quả đăng nhập bao gồm access_token và refresh_token
+ * withCredentials để trình duyệt nhận cookie refresh token từ backend.
+ * @param credentials - Tên doanh nghiệp, tên đăng nhập và mật khẩu
+ * @returns Promise<LoginResponse> - access_token, hoặc challenge_token nếu cần mã 2FA
  * @throws Error - Nếu đăng nhập thất bại
  */
 export async function loginApi(
@@ -13,6 +14,7 @@ export async function loginApi(
   const response = await apiClient.post<LoginResponse>(
     "/auth/login",
     credentials,
+    { withCredentials: true },
   );
 
   // Axios auto-throw for non-2xx, but we also check API status

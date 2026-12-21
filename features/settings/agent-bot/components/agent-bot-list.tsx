@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,6 +141,7 @@ function filterBots(bots: AgentBotItem[], query: string) {
 }
 
 export default function AgentBotList() {
+  const { tx: i18n } = useLocale();
   const [query, setQuery] = useState("");
   const [editingBot, setEditingBot] = useState<AddedAgentBotPayload | null>(
     null,
@@ -164,7 +169,7 @@ export default function AgentBotList() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative min-w-0 flex-1 sm:max-w-md">
           <Label htmlFor="agent-bot-search" className="sr-only">
-            Tìm kiếm bot
+            {i18n("Tìm kiếm bot")}
           </Label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -174,7 +179,7 @@ export default function AgentBotList() {
             id="agent-bot-search"
             name="agent-bot-search"
             type="search"
-            placeholder="Tìm kiếm bot…"
+            placeholder={i18n("Tìm kiếm bot…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -199,14 +204,14 @@ export default function AgentBotList() {
       <div className="overflow-hidden rounded-lg border border-border">
         {isLoading ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
-            Đang tải danh sách bot...
+            {i18n("Đang tải danh sách bot...")}
           </p>
         ) : filtered.length === 0 ? (
           <div className="rounded-md border bg-card py-8 px-6">
             <EmptyData
               icon={Inbox}
-              title="Không có agent bot"
-              description="Chưa có bot nào trong hệ thống."
+              title={i18n("Không có agent bot")}
+              description={i18n("Chưa có bot nào trong hệ thống.")}
               showButton={false}
             />
           </div>
@@ -236,7 +241,7 @@ export default function AgentBotList() {
                       {bot.name}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">
-                      {bot.description || "Không có mô tả"}
+                      {bot.description || i18n("Không có mô tả")}
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <Badge
@@ -251,7 +256,7 @@ export default function AgentBotList() {
                         className="border border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
                       >
                         <CheckCircle2 className="size-3.5" aria-hidden />
-                        Hoạt động
+                        {i18n("Hoạt động")}
                       </Badge>
                     </div>
                   </div>
@@ -273,7 +278,7 @@ export default function AgentBotList() {
                       }}
                     >
                       <Pencil className="size-4" />
-                      <span className="sr-only">Sửa</span>
+                      <span className="sr-only">{i18n("Sửa")}</span>
                     </Button>
 
                     <DropdownMenu>
@@ -284,7 +289,7 @@ export default function AgentBotList() {
                           className="h-8 w-8 cursor-pointer"
                         >
                           <EllipsisVertical className="size-4" />
-                          <span className="sr-only">Hành động</span>
+                          <span className="sr-only">{i18n("Hành động")}</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -297,7 +302,7 @@ export default function AgentBotList() {
                           onClick={() => setPendingDeleteBot(bot)}
                         >
                           <Trash2 className="size-4" />
-                          Xóa
+                          {i18n("Xóa")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -310,17 +315,17 @@ export default function AgentBotList() {
       </div>
 
       {isFetching && !isLoading ? (
-        <p className="text-xs text-muted-foreground">Đang đồng bộ dữ liệu...</p>
+        <p className="text-xs text-muted-foreground">{i18n("Đang đồng bộ dữ liệu...")}</p>
       ) : null}
       <ConfirmDialog
         open={Boolean(pendingDeleteBot)}
         onOpenChange={(open) => {
           if (!open) setPendingDeleteBot(null);
         }}
-        title="Xác nhận xóa bot"
-        description={`Xóa bot “${pendingDeleteBot?.name ?? ""}”? Hành động này không thể hoàn tác.`}
-        confirmText="Xóa"
-        cancelText="Hủy"
+        title={i18n("Xác nhận xóa bot")}
+        description={i18n("Xóa bot “{v0}”? Hành động này không thể hoàn tác.", { v0: asText(pendingDeleteBot?.name ?? "") })}
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         loading={deleteAgentBotMutation.isPending}
         onConfirm={() => {

@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -82,6 +86,7 @@ export function TicketFlowDataTable({
   columnVisibility: propColumnVisibility,
   onColumnVisibilityChange: propOnColumnVisibilityChange,
 }: DataTableProps) {
+  const { tx: i18n } = useLocale();
   // Query params của api
   const [page, setPage] = useQueryParam("page", withDefault(NumberParam, 1));
   const [pageSize, setPageSize] = useQueryParam(
@@ -197,7 +202,7 @@ export function TicketFlowDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Tên luồng xử lý
+            {i18n("Tên luồng xử lý")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -228,7 +233,7 @@ export function TicketFlowDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Mô tả
+            {i18n("Mô tả")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -254,7 +259,7 @@ export function TicketFlowDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Ngày tạo
+            {i18n("Ngày tạo")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -287,7 +292,7 @@ export function TicketFlowDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Số bước
+            {i18n("Số bước")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -326,7 +331,7 @@ export function TicketFlowDataTable({
             className="-ml-4 h-8 data-[state=open]:bg-accent"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
-            Số ticket
+            {i18n("Số ticket")}
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-4 w-4" />
             ) : column.getIsSorted() === "desc" ? (
@@ -374,7 +379,7 @@ export function TicketFlowDataTable({
               onClick={() => onEditFlow(flow)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -384,7 +389,7 @@ export function TicketFlowDataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -394,7 +399,7 @@ export function TicketFlowDataTable({
                   onClick={() => onDeleteFlow(flow.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
@@ -403,7 +408,7 @@ export function TicketFlowDataTable({
                   onClick={() => handleOpenStepForm(flow.id)}
                 >
                   <StepForward className="size-4" />
-                  {hasSteps ? "Chỉnh sửa bước" : "Tạo bước"}
+                  {hasSteps ? i18n("Chỉnh sửa bước") : i18n("Tạo bước")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -448,7 +453,7 @@ export function TicketFlowDataTable({
       <div className="space-y-4">
         <TicketFlowDataTableToolbar
           table={table}
-          title="Danh sách luồng xử lý"
+          title={i18n("Danh sách luồng xử lý")}
           // description="Quản lý các quy trình xử lý ticket của hệ thống"
         />
         <div className="rounded-md border">
@@ -461,10 +466,10 @@ export function TicketFlowDataTable({
                       <TableHead key={header.id} colSpan={header.colSpan}>
                         {header.isPlaceholder
                           ? null
-                          : flexRender(
+                          : textOrNode(flexRender(
                               header.column.columnDef.header,
                               header.getContext(),
-                            )}
+                            ), i18n)}
                       </TableHead>
                     );
                   })}
@@ -506,8 +511,8 @@ export function TicketFlowDataTable({
                   >
                     <EmptyData
                       icon={IconMoodEmpty}
-                      title="Dữ liệu luồng xử lý trống."
-                      description="Hãy thử thêm mới luồng xử lý hoặc thay đổi thông tin tìm kiếm"
+                      title={i18n("Dữ liệu luồng xử lý trống.")}
+                      description={i18n("Hãy thử thêm mới luồng xử lý hoặc thay đổi thông tin tìm kiếm")}
                       showButton={false}
                       buttonText=""
                       onButtonClick={() => console.log("Upload clicked")}
@@ -534,7 +539,7 @@ export function TicketFlowDataTable({
           flowId={selectedFlowId}
           flowName={
             ticketFlows.find((f) => f.id === selectedFlowId)?.name ||
-            "Luồng xử lý"
+            i18n("Luồng xử lý")
           }
           open={isSheetOpen}
           onOpenChange={setIsSheetOpen}

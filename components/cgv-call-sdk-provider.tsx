@@ -62,6 +62,8 @@ interface CGVCallSDKContextType {
   makeCall: (phone: string, context?: MakeCallContext) => void;
   hangup: () => void;
   showWidget: () => void;
+  /** Widget được phép hiện ở trang hiện tại (đã đăng nhập, không phải trang auth/chatbot) */
+  widgetAllowed: boolean;
 }
 
 const IDLE_SESSION: CallSession = {
@@ -153,6 +155,8 @@ function webcallFingerprint(webcall: UserWebcallConfig): string {
     webcall.sip_extension,
     webcall.sip_password,
     webcall.ws_server,
+    webcall.sip_proxy,
+    webcall.ice_servers?.join(","),
     webcall.enable_widget,
     webcall.sip_only,
     webcall.api_key,
@@ -298,7 +302,6 @@ function hideWidgetDom() {
  */
 const WIDGET_BLOCKED_PATH_PREFIXES = [
   "/sign-in",
-  "/sign-up",
   "/reset-password",
   "/forbidden",
   "/unauthorized",
@@ -509,6 +512,10 @@ function ensureSharedSdk(webcall: UserWebcallConfig): any {
       sipDomain,
       wsServer,
       sipPassword,
+      ...(webcall.sip_proxy ? { viaHost: webcall.sip_proxy } : {}),
+      ...(webcall.ice_servers?.length
+        ? { iceServers: webcall.ice_servers.map((urls) => ({ urls })) }
+        : {}),
     },
   );
 
@@ -850,8 +857,9 @@ function CGVCallSDKProviderInner({ children }: { children: React.ReactNode }) {
       makeCall,
       hangup,
       showWidget,
+      widgetAllowed,
     }),
-    [sdk, ready, callSession, makeCall, hangup, showWidget],
+    [sdk, ready, callSession, makeCall, hangup, showWidget, widgetAllowed],
   );
 
   return (

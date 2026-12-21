@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +10,7 @@ import { useSocket } from "@/contexts/socket-context";
 import { useWSStatus } from "@/hooks/use-notification";
 
 export function DashboardStatsCards() {
+  const { tx: i18n } = useLocale();
   const { socket, isConnected } = useSocket();
   const queryClient = useQueryClient();
   const { data } = useWSStatus();
@@ -39,7 +42,7 @@ export function DashboardStatsCards() {
       <Card className="border-l-4 border-l-blue-500 shadow-sm hover:shadow-md transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-slate-700">
-            Trạng thái hệ thống
+            {i18n("Trạng thái hệ thống")}
           </CardTitle>
           <div className="p-2 bg-blue-100 rounded-full">
             <Server className="text-blue-600 h-4 w-4" />
@@ -77,7 +80,7 @@ export function DashboardStatsCards() {
             {stats.data?.total_connections}
           </div>
           <p className="text-muted-foreground text-xs mt-1">
-            Connections đang mở
+            {i18n("Connections đang mở")}
           </p>
         </CardContent>
       </Card>
@@ -97,7 +100,7 @@ export function DashboardStatsCards() {
             {stats.data?.unique_users_online}
           </div>
           <p className="text-muted-foreground text-xs mt-1">
-            lượng hội thoại đang hoạt động
+            {i18n("lượng hội thoại đang hoạt động")}
           </p>
         </CardContent>
       </Card>
@@ -117,7 +120,7 @@ export function DashboardStatsCards() {
             {stats.data?.tenants_with_users}
           </div>
           <p className="text-muted-foreground text-xs mt-1">
-            lượng hội thoại đang chờ xử lý
+            {i18n("lượng hội thoại đang chờ xử lý")}
           </p>
         </CardContent>
       </Card>

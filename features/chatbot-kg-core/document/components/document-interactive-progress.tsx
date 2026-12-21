@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Loader2, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,7 @@ export function DocumentInteractiveProgress({
   className,
   onStatusChange,
 }: DocumentInteractiveProgressProps) {
+  const { tx: i18n } = useLocale();
   const {
     data: document,
     isLoading,
@@ -77,7 +80,7 @@ export function DocumentInteractiveProgress({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            Tiến trình xử lý
+            {i18n("Tiến trình xử lý")}
           </p>
           <p className="truncate text-sm font-medium text-foreground">
             {displayName}
@@ -91,7 +94,7 @@ export function DocumentInteractiveProgress({
           className="size-8 shrink-0 rounded-lg"
           onClick={() => refetch()}
           disabled={isFetching}
-          aria-label="Làm mới trạng thái"
+          aria-label={i18n("Làm mới trạng thái")}
         >
           {isFetching ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -129,7 +132,7 @@ export function DocumentInteractiveProgress({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>
-                {isProcessing ? "Đang xử lý tài liệu..." : "Hoàn tất"}
+                {isProcessing ? i18n("Đang xử lý tài liệu...") : i18n("Hoàn tất")}
               </span>
               <span className="tabular-nums">{progress}%</span>
             </div>

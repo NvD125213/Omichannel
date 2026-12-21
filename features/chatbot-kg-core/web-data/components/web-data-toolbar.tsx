@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { ArrowLeft, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -22,6 +26,7 @@ export function WebDataToolbar({
   linkLabel,
   linkIcon = "plus",
 }: WebDataToolbarProps) {
+  const { tx: i18n } = useLocale();
   const LinkIcon = linkIcon === "arrow-left" ? ArrowLeft : Plus;
   const resolvedLinkLabel =
     linkLabel ??
@@ -31,16 +36,16 @@ export function WebDataToolbar({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold tracking-tight text-foreground/90">
-          {title}
+          {i18n(title)}
         </h2>
-        {description ? (
+        {i18n(description) ? (
           <p className="max-w-lg text-sm leading-relaxed text-muted-foreground/80">
-            {description}
+            {i18n(description)}
           </p>
         ) : null}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
@@ -48,11 +53,12 @@ export function WebDataToolbar({
           className={controlClass}
         >
           <SlidersHorizontal className="size-4" />
-          Lọc
+          {i18n("Lọc")}
         </Button>
 
         {href ? (
-          <Button
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             size="sm"
             className="h-8 cursor-pointer rounded-lg"
@@ -60,9 +66,10 @@ export function WebDataToolbar({
           >
             <Link href={href} className="inline-flex items-center gap-2">
               <LinkIcon className="size-4" />
-              {resolvedLinkLabel}
+              {i18n(resolvedLinkLabel)}
             </Link>
           </Button>
+</PermissionGuard>
         ) : null}
       </div>
     </div>

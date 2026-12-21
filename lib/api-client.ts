@@ -1,17 +1,14 @@
+import { tr } from "@/lib/i18n/translate";
 import axios, {
   AxiosError,
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
 import { toast } from "sonner";
-import {
-  clearTokens,
-  getAccessToken,
-  getRefreshToken,
-  setTokens,
-} from "./auth";
+import { clearTokens, getAccessToken, setAccessToken } from "./auth";
 import { refreshTokenApi } from "@/services/auth/refresh-token";
 import { triggerRedirectToLogin } from "./navigation-events";
+import { getViewedTenant } from "./tenant-view";
 
 // API Base URL from environment
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -56,15 +53,28 @@ function getRefreshErrorMessage(error: unknown): string {
     if (data?.message) return data.message;
   }
 
-  return "Không thể làm mới phiên đăng nhập";
+  return tr("Không thể làm mới phiên đăng nhập");
 }
 
 // Request Interceptor - Automatically attach access token
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Header mặc định là application/json. Axios 1 gặp FormData thì stringify thành
+    // {"file":{}} thay vì multipart, và API trả 422 (thiếu file). Gỡ header để trình
+    // duyệt tự gắn boundary.
+    if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+      const contentType = config.headers.getContentType();
+      if (!contentType || String(contentType).includes("application/json")) {
+        config.headers.setContentType(false);
+      }
+    }
     const token = getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const viewedTenant = getViewedTenant();
+    if (viewedTenant && config.headers) {
+      config.headers["X-View-Tenant-Id"] = viewedTenant.id;
     }
     return config;
   },
@@ -119,20 +129,12 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const refreshToken = getRefreshToken();
-
-      if (!refreshToken) {
-        clearTokens();
-        triggerRedirectToLogin();
-        return Promise.reject(new Error("No refresh token available"));
-      }
-
       try {
-        const data = await refreshTokenApi(refreshToken);
+        const data = await refreshTokenApi();
 
         if (data.data) {
-          const { access_token, refresh_token } = data.data;
-          setTokens(access_token, refresh_token);
+          const { access_token } = data.data;
+          setAccessToken(access_token);
 
           // Process queued requests
           processQueue(null, access_token);
@@ -147,7 +149,6 @@ apiClient.interceptors.response.use(
         throw new Error("Không nhận được dữ liệu token mới");
       } catch (refreshError) {
         const message = getRefreshErrorMessage(refreshError);
-        console.error("Refresh token failed:", refreshError);
         toast.error(message);
         processQueue(
           refreshError instanceof Error ? refreshError : new Error(message),

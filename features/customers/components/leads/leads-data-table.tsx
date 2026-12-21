@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { textOrNode } from "@/lib/i18n/text-or-node";
+import { useLocale } from "@/contexts/locale-context";
 import {
   flexRender,
   getCoreRowModel,
@@ -25,9 +29,13 @@ import {
   Home,
   Pencil,
   Trash2,
+  UserCheck,
+  UserPlus,
   UserStar,
   Users,
+  ListTodo,
 } from "lucide-react";
+import Link from "next/link";
 import { IconMoodEmpty, IconUsersGroup } from "@tabler/icons-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -46,6 +54,8 @@ import {
 } from "@/components/navigation-rail-filter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +83,10 @@ import { convertDateTime } from "@/utils/convert-time";
 import { LeadsDataPagination } from "./leads-pagination";
 import { LeadsDataToolbar } from "./leads-data-toolbar";
 import { LeadsFormDialog } from "./leads-data-form";
+import { LeadFilters, LeadSourceCell, LeadStatusSelect } from "./lead-source";
+import { TaskFormDialog, type TaskPrefill } from "@/features/tasks/components/task-form-dialog";
+import { LEAD_CHANNELS, labelOf } from "@/features/crm/catalog";
+import { useLeadConversion } from "./use-lead-conversion";
 
 const sortOptions: FilterOption[] = [
   {
@@ -100,7 +114,9 @@ const sortOptions: FilterOption[] = [
 const columnOptions: ColumnOption[] = [
   { id: "name", label: "Thông tin liên hệ" },
   { id: "phone", label: "Số điện thoại" },
-  { id: "description", label: "Mô tả" },
+  { id: "source", label: "Nguồn" },
+  { id: "status", label: "Trạng thái" },
+  { id: "description", label: "Nhu cầu / mô tả" },
   { id: "created_at", label: "Ngày tạo" },
 ];
 
@@ -149,6 +165,12 @@ interface LeadsDataTableProps {
   onColumnVisibilityChange?: (visibility: VisibilityState) => void;
   onEditLead: (lead: CustomerProvidedInfo) => void;
   onDeleteLead: (id: string) => void;
+  onConvertLead?: (lead: CustomerProvidedInfo) => void;
+  onCreateTask?: (lead: CustomerProvidedInfo) => void;
+  /** Bộ lọc hiện giữa tiêu đề và bảng */
+  filters?: ReactNode;
+  /** Nhân viên được sửa lead thì đổi trạng thái ngay trên bảng */
+  canEditStatus?: boolean;
   page: number;
   pageSize: number;
   onPageChange: (page: number | null | undefined) => void;
@@ -163,11 +185,16 @@ function LeadsDataTable({
   onColumnVisibilityChange,
   onEditLead,
   onDeleteLead,
+  onConvertLead,
+  onCreateTask,
+  filters,
+  canEditStatus = false,
   page,
   pageSize,
   onPageChange,
   onPageSizeChange,
 }: LeadsDataTableProps) {
+  const { tx: i18n } = useLocale();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [internalColumnVisibility, setInternalColumnVisibility] =
     useState<VisibilityState>({});
@@ -189,7 +216,7 @@ function LeadsDataTable({
     if (value === null || value === undefined || value === "") {
       return (
         <span className="text-muted-foreground text-xs italic">
-          Không có dữ liệu
+          {i18n("Không có dữ liệu")}
         </span>
       );
     }
@@ -210,7 +237,7 @@ function LeadsDataTable({
             onCheckedChange={(value) =>
               table.toggleAllPageRowsSelected(!!value)
             }
-            aria-label="Chọn tất cả"
+            aria-label={i18n("Chọn tất cả")}
           />
         </div>
       ),
@@ -219,7 +246,7 @@ function LeadsDataTable({
           <Checkbox
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label="Chọn dòng"
+            aria-label={i18n("Chọn dòng")}
           />
         </div>
       ),
@@ -235,7 +262,7 @@ function LeadsDataTable({
           className="-ml-4 h-8 data-[state=open]:bg-accent"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Thông tin liên hệ
+          {i18n("Thông tin liên hệ")}
           {column.getIsSorted() === "asc" ? (
             <ArrowUp className="ml-2 h-4 w-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -262,8 +289,20 @@ function LeadsDataTable({
       ),
     },
     {
+      id: "source",
+      header: "Nguồn",
+      enableSorting: false,
+      cell: ({ row }) => <LeadSourceCell lead={row.original} />,
+    },
+    {
+      id: "status",
+      header: "Trạng thái",
+      enableSorting: false,
+      cell: ({ row }) => <LeadStatusSelect lead={row.original} disabled={!canEditStatus} />,
+    },
+    {
       accessorKey: "description",
-      header: "Mô tả",
+      header: "Nhu cầu / mô tả",
       cell: ({ row }) => (
         <span className="line-clamp-2 max-w-xs text-sm">
           {renderValue(row.original.description)}
@@ -302,7 +341,7 @@ function LeadsDataTable({
               onClick={() => onEditLead(lead)}
             >
               <Pencil className="size-4" />
-              <span className="sr-only">Sửa</span>
+              <span className="sr-only">{i18n("Sửa")}</span>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -312,17 +351,43 @@ function LeadsDataTable({
                   className="h-8 w-8 cursor-pointer"
                 >
                   <EllipsisVertical className="size-4" />
-                  <span className="sr-only">Hành động</span>
+                  <span className="sr-only">{i18n("Hành động")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {onConvertLead && lead.converted_customer_id && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/customers/${lead.converted_customer_id}`}
+                      className="cursor-pointer"
+                    >
+                      <UserCheck className="size-4" />
+                      {i18n("Mở khách hàng")}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {onConvertLead && !lead.converted_customer_id && (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => onConvertLead(lead)}
+                  >
+                    <UserPlus className="size-4" />
+                    {i18n("Chuyển thành khách hàng")}
+                  </DropdownMenuItem>
+                )}
+                {onCreateTask && (
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => onCreateTask(lead)}>
+                    <ListTodo className="size-4" />
+                    {i18n("Tạo công việc")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer"
                   onClick={() => onDeleteLead(lead.id)}
                 >
                   <Trash2 className="size-4" />
-                  Xóa
+                  {i18n("Xóa")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -355,6 +420,7 @@ function LeadsDataTable({
   return (
     <div className="space-y-4">
       <LeadsDataToolbar table={table} />
+      {filters}
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -364,10 +430,10 @@ function LeadsDataTable({
                   <TableHead key={header.id} colSpan={header.colSpan}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
+                      : textOrNode(flexRender(
                           header.column.columnDef.header,
                           header.getContext(),
-                        )}
+                        ), i18n)}
                   </TableHead>
                 ))}
               </TableRow>
@@ -408,8 +474,8 @@ function LeadsDataTable({
                 >
                   <EmptyData
                     icon={IconMoodEmpty}
-                    title="Chưa có khách hàng tiềm năng."
-                    description="Thêm mới hoặc thử đổi từ khóa tìm kiếm."
+                    title={i18n("Chưa có khách hàng tiềm năng.")}
+                    description={i18n("Thêm mới hoặc thử đổi từ khóa tìm kiếm.")}
                     showButton={false}
                     buttonText=""
                     onButtonClick={() => null}
@@ -433,6 +499,9 @@ function LeadsDataTable({
 }
 
 export function LeadsCustomerFeature() {
+  const { tx: i18n } = useLocale();
+  const { hasPermission } = useAuth();
+  const { convert, dialog } = useLeadConversion();
   const [editingLead, setEditingLead] = useState<CustomerProvidedInfo | null>(
     null,
   );
@@ -448,7 +517,11 @@ export function LeadsCustomerFeature() {
     page_size: withDefault(NumberParam, 10),
     search: StringParam,
     sort_by: StringParam,
+    lead_source: StringParam,
+    channel: StringParam,
+    status: StringParam,
   });
+  const [taskFor, setTaskFor] = useState<TaskPrefill | null>(null);
 
   const parsedSort = useMemo(
     () => parseLeadsSort(query.sort_by),
@@ -461,6 +534,9 @@ export function LeadsCustomerFeature() {
     search: query.search || undefined,
     sort_by: parsedSort.sort_by,
     sort_order: parsedSort.sort_order,
+    source: query.lead_source || undefined,
+    channel: query.channel || undefined,
+    status: query.status || undefined,
   });
 
   const leads = data?.data.items ?? [];
@@ -499,7 +575,7 @@ export function LeadsCustomerFeature() {
       style={{ backgroundImage: "var(--background-image)" }}
     >
       <NavigationRailFilter
-        searchPlaceholder="Tìm theo tên, email, SĐT, mô tả..."
+        searchPlaceholder={i18n("Tìm theo tên, email, SĐT, mô tả...")}
         onSearchChange={(value) =>
           setQuery({ search: value || undefined, page: 1 })
         }
@@ -528,7 +604,7 @@ export function LeadsCustomerFeature() {
         <div className="@container/main space-y-6 px-4 py-4 lg:px-6">
           <AppBreadcrumb
             items={[
-              { label: "Home", href: "/", icon: <Home className="size-4" /> },
+              { label: "Trang chủ", href: "/", icon: <Home className="size-4" /> },
               {
                 label: "Quản lý khách hàng",
                 href: "/customers",
@@ -536,7 +612,7 @@ export function LeadsCustomerFeature() {
               },
               {
                 label: "Khách hàng tiềm năng",
-                href: "/customers/leads",
+                href: "/lead",
                 icon: <UserStar className="size-4" />,
               },
             ]}
@@ -544,12 +620,53 @@ export function LeadsCustomerFeature() {
 
           <LeadsDataTable
             leads={leads}
+            filters={
+              <LeadFilters
+                values={{
+                  source: query.lead_source ?? undefined,
+                  channel: query.channel ?? undefined,
+                  status: query.status ?? undefined,
+                }}
+                onChange={(values) =>
+                  setQuery({
+                    lead_source: values.source,
+                    channel: values.channel,
+                    status: values.status,
+                    page: 1,
+                  })
+                }
+              />
+            }
+            canEditStatus={hasPermission(PERMISSIONS.EDIT_CUSTOMER_PROVIDED_INFO)}
+            onCreateTask={
+              hasPermission(PERMISSIONS.EDIT_CUSTOMER)
+                ? (lead) => {
+                    const who = lead.name || lead.phone || lead.email || "khách";
+                    setTaskFor({
+                      lead_id: lead.id,
+                      customer_id: lead.converted_customer_id ?? undefined,
+                      title: `Gọi tư vấn ${who}`,
+                      task_type: "consult",
+                      note: lead.description ? `Nhu cầu: ${lead.description}` : undefined,
+                      context: [who, lead.phone, lead.channel ? labelOf(LEAD_CHANNELS, lead.channel) : null]
+                        .filter(Boolean)
+                        .join(" · "),
+                    });
+                  }
+                : undefined
+            }
             pagination={data?.data.pagination}
             isLoading={isLoading}
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
             onEditLead={handleEditLead}
             onDeleteLead={handleDeleteLead}
+            onConvertLead={
+              hasPermission(PERMISSIONS.CREATE_CUSTOMER)
+                ? (lead) =>
+                    convert({ source: "provided_info", lead_id: lead.id })
+                : undefined
+            }
             page={query.page ?? 1}
             pageSize={query.page_size ?? 10}
             onPageChange={(value) => setQuery({ page: value ?? 1 })}
@@ -568,18 +685,20 @@ export function LeadsCustomerFeature() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa khách hàng tiềm năng"
+          title={i18n("Xóa khách hàng tiềm năng")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa{" "}
+              {i18n("Bạn có chắc chắn muốn xóa")}{" "}
               <span className="font-semibold">{deletingLead?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />
+        {dialog}
+        {taskFor && <TaskFormDialog prefill={taskFor} onClose={() => setTaskFor(null)} />}
       </div>
     </div>
   );

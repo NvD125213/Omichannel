@@ -15,6 +15,10 @@ export const ticketSchema = z.object({
   assigned_to: z.string().optional(),
   created_by_name: z.string().optional(),
   assigned_to_name: z.string().optional(),
+  customer_id: z.string().nullable().optional(),
+  customer_name: z.string().nullable().optional(),
+  customer_phone: z.string().nullable().optional(),
+  customer_email: z.string().nullable().optional(),
   created_at: z.string().optional(),
   extension_data: z.array(
     z.object({
@@ -23,6 +27,10 @@ export const ticketSchema = z.object({
     }),
   ),
   closed_at: z.string().optional(),
+  sla_name: z.string().nullable().optional(),
+  sla_status: z.string().nullable().optional(),
+  first_response_due_at: z.string().nullable().optional(),
+  resolution_due_at: z.string().nullable().optional(),
   tags: z.array(
     z.object({
       id: z.string().optional(),
@@ -41,6 +49,7 @@ export const ticketDefaultValues = {
   template_id: "",
   title: "",
   flow_id: "",
+  sla_id: "",
 };
 
 export const ticketFormSchema = z.object({
@@ -54,6 +63,7 @@ export const ticketFormSchema = z.object({
   sla_id: z.string().optional(),
   created_by: z.string().optional(),
   assigned_to: z.string().optional(),
+  customer_id: z.string().optional(),
   extension_data: z.record(z.string(), z.string()).optional(),
   tag_ids: z.array(z.string()).optional(),
   created_at: z.string().optional(),

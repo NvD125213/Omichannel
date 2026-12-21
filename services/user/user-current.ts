@@ -11,6 +11,8 @@ export interface UserWebcallConfig {
   sip_password?: string | null;
   sip_domain?: string | null;
   ws_server?: string | null;
+  sip_proxy?: string | null;
+  ice_servers?: string[];
   sip_port?: number | string | null;
   sip_protocol?: string | null;
   api_key?: string | null;
@@ -25,6 +27,13 @@ export interface UserCurrentData {
   username: string;
   email: string;
   fullname: string;
+  phone?: string | null;
+  job_title?: string | null;
+  bio?: string | null;
+  /** Đổi mỗi lần thay ảnh đại diện; null khi chưa có ảnh */
+  avatar_version?: string | null;
+  tenant_name?: string | null;
+  create_day?: string | null;
   is_active: number;
   role: string;
   level: string;
@@ -35,6 +44,7 @@ export interface UserCurrentData {
   meta_data?: unknown;
   permissions: string[];
   is_platform_admin?: boolean;
+  modules?: Record<string, boolean>;
   webcall?: UserWebcallConfig | null;
 }
 

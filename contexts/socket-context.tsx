@@ -71,17 +71,8 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
       sendAuthenticate();
     }
 
-    function onAuthenticated(data: Record<string, unknown>) {
+    function onAuthenticated() {
       setIsAuthenticated(true);
-      if (process.env.NODE_ENV === "development") {
-        console.log("[socket] authenticated — joined tenant room", data);
-      }
-    }
-
-    function onAnyEvent(eventName: string, ...args: unknown[]) {
-      if (process.env.NODE_ENV !== "development") return;
-      if (eventName === "connect" || eventName === "disconnect") return;
-      console.log("[socket] ←", eventName, args.length === 1 ? args[0] : args);
     }
 
     function onAuthenticationError(error: { message?: string }) {
@@ -96,7 +87,6 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
     socketInstance.on("authenticated", onAuthenticated);
     socketInstance.on("authentication_error", onAuthenticationError);
 
-    socketInstance.onAny(onAnyEvent);
 
     if (!socketInstance.connected) {
       socketInstance.connect();
@@ -113,7 +103,6 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
       socketInstance.off("connection_established", onConnectionEstablished);
       socketInstance.off("authenticated", onAuthenticated);
       socketInstance.off("authentication_error", onAuthenticationError);
-      socketInstance.offAny(onAnyEvent);
     };
   }, [isUserAuthenticated]);
 

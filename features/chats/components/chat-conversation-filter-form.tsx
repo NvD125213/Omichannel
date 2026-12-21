@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Check, ChevronDown, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -122,6 +126,7 @@ function FilterComboboxField({
   onValuesChange,
   showSeparator = false,
 }: FilterComboboxFieldProps) {
+  const { tx: i18n } = useLocale();
   const [open, setOpen] = useState(false);
 
   const toggleValue = (value: string) => {
@@ -136,7 +141,7 @@ function FilterComboboxField({
     <>
       {showSeparator && <Separator />}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground">{label}</label>
+        <label className="text-sm font-medium text-foreground">{i18n(label)}</label>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -145,15 +150,15 @@ function FilterComboboxField({
               aria-expanded={open}
               className="h-10 w-full justify-between border-input bg-transparent hover:bg-accent/50"
             >
-              {values.length > 0 ? `${values.length} đã chọn` : placeholder}
+              {values.length > 0 ? i18n("{length} đã chọn", { length: asText(values.length) }) : i18n(placeholder)}
               <ChevronDown className="ml-2 size-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-64 p-0" align="start">
             <Command>
-              <CommandInput placeholder={searchPlaceholder} />
+              <CommandInput placeholder={i18n(searchPlaceholder)} />
               <CommandList>
-                <CommandEmpty>Không tìm thấy kết quả.</CommandEmpty>
+                <CommandEmpty>{i18n("Không tìm thấy kết quả.")}</CommandEmpty>
                 <CommandGroup>
                   {options.map((option) => (
                     <CommandItem
@@ -173,7 +178,7 @@ function FilterComboboxField({
                           <Check className="size-3 text-white" />
                         )}
                       </div>
-                      {option.label}
+                      {i18n(option.label)}
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -192,12 +197,12 @@ function FilterComboboxField({
                   variant="secondary"
                   className="gap-1 border-primary/20 bg-primary/10 py-1 pr-1 pl-2 text-xs text-primary hover:bg-primary/20"
                 >
-                  {option?.label || value}
+                  {i18n(option?.label) || value}
                   <button
                     type="button"
                     onClick={() => toggleValue(value)}
                     className="ml-1 hover:text-destructive"
-                    aria-label={`Xóa ${option?.label || value}`}
+                    aria-label={i18n("Xóa {v0}", { v0: asText(option?.label || value) })}
                   >
                     <X className="size-3" />
                   </button>
@@ -228,19 +233,20 @@ function FilterSelectField({
   onValueChange,
   showSeparator = false,
 }: FilterSelectFieldProps) {
+  const { tx: i18n } = useLocale();
   return (
     <>
       {showSeparator && <Separator />}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground">{label}</label>
+        <label className="text-sm font-medium text-foreground">{i18n(label)}</label>
         <Select value={value || undefined} onValueChange={onValueChange}>
           <SelectTrigger className="h-10 w-full border-input bg-transparent focus:ring-2 focus:ring-primary/20">
-            <SelectValue placeholder={placeholder} />
+            <SelectValue placeholder={i18n(placeholder)} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.label}
+                {i18n(option.label)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -263,6 +269,7 @@ export function ChatConversationFilterForm({
   onChange,
   className,
 }: ChatConversationFilterFormProps) {
+  const { tx: i18n } = useLocale();
   const { data: inboxData } = useListTenantInboxes(tenantId);
   const { data: labelData } = useListTenantLabels(tenantId);
   const { data: agentsData } = useListChatwootAgents(tenantId);
@@ -340,17 +347,17 @@ export function ChatConversationFilterForm({
   return (
     <div className={cn("space-y-5", className)}>
       <FilterComboboxField
-        label="Trạng thái"
+        label={i18n("Trạng thái")}
         values={value.status}
-        placeholder="Chọn trạng thái"
-        searchPlaceholder="Tìm trạng thái..."
+        placeholder={i18n("Chọn trạng thái")}
+        searchPlaceholder={i18n("Tìm trạng thái...")}
         options={[...CHAT_CONVERSATION_STATUS_OPTIONS]}
         onValuesChange={(status) => patch({ status })}
       />
       <FilterSelectField
-        label="Người phụ trách"
+        label={i18n("Người phụ trách")}
         value={value.assigneeId}
-        placeholder="Chọn người phụ trách"
+        placeholder={i18n("Chọn người phụ trách")}
         options={assigneeOptions}
         onValueChange={(assigneeId) => patch({ assigneeId })}
         showSeparator
@@ -358,16 +365,16 @@ export function ChatConversationFilterForm({
       <FilterSelectField
         label="Inbox"
         value={value.inboxId}
-        placeholder="Chọn inbox"
+        placeholder={i18n("Chọn inbox")}
         options={inboxOptions}
         onValueChange={(inboxId) => patch({ inboxId })}
         showSeparator
       />
       <FilterComboboxField
-        label="Nhãn"
+        label={i18n("Nhãn")}
         values={value.labels}
-        placeholder="Chọn nhãn"
-        searchPlaceholder="Tìm nhãn..."
+        placeholder={i18n("Chọn nhãn")}
+        searchPlaceholder={i18n("Tìm nhãn...")}
         options={labelOptions}
         onValuesChange={(labels) => patch({ labels })}
         showSeparator

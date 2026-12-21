@@ -1,3 +1,4 @@
+import { tr, asText } from "@/lib/i18n/translate";
 import {
   useMutation,
   useQuery,
@@ -95,6 +96,15 @@ export const useCreateTenant = () => {
         "Tạo tenant thành công",
         "Có lỗi xảy ra khi tạo tenant",
       );
+      const firstAdmin = (res as any)?.data?.first_admin;
+      if (firstAdmin && firstAdmin.created === false) {
+        toast.warning(
+          tr(
+            "Đã tạo doanh nghiệp nhưng chưa tạo được tài khoản quản trị: {v0}. Hãy thêm ở trang Người dùng.",
+            { v0: asText(firstAdmin.message ?? "lỗi không rõ") },
+          ),
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
     },
     onError: (error: any) => {

@@ -19,13 +19,12 @@ export interface ParsedError {
 export class ApiErrorParser {
   static parse(error: unknown): ParsedError[] {
     if (!error || typeof error !== "object") {
-      return [{ message: "Unknown error" }];
+      return [{ message: "Lỗi không xác định" }];
     }
 
     const err = error as BackendErrorResponse;
-    console.log(err);
     if (!err.detail || !Array.isArray(err.detail)) {
-      return [{ message: "Unexpected server error" }];
+      return [{ message: "Máy chủ gặp lỗi không mong muốn" }];
     }
 
     return err.detail.map((item) => {

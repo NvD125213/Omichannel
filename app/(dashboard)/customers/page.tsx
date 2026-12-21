@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+
+import { useLocale } from "@/contexts/locale-context";
+import { useState, useEffect, useMemo } from "react";
 import { Home, ArrowUpAZ, ArrowDownAZ, Clock } from "lucide-react";
 import { IconUsers } from "@tabler/icons-react";
 
@@ -17,6 +19,8 @@ import {
   useDeleteCustomer,
   useGetCustomers,
 } from "@/hooks/customer/use-customer";
+import { useGetObjectSchema } from "@/hooks/object-schema/use-object-schema";
+import { useMe } from "@/hooks/user/use-me";
 import { CustomerDataTable } from "@/features/customers/components/customer-data-table";
 import { CustomerFormDialog } from "@/features/customers/components/customer-data-form";
 import type { Customer } from "@/features/customers/utils/schema";
@@ -59,6 +63,7 @@ const columnOptions: ColumnOption[] = [
 ];
 
 function CustomersPageContent() {
+  const { tx: i18n } = useLocale();
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
@@ -76,6 +81,7 @@ function CustomersPageContent() {
     page_size: withDefault(NumberParam, 10),
     search: StringParam,
     sort_by: StringParam,
+    sort_order: StringParam,
   });
 
   useEffect(() => {
@@ -85,15 +91,42 @@ function CustomersPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Bộ lọc gửi dạng `name_asc`, tiêu đề bảng gửi riêng `sort_by` và `sort_order`.
+  const sortMatch = query.sort_by?.match(/^(.+)_(asc|desc)$/);
+
   const { data, isLoading } = useGetCustomers({
     page: query.page,
     page_size: query.page_size,
     search: query.search || undefined,
-    sort_by: query.sort_by || undefined,
+    sort_by: sortMatch?.[1] ?? (query.sort_by || undefined),
+    sort_order: sortMatch?.[2] ?? (query.sort_order || undefined),
   });
 
   const customers: Customer[] =
     (data?.data.items as unknown as Customer[]) || [];
+
+  const { data: currentUser } = useMe();
+  const { data: objectSchema } = useGetObjectSchema(
+    "customer",
+    currentUser?.tenant_id,
+  );
+  const listFields = useMemo(
+    () =>
+      (objectSchema?.fields ?? []).filter(
+        (field) => field.active && !field.system && field.show_in_list,
+      ),
+    [objectSchema],
+  );
+  const allColumnOptions = useMemo<ColumnOption[]>(
+    () => [
+      ...columnOptions,
+      ...listFields.map((field) => ({
+        id: `cf_${field.key}`,
+        label: field.label,
+      })),
+    ],
+    [listFields],
+  );
 
   const { mutateAsync: deleteCustomer } = useDeleteCustomer();
 
@@ -128,11 +161,16 @@ function CustomersPageContent() {
   };
 
   const handleSortChange = (value: string) => {
-    setQuery({ sort_by: value || undefined, page: 1 });
+    setQuery({ sort_by: value || undefined, sort_order: undefined, page: 1 });
   };
 
   const handleClearFilters = () => {
-    setQuery({ search: undefined, sort_by: undefined, page: 1 });
+    setQuery({
+      search: undefined,
+      sort_by: undefined,
+      sort_order: undefined,
+      page: 1,
+    });
   };
 
   const handleColumnVisibilityChange = (columnId: string, visible: boolean) => {
@@ -148,7 +186,7 @@ function CustomersPageContent() {
       style={{ backgroundImage: "var(--background-image)" }}
     >
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm khách hàng..."
+        searchPlaceholder={i18n("Tìm kiếm khách hàng...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
         selectLabel="Sắp xếp"
@@ -157,7 +195,7 @@ function CustomersPageContent() {
         onSelectChange={handleSortChange}
         onClearAll={handleClearFilters}
         onApplyFilters={() => {}}
-        columnOptions={columnOptions}
+        columnOptions={allColumnOptions}
         columnVisibility={columnVisibility}
         onColumnVisibilityChange={handleColumnVisibilityChange}
       />
@@ -166,7 +204,7 @@ function CustomersPageContent() {
         <div className="@container/main px-4 py-4 lg:px-6 space-y-6">
           <AppBreadcrumb
             items={[
-              { label: "Home", href: "/", icon: <Home className="size-4" /> },
+              { label: "Trang chủ", href: "/", icon: <Home className="size-4" /> },
               {
                 label: "Quản lý khách hàng",
                 href: "/customers",
@@ -180,6 +218,7 @@ function CustomersPageContent() {
             onDeleteCustomer={handleDeleteCustomer}
             onEditCustomer={handleEditCustomer}
             isLoading={isLoading}
+            listFields={listFields}
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
           />
@@ -194,15 +233,15 @@ function CustomersPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa khách hàng"
+          title={i18n("Xóa khách hàng")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa khách hàng{" "}
+              {i18n("Bạn có chắc chắn muốn xóa khách hàng")}{" "}
               <span className="font-semibold">{deletingCustomer?.name}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -45,6 +47,7 @@ const performanceMetrics = [
 ];
 
 export function MetricsOverview() {
+  const { tx: i18n } = useLocale();
   return (
     <div className="grid gap-4 sm:grid-cols-2 @5xl:grid-cols-4">
       {performanceMetrics.map((metric, index) => (
@@ -75,11 +78,11 @@ export function MetricsOverview() {
 
             <div className="space-y-2">
               <p className="text-muted-foreground text-sm font-medium">
-                {metric.title}
+                {i18n(metric.title)}
               </p>
               <div className="text-2xl font-bold">{metric.current}</div>
               <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                <span>so với {metric.previous}</span>
+                <span>{i18n("so với")} {metric.previous}</span>
                 <ArrowUpRight className="size-3" />
               </div>
             </div>

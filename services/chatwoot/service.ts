@@ -379,9 +379,13 @@ export const chatwootService = {
     const response = await apiClient.patch<UpdateTenantInboxResponse>(
       `${CHATWOOT_BASE}/tenants/${tenantId}/inboxes/${inboxId}`,
       data,
-      data instanceof FormData
-        ? { headers: { "Content-Type": "multipart/form-data" } }
-        : undefined,
+      {
+        // Lưu kênh Email phải chờ thử kết nối IMAP/SMTP, có thể lâu hơn 30 giây mặc định
+        timeout: 60000,
+        ...(data instanceof FormData
+          ? { headers: { "Content-Type": "multipart/form-data" } }
+          : {}),
+      },
     );
     return response.data;
   },

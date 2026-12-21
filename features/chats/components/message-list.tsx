@@ -1,5 +1,12 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { toast } from "sonner";
+import { MentionText, mentionPlainText } from "@/components/mention/mention-textarea";
+import { ZALO_REACTIONS, reactZaloPersonalMessage } from "@/services/chatwoot/zalo-personal";
 import { format, isToday, isYesterday } from "date-fns";
 import { vi } from "date-fns/locale/vi";
 import {
@@ -108,6 +115,37 @@ const isDeletedMessage = (message: ChatMessage) => {
   return deletedFlag;
 };
 
+/** Nhãn cho tin đặc biệt của kênh Zalo OA (đọc từ content_attributes do chatservice/OmniHub ghi). */
+const zaloMessageLabel = (message: ChatMessage): string | null => {
+  const attrs = message.content_attributes;
+  if (!attrs || typeof attrs !== "object") return null;
+  if (attrs.zalo_event === "user_submit_info") return "Thông tin khách gửi qua Zalo";
+  if (attrs.zalo_action === "request_user_info") return "Thẻ xin thông tin Zalo";
+  if (attrs.zalo_kind === "zbs") return "Tin ZBS đã gửi cho khách";
+  if (attrs.zalo_source === "backfill") return "Tin bổ sung từ đối chiếu Zalo";
+  if (attrs.zalo_source === "oa_sync" && attrs.zalo_event === "oa_send_template")
+    return "Tin mẫu gửi từ ngoài hệ thống (Zalo OA)";
+  if (attrs.zalo_source === "oa_sync") return "Gửi từ ngoài hệ thống (Zalo OA)";
+  if (attrs.zalo_source === "device") return "Gửi từ ứng dụng Zalo, không qua hệ thống";
+  if (attrs.zalo_source === "group_event") return "Hoạt động trong nhóm Zalo";
+  return null;
+};
+
+/** Người gửi thật của một tin trong nhóm Zalo cá nhân (contact của hội thoại là cả nhóm). */
+/** Tin của kênh Zalo cá nhân (chép từ Zalo hoặc nhân viên gửi trong hội thoại Zalo cá nhân). */
+const isZaloPersonalMessage = (message: ChatMessage): boolean => {
+  const attrs = message.content_attributes as Record<string, unknown> | null | undefined;
+  return Boolean(attrs?.zalo_personal || attrs?.zalo_msg);
+};
+
+const zaloGroupSender = (message: ChatMessage): { uid: string; name: string } | null => {
+  const raw = (message.content_attributes as Record<string, unknown> | null | undefined)?.zalo_sender;
+  if (!raw || typeof raw !== "object") return null;
+  const { uid, name } = raw as { uid?: unknown; name?: unknown };
+  if (typeof uid !== "string" || !uid) return null;
+  return { uid, name: typeof name === "string" ? name.trim() : "" };
+};
+
 const PENDING_CONFIRM_WINDOW_MS = 90_000;
 
 /** message_type: 0 = incoming, 1 = outgoing, 2 = activity, 3 = template (bot/hệ thống gửi đi). */
@@ -176,6 +214,8 @@ interface MessageListProps {
   onReplyToMessage?: (draft: ReplyDraft) => void;
   /** Tin nhắn đang gửi / thất bại (optimistic UI) */
   pendingMessages?: PendingMessage[];
+  /** Tin nhắn cần cuộn tới và làm nổi bật (từ tìm kiếm toàn cục) */
+  focusMessageId?: string | null;
 }
 
 export function MessageList({
@@ -185,7 +225,9 @@ export function MessageList({
   conversationId = null,
   onReplyToMessage,
   pendingMessages = [],
+  focusMessageId = null,
 }: MessageListProps) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const scrollViewportRef = useRef<HTMLDivElement | null>(null);
@@ -200,6 +242,10 @@ export function MessageList({
     previousScrollTop: number;
   } | null>(null);
   const [showBackToLatestButton, setShowBackToLatestButton] = useState(false);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<
+    string | null
+  >(null);
+  const handledFocusKeyRef = useRef<string | null>(null);
   const [deletedMessageIds, setDeletedMessageIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -349,9 +395,11 @@ export function MessageList({
       isInitialLoadRef.current = false;
       previousMessageCountRef.current = resolvedMessages.length;
       previousLastMessageIdRef.current = latestMessageId;
-      requestAnimationFrame(() => {
-        scrollToBottom("auto");
-      });
+      if (!focusMessageId) {
+        requestAnimationFrame(() => {
+          scrollToBottom("auto");
+        });
+      }
       return;
     }
 
@@ -439,6 +487,55 @@ export function MessageList({
     };
   }, [isFetchingNextPage, resolvedMessages]);
 
+  // Cuộn tới tin nhắn được chọn từ tìm kiếm; tải thêm trang cũ nếu chưa có.
+  useEffect(() => {
+    if (!focusMessageId || !conversationId) return;
+    const key = `${conversationId}:${focusMessageId}`;
+    if (handledFocusKeyRef.current === key) return;
+    if (isLoadingMessages) return;
+
+    const exists = resolvedMessages.some(
+      (m) => String(m.id ?? "") === focusMessageId,
+    );
+    if (!exists) {
+      if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+      else if (!hasNextPage && !isFetchingNextPage) {
+        handledFocusKeyRef.current = key; // không tìm thấy, bỏ qua
+      }
+      return;
+    }
+
+    handledFocusKeyRef.current = key;
+    let cancelled = false;
+    let clearTimer: ReturnType<typeof setTimeout> | null = null;
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        const vp = getViewport();
+        const node = vp?.querySelector<HTMLElement>(
+          `[data-message-id="${CSS.escape(focusMessageId)}"]`,
+        );
+        if (!node) return;
+        node.scrollIntoView({ block: "center", behavior: "auto" });
+        setHighlightedMessageId(focusMessageId);
+        clearTimer = setTimeout(() => setHighlightedMessageId(null), 2500);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      if (clearTimer) clearTimeout(clearTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    focusMessageId,
+    conversationId,
+    resolvedMessages,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoadingMessages,
+  ]);
+
   const handleScrollCapture = (event: React.UIEvent<HTMLDivElement>) => {
     const target = event.target;
     if (!(target instanceof HTMLDivElement)) return;
@@ -504,6 +601,9 @@ export function MessageList({
   };
 
   const getMessageSenderId = (message: ChatMessage): string => {
+    // Nhóm Zalo cá nhân: mỗi thành viên là một người gửi riêng, dù cùng một contact (nhóm)
+    const zaloSender = zaloGroupSender(message);
+    if (zaloSender) return `zalo:${zaloSender.uid}`;
     if (typeof message.sender_id === "string" && message.sender_id.length > 0) {
       return message.sender_id;
     }
@@ -515,12 +615,18 @@ export function MessageList({
 
   /** Luôn lấy tên từ payload `sender` — không dùng "Bạn"/"You". */
   const getMessageSenderName = (message: ChatMessage): string => {
+    // Tin OA gửi từ ngoài hệ thống (oa.zalo.me, công cụ khác) ghi kiểu template, người gửi trong payload là khách
+    if (message.content_attributes?.zalo_source === "oa_sync") return i18n("Zalo OA (ngoài hệ thống)");
+    // Zalo cá nhân: trong nhóm, người gửi thật nằm ở zalo_sender (contact của hội thoại là cả nhóm)
+    const zaloSender = zaloGroupSender(message);
+    if (zaloSender) return zaloSender.name || i18n("Thành viên nhóm");
+    if (message.content_attributes?.zalo_source === "device") return i18n("Gửi từ ứng dụng Zalo");
     const sender = message.sender;
     const name = sender?.available_name?.trim() || sender?.name?.trim() || "";
     if (name) return name;
     // Template (type 3) không có sender — là tin bot/hệ thống tự gửi
     if (message.message_type === 3) return "Bot";
-    return "Không rõ";
+    return i18n("Không rõ");
   };
 
   const getMessageTimestamp = (message: ChatMessage): string =>
@@ -539,7 +645,7 @@ export function MessageList({
       return format(date, "HH:mm");
     }
     if (isYesterday(date)) {
-      return `Hôm qua ${format(date, "HH:mm")}`;
+      return i18n("Hôm qua {v0}", { v0: asText(format(date, "HH:mm")) });
     }
     return format(date, "EEEE, d 'tháng' M 'năm' yyyy, HH:mm", { locale: vi });
   };
@@ -570,10 +676,10 @@ export function MessageList({
   const formatDateHeader = (dateString: string) => {
     const date = new Date(`${dateString}T12:00:00`);
     if (isToday(date)) {
-      return "Hôm nay";
+      return i18n("Hôm nay");
     }
     if (isYesterday(date)) {
-      return "Hôm qua";
+      return i18n("Hôm qua");
     }
     return format(date, "EEEE, d 'tháng' M 'năm' yyyy", { locale: vi });
   };
@@ -738,7 +844,7 @@ export function MessageList({
       <div className="relative flex-1 min-h-0 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
           <Loader2 className="size-8 animate-spin opacity-40" />
-          <p className="text-sm">Đang tải tin nhắn…</p>
+          <p className="text-sm">{i18n("Đang tải tin nhắn…")}</p>
         </div>
       </div>
     );
@@ -753,8 +859,8 @@ export function MessageList({
       <div className="relative flex-1 min-h-0 m-4">
         <EmptyData
           icon={MessageSquareOff}
-          title="Chưa có tin nhắn"
-          description="Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn đầu tiên."
+          title={i18n("Chưa có tin nhắn")}
+          description={i18n("Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn đầu tiên.")}
           showButton={false}
           className="h-full"
         />
@@ -787,7 +893,7 @@ export function MessageList({
                   className="size-3.5 animate-spin shrink-0"
                   aria-hidden
                 />
-                <span>Đang tải tin nhắn cũ…</span>
+                <span>{i18n("Đang tải tin nhắn cũ…")}</span>
               </div>
             </div>
           ) : null}
@@ -821,7 +927,7 @@ export function MessageList({
                   )}
                   <div className="flex justify-center py-1">
                     <div className="rounded-full bg-muted dark:bg-transparent px-3 py-1 text-xs text-muted-foreground border border-muted-foreground/10">
-                      {getMessageContent(message) || "Thông báo hệ thống"}
+                      {getMessageContent(message) || i18n("Thông báo hệ thống")}
                     </div>
                   </div>
                 </Fragment>
@@ -880,9 +986,12 @@ export function MessageList({
                   </div>
                 )}
                 <div
+                  data-message-id={messageId}
                   className={cn(
-                    "group flex w-full min-w-0 gap-3",
+                    "group flex w-full min-w-0 gap-3 rounded-lg transition-colors duration-500",
                     isOwnMessage && "flex-row-reverse",
+                    highlightedMessageId === messageId &&
+                      "bg-primary/10 ring-1 ring-primary/30",
                   )}
                 >
                   {!isOwnMessage && (
@@ -943,7 +1052,7 @@ export function MessageList({
                                   onReplyToMessage?.({
                                     messageId,
                                     preview:
-                                      messageContent.trim().slice(0, 280) ||
+                                      mentionPlainText(messageContent.trim()).slice(0, 280) ||
                                       (attachments.length > 0
                                         ? "Đính kèm"
                                         : ""),
@@ -952,11 +1061,39 @@ export function MessageList({
                                 }
                               >
                                 <Reply className="size-4" />
-                                Phản hồi
+                                {i18n("Phản hồi")}
                               </DropdownMenuItem>
+                              {isZaloPersonalMessage(message) && !message.private && tenantId && conversationId && (
+                                <div className="flex items-center gap-0.5 px-1 py-1" role="group" aria-label={i18n("Thả cảm xúc trên Zalo")}>
+                                  {ZALO_REACTIONS.map((reaction) => (
+                                    <button
+                                      key={reaction.icon}
+                                      type="button"
+                                      title={i18n(reaction.label)}
+                                      className="hover:bg-accent rounded-md px-1 text-lg leading-7"
+                                      onClick={async () => {
+                                        try {
+                                          const res = await reactZaloPersonalMessage(
+                                            tenantId,
+                                            Number(conversationId),
+                                            Number(messageId),
+                                            reaction.icon,
+                                          );
+                                          if (res.status_code >= 400) toast.error(res.message);
+                                          else toast.success(i18n("Đã thả {emoji} trên Zalo", { emoji: reaction.emoji }));
+                                        } catch (error: any) {
+                                          toast.error(error?.response?.data?.message ?? i18n("Chưa thả được cảm xúc"));
+                                        }
+                                      }}
+                                    >
+                                      {reaction.emoji}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
                               <DropdownMenuItem className="cursor-pointer">
                                 <Copy className="size-4" />
-                                Sao chép tin nhắn
+                                {i18n("Sao chép tin nhắn")}
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
@@ -970,7 +1107,7 @@ export function MessageList({
                                 }
                               >
                                 <Trash2 className="size-4 text-destructive" />
-                                Xóa tin nhắn
+                                {i18n("Xóa tin nhắn")}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -983,19 +1120,33 @@ export function MessageList({
                           isOwnMessage ? "order-2" : "order-1",
                           isDeleted
                             ? "bg-muted/60 text-muted-foreground italic"
-                            : isOwnMessage
-                              ? "bg-primary text-primary-foreground rounded-br-md"
-                              : "bg-muted rounded-bl-md",
+                            : message.private
+                              ? "border border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100"
+                              : isOwnMessage
+                                ? "bg-primary text-primary-foreground rounded-br-md"
+                                : "bg-muted rounded-bl-md",
                           isConsecutive && "mt-1",
                         )}
                       >
+                        {message.private && !isDeleted && (
+                          <p className="mb-1 text-xs font-semibold">
+                            {i18n("Ghi chú nội bộ, khách không thấy")}
+                          </p>
+                        )}
+                        {!isDeleted && zaloMessageLabel(message) && (
+                          <p className="mb-1 text-xs font-semibold opacity-80">
+                            {i18n(zaloMessageLabel(message) as string)}
+                          </p>
+                        )}
                         {replyParentId && !isDeleted && (
                           <div
                             className={cn(
                               "mb-2 flex min-w-0 gap-2 rounded-md px-2 py-1.5 text-left",
-                              isOwnMessage
-                                ? "bg-primary-foreground/15 border-l-4 border-primary-foreground/40"
-                                : "border-l-4 border-primary bg-black/4 dark:bg-white/6",
+                              message.private
+                                ? "border-l-4 border-amber-400 bg-amber-200/50 dark:border-amber-600 dark:bg-amber-900/40"
+                                : isOwnMessage
+                                  ? "bg-primary-foreground/15 border-l-4 border-primary-foreground/40"
+                                  : "border-l-4 border-primary bg-black/4 dark:bg-white/6",
                             )}
                           >
                             <Reply className="mt-0.5 size-3.5 shrink-0 opacity-80" />
@@ -1003,9 +1154,11 @@ export function MessageList({
                               <p
                                 className={cn(
                                   "truncate text-xs font-semibold",
-                                  isOwnMessage
-                                    ? "text-primary-foreground"
-                                    : "text-foreground",
+                                  message.private
+                                    ? "text-amber-950 dark:text-amber-100"
+                                    : isOwnMessage
+                                      ? "text-primary-foreground"
+                                      : "text-foreground",
                                 )}
                               >
                                 {quotedLabel}
@@ -1013,9 +1166,11 @@ export function MessageList({
                               <p
                                 className={cn(
                                   "line-clamp-2 text-xs",
-                                  isOwnMessage
-                                    ? "text-primary-foreground/90"
-                                    : "text-muted-foreground",
+                                  message.private
+                                    ? "text-amber-800 dark:text-amber-200/80"
+                                    : isOwnMessage
+                                      ? "text-primary-foreground/90"
+                                      : "text-muted-foreground",
                                 )}
                               >
                                 {quotedPreview}
@@ -1025,9 +1180,11 @@ export function MessageList({
                         )}
 
                         {isDeleted ? (
-                          <p>Tin nhắn đã bị xóa</p>
+                          <p>{i18n("Tin nhắn đã bị xóa")}</p>
                         ) : messageContent?.trim() ? (
-                          <p>{messageContent.trim()}</p>
+                          <p>
+                            <MentionText text={messageContent.trim()} />
+                          </p>
                         ) : null}
 
                         {attachments.length > 0 && !isDeleted && (
@@ -1041,7 +1198,7 @@ export function MessageList({
                               <MessageAttachment
                                 key={`${messageId}-attachment-${attachment.id ?? attachmentIndex}`}
                                 attachment={attachment}
-                                isOwnMessage={isOwnMessage}
+                                isOwnMessage={isOwnMessage && !message.private}
                               />
                             ))}
                           </div>
@@ -1050,9 +1207,14 @@ export function MessageList({
                         <div
                           className={cn(
                             "mt-1 flex min-w-0 items-center gap-1 text-xs",
-                            isOwnMessage
-                              ? "justify-end text-primary-foreground/70"
-                              : "text-muted-foreground",
+                            isOwnMessage && "justify-end",
+                            isDeleted
+                              ? "text-muted-foreground"
+                              : message.private
+                                ? "text-amber-800 dark:text-amber-200/80"
+                                : isOwnMessage
+                                  ? "text-primary-foreground/70"
+                                  : "text-muted-foreground",
                           )}
                         >
                           <span className="truncate font-medium opacity-90">
@@ -1099,7 +1261,7 @@ export function MessageList({
                     {pm.filesCount > 0 && (
                       <div className="flex items-center gap-1 text-xs mt-1 opacity-80">
                         <Paperclip className="size-3" />
-                        <span>{pm.filesCount} tệp đính kèm</span>
+                        <span>{pm.filesCount} {i18n("tệp đính kèm")}</span>
                       </div>
                     )}
                   </div>
@@ -1107,7 +1269,7 @@ export function MessageList({
                   {isFailed ? (
                     <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <AlertTriangle className="size-3 text-destructive" />
-                      <span className="text-destructive">Gửi thất bại</span>
+                      <span className="text-destructive">{i18n("Gửi thất bại")}</span>
                       {pm.retry && (
                         <button
                           type="button"
@@ -1115,14 +1277,14 @@ export function MessageList({
                           className="ml-1 flex items-center gap-0.5 rounded px-1 py-0.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
                         >
                           <RefreshCw className="size-3" />
-                          Thử lại
+                          {i18n("Thử lại")}
                         </button>
                       )}
                     </div>
                   ) : (
                     <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
                       <Clock className="size-3 animate-pulse" />
-                      <span>Đang gửi</span>
+                      <span>{i18n("Đang gửi")}</span>
                     </div>
                   )}
                 </div>
@@ -1143,7 +1305,7 @@ export function MessageList({
           className="absolute bottom-4 right-4 z-20 gap-1.5 rounded-full shadow-md"
         >
           <ChevronDown className="size-4" />
-          Trở lại
+          {i18n("Trở lại")}
         </Button>
       )}
       <ConfirmDialog
@@ -1151,14 +1313,14 @@ export function MessageList({
         onOpenChange={(open) => {
           if (!open) setPendingDeleteMessage(null);
         }}
-        title="Xác nhận xóa tin nhắn"
+        title={i18n("Xác nhận xóa tin nhắn")}
         description={
           pendingDeleteMessage?.isCustomer
-            ? "Tin nhắn khách sẽ bị xóa ở phía bạn và không thể khôi phục. Bạn vẫn muốn tiếp tục xóa tin nhắn này?"
-            : "Tin nhắn sẽ bị xóa và không thể khôi phục. Bạn vẫn muốn tiếp tục xóa tin nhắn này?"
+            ? i18n("Tin nhắn khách sẽ bị xóa ở phía bạn và không thể khôi phục. Bạn vẫn muốn tiếp tục xóa tin nhắn này?")
+            : i18n("Tin nhắn sẽ bị xóa và không thể khôi phục. Bạn vẫn muốn tiếp tục xóa tin nhắn này?")
         }
-        confirmText="Xóa tin nhắn"
-        cancelText="Hủy"
+        confirmText={i18n("Xóa tin nhắn")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         loading={isDeletingMessage}
         onConfirm={handleConfirmDeleteMessage}

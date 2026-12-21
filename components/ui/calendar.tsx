@@ -6,9 +6,12 @@ import {
   ChevronRightIcon,
 } from "lucide-react";
 import * as React from "react";
+import { format } from "date-fns";
+import { enUS, vi } from "date-fns/locale";
 import { DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 
 function Calendar({
@@ -23,10 +26,13 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
+  const { locale } = useLocale();
+  const dayLocale = locale === "en" ? enUS : vi;
   const defaultClassNames = getDefaultClassNames();
 
   return (
     <DayPicker
+      locale={dayLocale}
       showOutsideDays={showOutsideDays}
       className={cn(
         "bg-background group/calendar p-3 [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
@@ -37,7 +43,9 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+          date.toLocaleString(locale === "en" ? "en-US" : "vi-VN", { month: "short" }),
+        formatWeekdayName: (date) =>
+          format(date, locale === "en" ? "EEEEEE" : "EEEEE", { locale: dayLocale }),
         ...formatters,
       }}
       classNames={{

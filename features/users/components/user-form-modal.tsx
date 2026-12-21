@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -58,6 +60,7 @@ export function UserFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: UserFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -202,19 +205,19 @@ export function UserFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm người dùng
+            {i18n("Thêm người dùng")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? "Sửa người dùng" : "Thêm người dùng"}
+            {isEditMode ? i18n("Sửa người dùng") : i18n("Thêm người dùng")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin người dùng. Nhấn lưu khi hoàn tất."
-              : "Tạo tài khoản người dùng mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin người dùng. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo tài khoản người dùng mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -225,9 +228,9 @@ export function UserFormDialog({
                 name="fullname"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Họ tên người dùng</FormLabel>
+                    <FormLabel>{i18n("Họ tên người dùng")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập họ tên người dùng" {...field} />
+                      <Input placeholder={i18n("Nhập họ tên người dùng")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -240,7 +243,7 @@ export function UserFormDialog({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập địa chỉ email" {...field} />
+                      <Input placeholder={i18n("Nhập địa chỉ email")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -254,9 +257,9 @@ export function UserFormDialog({
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên đăng nhập</FormLabel>
+                    <FormLabel>{i18n("Tên đăng nhập")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên đăng nhập" {...field} />
+                      <Input placeholder={i18n("Nhập tên đăng nhập")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -268,15 +271,15 @@ export function UserFormDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Mật khẩu {isEditMode && "(Để trống nếu không đổi)"}
+                      {i18n("Mật khẩu")} {isEditMode && i18n("(Để trống nếu không đổi)")}
                     </FormLabel>
                     <FormControl>
                       <Input
                         type={isEditMode ? "password" : "text"}
                         placeholder={
                           isEditMode
-                            ? "Nhập mật khẩu mới (nếu muốn đổi)"
-                            : "Nhập mật khẩu"
+                            ? i18n("Nhập mật khẩu mới (nếu muốn đổi)")
+                            : i18n("Nhập mật khẩu")
                         }
                         {...field}
                       />
@@ -295,7 +298,7 @@ export function UserFormDialog({
                   name="tenant_id"
                   render={({ field }) => (
                     <FormItem className="col-span-2">
-                      <FormLabel>Doanh nghiệp</FormLabel>
+                      <FormLabel>{i18n("Doanh nghiệp")}</FormLabel>
                       <Select
                         onValueChange={(value) => {
                           field.onChange(value);
@@ -309,8 +312,8 @@ export function UserFormDialog({
                             <SelectValue
                               placeholder={
                                 isLoadingTenants
-                                  ? "Đang tải danh sách doanh nghiệp..."
-                                  : "Chọn doanh nghiệp"
+                                  ? i18n("Đang tải danh sách doanh nghiệp...")
+                                  : i18n("Chọn doanh nghiệp")
                               }
                             />
                           </SelectTrigger>
@@ -334,7 +337,7 @@ export function UserFormDialog({
                 name="role_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Vai trò</FormLabel>
+                    <FormLabel>{i18n("Vai trò")}</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
@@ -345,10 +348,10 @@ export function UserFormDialog({
                           <SelectValue
                             placeholder={
                               !hasTenant
-                                ? "Chọn doanh nghiệp trước"
+                                ? i18n("Chọn doanh nghiệp trước")
                                 : isLoadingRoles
-                                  ? "Đang tải vai trò..."
-                                  : "Chọn vai trò"
+                                  ? i18n("Đang tải vai trò...")
+                                  : i18n("Chọn vai trò")
                             }
                           />
                         </SelectTrigger>
@@ -371,7 +374,7 @@ export function UserFormDialog({
                 name="level_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Cấp bậc</FormLabel>
+                    <FormLabel>{i18n("Cấp bậc")}</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
@@ -382,10 +385,10 @@ export function UserFormDialog({
                           <SelectValue
                             placeholder={
                               !hasTenant
-                                ? "Chọn doanh nghiệp trước"
+                                ? i18n("Chọn doanh nghiệp trước")
                                 : isLoadingLevels
-                                  ? "Đang tải cấp bậc..."
-                                  : "Chọn cấp bậc"
+                                  ? i18n("Đang tải cấp bậc...")
+                                  : i18n("Chọn cấp bậc")
                             }
                           />
                         </SelectTrigger>
@@ -410,9 +413,9 @@ export function UserFormDialog({
               render={({ field }) => (
                 <FormItem className="flex items-center justify-between gap-4 rounded-xl border border-border/80 bg-muted/15 px-4 py-3">
                   <div className="space-y-0.5">
-                    <FormLabel>Bật webphone</FormLabel>
+                    <FormLabel>{i18n("Bật webphone")}</FormLabel>
                     <FormDescription>
-                      Cho phép người dùng sử dụng web call trên giao diện.
+                      {i18n("Cho phép người dùng sử dụng web call trên giao diện.")}
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -437,11 +440,11 @@ export function UserFormDialog({
               >
                 {isEditMode
                   ? updateUserMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật người dùng"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật người dùng")
                   : createUserMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu người dùng"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu người dùng")}
               </Button>
             </DialogFooter>
           </form>

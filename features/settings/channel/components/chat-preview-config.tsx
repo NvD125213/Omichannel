@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState } from "react";
 import { MessageSquare, Send, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -74,7 +78,7 @@ export const CHAT_PREVIEW_TEMPLATES: Record<
   },
   "omni-default": {
     id: "omni-default",
-    label: "Omni mặc định",
+    label: "Widget Omni",
     description: "Widget tự cấu hình với các tính năng bổ sung.",
     assistantName: "Hỗ trợ",
     greetingMessage: "Xin chào! Chúng tôi có thể giúp gì cho bạn?",
@@ -116,9 +120,10 @@ const FSEL_THEME = {
   shadowStrong: "rgba(110, 133, 250, 0.32)",
 } as const;
 
+/** Widget Chatwoot gốc có dòng "Powered by Chatwoot" nên không còn là lựa chọn. */
 export const CHAT_PREVIEW_VARIANT_OPTIONS = Object.values(
   CHAT_PREVIEW_TEMPLATES,
-);
+).filter((item) => item.id !== "chatwoot-default");
 
 export const CHAT_PREVIEW_REPLY_TIME_LABELS: Record<string, string> = {
   in_a_few_minutes: "Trong vài phút",
@@ -234,11 +239,8 @@ function resolveVariantId(
 
   for (const candidate of candidates) {
     const value = String(candidate ?? "").trim();
-    if (
-      value === "fsel-techie" ||
-      value === "omni-default" ||
-      value === "chatwoot-default"
-    ) {
+    // "chatwoot-default" (widget gốc) được đổi sang widget Omni
+    if (value === "fsel-techie" || value === "omni-default") {
       return value;
     }
   }
@@ -433,7 +435,7 @@ export type ChatwootEmbedCredentials = {
   websiteToken: string;
 };
 
-/** Lấy baseUrl + websiteToken từ script Chatwoot gốc. */
+/** Lấy baseUrl + websiteToken từ mã nhúng gốc. */
 export function parseChatwootEmbedScript(
   script: string,
 ): ChatwootEmbedCredentials | null {
@@ -451,50 +453,22 @@ export function getEmbedScriptFileName(
 ): string {
   if (variantId === "fsel-techie") return "fsel-techie-embed.html";
   if (variantId === "omni-default") return "omni-default-embed.html";
-  return "chatwoot-embed.html";
+  return "default-embed.html";
 }
 
-/** Sinh script nhúng theo variant — FSEL gộp config + loader thành 1 thẻ <script>. */
-export function buildChatEmbedScript(
+/** Phần cấu hình widget đổi theo form kênh (tên, ảnh, lời chào, màu). Dùng cho cả mã nhúng và cập nhật trực tiếp khung xem trước. */
+export function buildWidgetRuntimeConfig(
   variantId: ChatPreviewVariantId,
   options: {
-    baseScript: string;
     template: ChatPreviewTemplate;
     data: ChatPreviewRuntimeData;
     widgetAssetsOrigin: string;
   },
-): string {
-  const trimmedBase = options.baseScript.trim();
-
-  if (variantId === "chatwoot-default") {
-    return trimmedBase;
-  }
-
-  const credentials = parseChatwootEmbedScript(trimmedBase);
-  if (!credentials) {
-    return [
-      "<!-- Không đọc được websiteToken/baseUrl từ script Chatwoot gốc. -->",
-      "<!-- Hãy tải lại inbox hoặc dùng khung Chatwoot mặc định. -->",
-      trimmedBase,
-    ].join("\n");
-  }
-
-  const widgetScriptPath =
-    options.template.widgetScriptPath || "/inbox-widgets/fsel-techie.js";
-  const widgetScriptUrl = `${options.widgetAssetsOrigin.replace(/\/$/, "")}${widgetScriptPath}`;
+) {
   const logoUrl =
     resolveAssetUrl(options.widgetAssetsOrigin, options.data.avatarUrl) ??
     resolveAssetUrl(options.widgetAssetsOrigin, options.template.logoPath);
-
-  const config = {
-    variant: variantId,
-    baseUrl: credentials.baseUrl,
-    websiteToken: credentials.websiteToken,
-    /** Base OmniHub API (`NEXT_PUBLIC_API_BASE_URL`) — GET/POST live-chat personas */
-    omniApiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(
-      /\/$/,
-      "",
-    ),
+  return {
     assistantName: options.data.assistantName || options.template.assistantName,
     // Không fallback template khi greeting tắt / rỗng ("" là hợp lệ)
     greetingMessage:
@@ -507,6 +481,53 @@ export function buildChatEmbedScript(
         ? options.data.welcomeTagline
         : "",
     logoUrl,
+    primaryColor:
+      variantId === "fsel-techie"
+        ? FSEL_THEME.primary
+        : options.data.widgetColor || "#1f93ff",
+  };
+}
+
+/** Sinh script nhúng theo variant — FSEL gộp config + loader thành 1 thẻ <script>. */
+export function buildChatEmbedScript(
+  variantId: ChatPreviewVariantId,
+  options: {
+    baseScript: string;
+    template: ChatPreviewTemplate;
+    data: ChatPreviewRuntimeData;
+    widgetAssetsOrigin: string;
+    /** Trình chỉnh sửa giao diện: widget nhận theme qua postMessage thay vì tải từ server */
+    previewMode?: boolean;
+  },
+): string {
+  const trimmedBase = options.baseScript.trim();
+
+  if (variantId === "chatwoot-default") {
+    return trimmedBase;
+  }
+
+  const credentials = parseChatwootEmbedScript(trimmedBase);
+  if (!credentials) {
+    return [
+      "<!-- Không đọc được websiteToken/baseUrl từ mã nhúng gốc. -->",
+      "<!-- Hãy tải lại inbox hoặc dùng widget mặc định. -->",
+      trimmedBase,
+    ].join("\n");
+  }
+
+  const widgetScriptPath =
+    options.template.widgetScriptPath || "/inbox-widgets/fsel-techie.js";
+  const widgetScriptUrl = `${options.widgetAssetsOrigin.replace(/\/$/, "")}${widgetScriptPath}`;
+  const config = {
+    variant: variantId,
+    baseUrl: credentials.baseUrl,
+    websiteToken: credentials.websiteToken,
+    /** Base OmniHub API (`NEXT_PUBLIC_API_BASE_URL`) — GET/POST live-chat personas */
+    omniApiBaseUrl: (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(
+      /\/$/,
+      "",
+    ),
+    ...buildWidgetRuntimeConfig(variantId, options),
     /** Fallback khi API personas lỗi / trống */
     quickReplies: options.template.quickReplies ?? [],
     inputPlaceholder: options.template.inputPlaceholder,
@@ -516,10 +537,7 @@ export function buildChatEmbedScript(
     showUsageQuota: options.template.showUsageQuota ?? false,
     usageQuotaLabel: options.template.usageQuotaLabel ?? "",
     launcherPromptLabel: options.template.launcherPromptLabel ?? "",
-    primaryColor:
-      variantId === "fsel-techie"
-        ? FSEL_THEME.primary
-        : options.data.widgetColor || "#1f93ff",
+    ...(options.previewMode ? { previewMode: true } : {}),
   };
 
   const configJson = JSON.stringify(config, null, 2);
@@ -551,22 +569,7 @@ export function buildWidgetSandboxSrcDoc(embedScript: string) {
     ? embedScript
     : '<p class="hint">Chưa có script nhúng. Tải inbox hoặc chọn script khác.</p>';
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    html, body { margin: 0; height: 100%; background: #f4f4f5; font-family: Inter, system-ui, sans-serif; }
-    body { min-height: 28rem; }
-    .hint { margin: 0; padding: 20px 24px; color: #64748b; font-size: 13px; line-height: 1.5; }
-  </style>
-</head>
-<body>
-  <p class="hint">Trang giả lập website khách hàng. Mở bubble góc phải để thử widget.</p>
-  ${widgetMarkup}
-</body>
-</html>`;
+  return tr("<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <style>\n    html, body { margin: 0; height: 100%; background: #f4f4f5; font-family: Inter, system-ui, sans-serif; }\n    body { min-height: 28rem; }\n    .hint { margin: 0; padding: 20px 24px; color: #64748b; font-size: 13px; line-height: 1.5; }\n  </style>\n</head>\n<body>\n  <p class=\"hint\">Trang giả lập website khách hàng. Mở bubble góc phải để thử widget.</p>\n  {widgetMarkup}\n</body>\n</html>", { widgetMarkup: asText(widgetMarkup) });
 }
 
 function formatPreviewTimestamp(date = new Date()) {
@@ -595,6 +598,7 @@ function ChatPreviewLauncherBubble({
   onToggle: () => void;
   onOpen: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const isOverlay = variantId !== "chatwoot-default";
 
   return (
@@ -624,7 +628,7 @@ function ChatPreviewLauncherBubble({
             : "shadow-[0_10px_24px_rgba(15,23,42,0.18)]",
         )}
         style={{ backgroundColor: color }}
-        aria-label={isOpen ? "Đóng khung chat" : "Mở khung chat"}
+        aria-label={isOpen ? i18n("Đóng khung chat") : i18n("Mở khung chat")}
         aria-expanded={isOpen}
       >
         {isOpen ? (
@@ -653,6 +657,7 @@ function FselTechieChatPreview({
   data: ChatPreviewRuntimeData;
   onClose?: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const [showQuickReplies, setShowQuickReplies] = useState(true);
   const assistantName = data.assistantName || template.assistantName;
   const prePersonaIntro =
@@ -690,7 +695,7 @@ function FselTechieChatPreview({
           type="button"
           onClick={onClose}
           className="inline-flex size-7 items-center justify-center rounded-md text-[#7B88B8] transition-colors duration-200 hover:bg-[#EEF1FF]"
-          aria-label="Đóng"
+          aria-label={i18n("Đóng")}
         >
           <X className="size-4" />
         </button>
@@ -727,7 +732,7 @@ function FselTechieChatPreview({
                   onClick={() => setShowQuickReplies(false)}
                   className="w-full rounded-xl border border-[#D4DCFA] bg-white px-3 py-2.5 text-center text-sm font-semibold text-[#1A2456] shadow-[0_2px_8px_rgba(110,133,250,0.08)] transition-all duration-200 hover:scale-[1.005] hover:border-[#B8C4F5] hover:bg-[#EEF1FF] hover:shadow-[0_4px_14px_rgba(110,133,250,0.18)] active:scale-[0.995]"
                 >
-                  {item.label}
+                  {i18n(item.label)}
                 </button>
               ))}
             </div>
@@ -759,7 +764,7 @@ function FselTechieChatPreview({
           <button
             type="button"
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#6E85FA] text-white shadow-[0_4px_14px_rgba(110,133,250,0.32)] transition-all duration-200 hover:brightness-95 active:scale-95"
-            aria-label="Gửi tin nhắn"
+            aria-label={i18n("Gửi tin nhắn")}
           >
             <Send className="size-4" />
           </button>
@@ -776,6 +781,7 @@ function ChatwootDefaultChatPreview({
   data: ChatPreviewRuntimeData;
   onClose?: () => void;
 }) {
+  const { tx: i18n } = useLocale();
   const color = data.widgetColor || "#1f93ff";
   const assistantName = data.assistantName || "Hỗ trợ";
 
@@ -799,7 +805,7 @@ function ChatwootDefaultChatPreview({
           </p>
           {data.replyTimeLabel ? (
             <p className="truncate text-xs text-white/80">
-              Thường phản hồi {data.replyTimeLabel.toLowerCase()}
+              {i18n("Thường phản hồi")} {data.replyTimeLabel.toLowerCase()}
             </p>
           ) : null}
         </div>
@@ -807,7 +813,7 @@ function ChatwootDefaultChatPreview({
           type="button"
           onClick={onClose}
           className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-white/80 hover:bg-white/15"
-          aria-label="Đóng"
+          aria-label={i18n("Đóng")}
         >
           <X className="size-4" />
         </button>
@@ -816,10 +822,10 @@ function ChatwootDefaultChatPreview({
       <div className="min-h-70 space-y-3 bg-[#fafafa] px-4 py-4">
         <div className="rounded-xl bg-white px-3 py-3 shadow-[0_2px_8px_rgba(15,23,42,0.06)] ring-1 ring-black/8">
           <p className="text-sm font-semibold text-[#1f2937]">
-            {data.welcomeTitle?.trim() || "Xin chào"}
+            {data.welcomeTitle?.trim() || i18n("Xin chào")}
           </p>
           <p className="mt-1 text-xs leading-5 text-[#6b7280]">
-            {data.welcomeTagline?.trim() || "Chúng tôi sẵn sàng hỗ trợ bạn."}
+            {data.welcomeTagline?.trim() || i18n("Chúng tôi sẵn sàng hỗ trợ bạn.")}
           </p>
         </div>
 
@@ -842,7 +848,7 @@ function ChatwootDefaultChatPreview({
 
       <div className="border-t border-black/8 px-3 py-3">
         <div className="flex items-center gap-2 rounded-full border border-black/8 bg-[#f3f4f6] px-3 py-2 text-xs font-medium text-[#6b7280] shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]">
-          <span className="flex-1">Nhập tin nhắn...</span>
+          <span className="flex-1">{i18n("Nhập tin nhắn...")}</span>
           <span
             className="inline-flex size-6 items-center justify-center rounded-full text-white shadow-[0_2px_8px_rgba(15,23,42,0.2)]"
             style={{ backgroundColor: color }}
@@ -923,6 +929,7 @@ export function ChatPreviewVariantSelect({
   onChange: (value: ChatPreviewVariantId) => void;
   disabled?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <Select
       value={value}
@@ -930,12 +937,12 @@ export function ChatPreviewVariantSelect({
       disabled={disabled}
     >
       <SelectTrigger className="h-10 w-full border-border/80 text-sm">
-        <SelectValue placeholder="Chọn khung chat" />
+        <SelectValue placeholder={i18n("Chọn khung chat")} />
       </SelectTrigger>
       <SelectContent>
         {CHAT_PREVIEW_VARIANT_OPTIONS.map((item) => (
           <SelectItem key={item.id} value={item.id} className="text-sm">
-            {item.label}
+            {i18n(item.label)}
           </SelectItem>
         ))}
       </SelectContent>

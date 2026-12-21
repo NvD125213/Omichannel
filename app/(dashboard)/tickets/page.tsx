@@ -1,13 +1,25 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
+
+import {
+  ActiveFilterChips,
+  type ActiveFilterChip,
+} from "@/components/active-filter-chips";
 import { AppBreadcrumb } from "@/components/breadcrumb";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DataTable } from "@/features/tickets/ticket-list/components/ticket-list-data-table";
 import { TicketCreateSheet } from "@/features/tickets/ticket-list/components/ticket-sheet-sidebar";
 import type { Ticket } from "@/features/tickets/ticket-list/utils/ticket-schema";
 import {
+  useAssignTicket,
   useDeleteTicket,
   useGetTickets,
+  useUpdateTicket,
 } from "@/hooks/ticket/ticket-list/use-ticket-list";
 import { useGetTags } from "@/hooks/tag/use-tag-ticket";
 import { IconReportMoney } from "@tabler/icons-react";
@@ -28,6 +40,7 @@ import {
   ListTodo,
   Signal,
   PlusCircle,
+  TimerOff,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -46,10 +59,16 @@ import {
 } from "@/components/navigation-rail-filter";
 import { ProtectedRoute } from "@/components/protected-route";
 import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
+import { track } from "@/lib/track";
 import { TicketKanbanBoard } from "@/features/tickets/ticket-list/components/ticket-kanban-board";
-import { useUpdateTicket } from "@/hooks/ticket/ticket-list/use-ticket-list";
-import type { ActionTicketRequest } from "@/services/ticket/tickets/action-tickets";
+import { useStatusTicket } from "@/hooks/ticket/ticket-list/use-ticket-list";
+import {
+  getSlaLabel,
+  TicketSlaFilter,
+} from "@/features/tickets/ticket-sla/components/ticket-sla-badge";
 import { Button } from "@/components/ui/button";
+import type { ActionTicketRequest } from "@/services/ticket/tickets/action-tickets";
 
 export enum TicketStatus {
   PENDING = "pending",
@@ -77,6 +96,14 @@ const STATUS_COLUMN_OPTIONS: ColumnOption[] = [
   { id: TicketStatus.RESOLVED, label: "Đã giải quyết" },
   { id: TicketStatus.CLOSED, label: "Đã đóng" },
   { id: TicketStatus.CANCELLED, label: "Đã hủy" },
+];
+
+const TICKET_VIEWS = [
+  { id: "all", label: "Tất cả" },
+  { id: "mine", label: "Của tôi" },
+  { id: "unassigned", label: "Chưa giao" },
+  { id: "at_risk", label: "Sắp trễ SLA" },
+  { id: "breached", label: "Đã trễ SLA" },
 ];
 
 // Status options với icons
@@ -124,13 +151,19 @@ const priorityOptions: FilterOption[] = [
  * Chỉ được render khi đã qua lớp bảo mật
  */
 function TicketListPageContent() {
+  const { tx: i18n } = useLocale();
   // State để quản lý delete dialog
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingTicket, setDeletingTicket] = useState<Ticket | null>(null);
 
   // View mode state
   const [viewMode, setViewMode] = useState<"list" | "kanban">("kanban");
-  const { mutateAsync: updateTicket } = useUpdateTicket();
+  // Kanban chia ticket cho nhiều cột nên cần tải nhiều hơn một trang của bảng
+  const [kanbanPageSize, setKanbanPageSize] = useState(100);
+  const { mutateAsync: updateTicketStatus } = useStatusTicket();
+  const { mutate: assignTicket } = useAssignTicket();
+  const { mutate: updateTicket } = useUpdateTicket();
+  const { user } = useAuth();
 
   // State để quản lý edit sheet
   const [editSheetOpen, setEditSheetOpen] = useState(false);
@@ -152,6 +185,8 @@ function TicketListPageContent() {
     created_by: StringParam,
     assigned_to: StringParam,
     tag_ids: ArrayParam,
+    sla_status: StringParam,
+    view: StringParam,
   });
 
   // Set default query params in URL on mount
@@ -175,15 +210,22 @@ function TicketListPageContent() {
   // Fetch tickets with query params
   const { data, isLoading } = useGetTickets({
     page: query.page,
-    page_size: query.page_size,
+    page_size: viewMode === "kanban" ? kanbanPageSize : query.page_size,
     code: query.code || undefined,
     status: query.status || undefined,
     priority: query.priority || undefined,
     template_id: query.template_id || undefined,
     flow_id: query.flow_id || undefined,
     created_by: query.created_by || undefined,
-    assigned_to: query.assigned_to || undefined,
+    assigned_to:
+      query.view === "mine" ? user?.id : query.assigned_to || undefined,
+    unassigned: query.view === "unassigned" || undefined,
     tag_ids: query.tag_ids || undefined,
+    sla_status:
+      query.view === "at_risk" || query.view === "breached"
+        ? query.view
+        : query.sla_status || undefined,
+    with_status_counts: viewMode === "kanban" || undefined,
   });
 
   const tickets: Ticket[] = useMemo(
@@ -219,32 +261,17 @@ function TicketListPageContent() {
     ticket: Ticket,
     newStatus: string,
   ) => {
-    if (!ticket.id) return;
+    if (!ticket.id) return false;
 
+    // Hook đã toast lý do từ chối; chỉ cần báo kết quả để Kanban hoàn tác
     try {
-      const payload: ActionTicketRequest = {
-        assigned_to: ticket.assigned_to || "",
-        description: ticket.description || "",
-        extension_data: Array.isArray(ticket.extension_data)
-          ? ticket.extension_data.reduce(
-              (acc, item) => {
-                if (item.key) acc[item.key] = item.value || "";
-                return acc;
-              },
-              {} as Record<string, string>,
-            )
-          : {},
-        priority: ticket.priority || "",
-        status: newStatus,
-        tag_ids: (ticket.tags || [])
-          .map((t) => t.id)
-          .filter((id): id is string => !!id),
-        template_id: ticket.template_id || "",
-        title: ticket.title,
-      };
-      await updateTicket({ id: ticket.id, payload });
-    } catch (error) {
-      console.error("Failed to update ticket priority", error);
+      const response = await updateTicketStatus({
+        id: ticket.id,
+        payload: { status: newStatus },
+      });
+      return response.status_code < 400;
+    } catch {
+      return false;
     }
   };
 
@@ -290,9 +317,34 @@ function TicketListPageContent() {
       created_by: undefined,
       assigned_to: undefined,
       tag_ids: undefined,
+      sla_status: undefined,
+      view: undefined,
       page: 1,
     });
   };
+
+  const handleAssignToMe = (ticket: Ticket) => {
+    if (ticket.id && user?.id) {
+      track("kanban_quick_action");
+      assignTicket({ id: ticket.id, payload: { assigned_to: user.id } });
+    }
+  };
+
+  const handleChangePriority = (ticket: Ticket, priority: string) => {
+    if (ticket.id) {
+      track("kanban_quick_action");
+      updateTicket({
+        id: ticket.id,
+        payload: { priority } as ActionTicketRequest,
+      });
+    }
+  };
+
+  // Phím N tạo ticket (bộ phím tắt chung tự bỏ qua khi đang gõ trong ô nhập)
+  useShortcut("tickets.new", () => {
+    setEditingTicket(null);
+    setEditSheetOpen(true);
+  });
 
   const handleRailLayoutTransition = useCallback((animating: boolean) => {
     setRailLayoutAnimating(animating);
@@ -304,7 +356,18 @@ function TicketListPageContent() {
   );
 
   const handleKanbanPageSizeChange = useCallback(
-    (page_size: number) => setQuery({ page_size, page: 1 }),
+    (pageSize: number) => {
+      setKanbanPageSize(pageSize);
+      setQuery({ page: 1 });
+    },
+    [setQuery],
+  );
+
+  const handleViewModeChange = useCallback(
+    (mode: "list" | "kanban") => {
+      setViewMode(mode);
+      setQuery({ page: 1 });
+    },
     [setQuery],
   );
 
@@ -312,6 +375,56 @@ function TicketListPageContent() {
     () => (query.tag_ids || []).filter((id): id is string => id !== null),
     [query.tag_ids],
   );
+
+  const optionLabel = (options: FilterOption[], value: string) =>
+    options.find((option) => option.value === value)?.label ?? value;
+
+  const activeChips: ActiveFilterChip[] = [
+    ...(query.code
+      ? [
+          {
+            key: "code",
+            label: `Mã: ${query.code}`,
+            onRemove: () => handleSearchChange(""),
+          },
+        ]
+      : []),
+    ...(query.status
+      ? [
+          {
+            key: "status",
+            label: optionLabel(statusOptions, query.status),
+            onRemove: () => handleStatusChange(""),
+          },
+        ]
+      : []),
+    ...(query.priority
+      ? [
+          {
+            key: "priority",
+            label: `Ưu tiên: ${optionLabel(priorityOptions, query.priority)}`,
+            onRemove: () => handlePriorityChange(""),
+          },
+        ]
+      : []),
+    ...(query.sla_status
+      ? [
+          {
+            key: "sla",
+            label: `SLA: ${getSlaLabel(query.sla_status)}`,
+            onRemove: () => setQuery({ sla_status: undefined, page: 1 }),
+          },
+        ]
+      : []),
+    ...selectedTagIds.map((tagId) => ({
+      key: `tag-${tagId}`,
+      label: tagItems.find((tag) => tag.id === tagId)?.label ?? "Tag",
+      onRemove: () => handleTagRemove(tagId),
+    })),
+  ];
+
+  const loadedCount = tickets.length;
+  const totalCount = data?.data?.total ?? 0;
 
   const handleColumnVisibilityChange = (columnId: string, visible: boolean) => {
     setColumnVisibility((prev) => ({
@@ -324,9 +437,10 @@ function TicketListPageContent() {
     <div className="flex h-full bg-transparent relative">
       {/* Navigation Rail Filter */}
       <NavigationRailFilter
-        searchPlaceholder="Tìm kiếm theo mã ticket..."
+        searchPlaceholder={i18n("Tìm kiếm theo mã ticket...")}
         onSearchChange={handleSearchChange}
         searchDebounceMs={500}
+        appliedSearch={query.code ?? ""}
         selectLabel="Trạng thái"
         selectPlaceholder="Chọn trạng thái"
         selectOptions={statusOptions}
@@ -347,31 +461,45 @@ function TicketListPageContent() {
         onApplyFilters={() => {}}
         orientation={"vertical"}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={handleViewModeChange}
         columnOptions={viewMode === "kanban" ? STATUS_COLUMN_OPTIONS : undefined}
         columnVisibility={columnVisibility}
         onColumnVisibilityChange={handleColumnVisibilityChange}
         kanbanPage={query.page ?? 1}
-        kanbanPageSize={query.page_size ?? 10}
+        kanbanPageSize={kanbanPageSize}
         kanbanTotalPages={data?.data?.total_pages ?? 1}
         kanbanTotal={data?.data?.total ?? 0}
         onKanbanPageChange={handleKanbanPageChange}
         onKanbanPageSizeChange={handleKanbanPageSizeChange}
         onLayoutTransitionChange={handleRailLayoutTransition}
+        extraActiveFilterCount={query.sla_status ? 1 : 0}
+        extraPanelContent={
+          <div className="space-y-2">
+            <label className="text-foreground flex items-center gap-2 text-sm font-medium">
+              <TimerOff className="text-muted-foreground size-4" />
+              SLA
+            </label>
+            <TicketSlaFilter
+              className="h-10 w-full"
+              value={query.sla_status || undefined}
+              onChange={(value) => setQuery({ sla_status: value, page: 1 })}
+            />
+          </div>
+        }
       />
 
       {/* Main Content */}
       <div
         className={cn(
-          "min-w-0 flex-1 space-y-8 text-foreground animate-in fade-in duration-500 overflow-auto",
+          "min-w-0 flex-1 text-foreground animate-in fade-in duration-500 overflow-auto",
           railLayoutAnimating && "pointer-events-none",
         )}
       >
-        <div className="@container/main px-4 py-4 lg:px-6 space-y-6 h-full flex flex-col">
+        <div className="@container/main px-4 py-3 lg:px-6 gap-3 h-full flex flex-col">
           <div className="flex items-center justify-between shrink-0">
             <AppBreadcrumb
               items={[
-                { label: "Home", href: "/", icon: <Home className="size-4" /> },
+                { label: "Trang chủ", href: "/", icon: <Home className="size-4" /> },
                 {
                   label: "Quản lý ticket",
                   href: "/tickets",
@@ -381,30 +509,71 @@ function TicketListPageContent() {
             />
           </div>
 
-          {/* Data toolbar: hiển thị ở Kanban (List đã có toolbar bên trong DataTable) */}
-          {viewMode === "kanban" && (
-            <div className="flex flex-col sm:flex-row gap-4 shrink-0">
-              <div className="flex flex-1 items-center gap-2">
-                <h2 className="text-lg font-semibold text-foreground">
-                  Quản lý Ticket
-                </h2>
-              </div>
-              <div className="flex items-center gap-2 justify-end">
+          <div
+            role="group"
+            aria-label={i18n("Chế độ xem ticket")}
+            className="flex shrink-0 flex-wrap gap-1"
+          >
+            {TICKET_VIEWS.map((view) => {
+              const active = (query.view ?? "all") === view.id;
+              return (
                 <Button
+                  key={view.id}
+                  type="button"
                   size="sm"
-                  className="h-8 gap-1"
+                  variant={active ? "secondary" : "ghost"}
+                  aria-pressed={active}
+                  className="h-8 px-3 text-xs sm:h-7 sm:px-2.5"
                   onClick={() => {
-                    setEditingTicket(null);
-                    setEditSheetOpen(true);
+                    if (view.id !== "all") track("ticket_view_used");
+                    setQuery({
+                      view: view.id === "all" ? undefined : view.id,
+                      page: 1,
+                    });
                   }}
                 >
-                  <PlusCircle className="size-3.5" />
-                  <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                    Thêm mới
-                  </span>
+                  {i18n(view.label)}
                 </Button>
-              </div>
+              );
+            })}
+          </div>
+
+          {/* Data toolbar: List đã có toolbar bên trong DataTable */}
+          {viewMode === "kanban" && (
+            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="text-foreground text-lg font-semibold">
+                {i18n("Quản lý Ticket")}
+              </h2>
+              <span className="text-muted-foreground text-sm">
+                {totalCount > loadedCount
+                  ? i18n("Đang hiện {loadedCount}/{totalCount} ticket, chuyển trang trong Bộ lọc", { loadedCount: asText(loadedCount), totalCount: asText(totalCount) })
+                  : i18n("{n} ticket", { n: asText(totalCount) })}
+              </span>
+              <ActiveFilterChips
+                chips={activeChips}
+                onClearAll={handleClearFilters}
+              />
+              <Button
+                size="sm"
+                className="ml-auto h-8 gap-1"
+                title={i18n("Phím tắt: N")}
+                onClick={() => {
+                  setEditingTicket(null);
+                  setEditSheetOpen(true);
+                }}
+              >
+                <PlusCircle className="size-3.5" />
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                  {i18n("Thêm mới")}
+                </span>
+              </Button>
             </div>
+          )}
+          {viewMode === "list" && (
+            <ActiveFilterChips
+              chips={activeChips}
+              onClearAll={handleClearFilters}
+            />
           )}
 
           <div
@@ -432,6 +601,11 @@ function TicketListPageContent() {
                 onDeleteTicket={handleDeleteTicket}
                 onEditTicket={handleEditTicket}
                 visibleStatuses={columnVisibility}
+                statusCounts={
+                  query.status ? undefined : data?.data?.status_counts
+                }
+                onAssignToMe={handleAssignToMe}
+                onChangePriority={handleChangePriority}
               />
             )}
           </div>
@@ -441,15 +615,15 @@ function TicketListPageContent() {
         <ConfirmDialog
           open={deleteDialogOpen}
           onOpenChange={setDeleteDialogOpen}
-          title="Xóa Ticket"
+          title={i18n("Xóa Ticket")}
           description={
             <span>
-              Bạn có chắc chắn muốn xóa ticket{" "}
+              {i18n("Bạn có chắc chắn muốn xóa ticket")}{" "}
               <span className="font-semibold">{deletingTicket?.code}</span>?
             </span>
           }
-          confirmText="Xóa"
-          cancelText="Hủy"
+          confirmText={i18n("Xóa")}
+          cancelText={i18n("Hủy")}
           onConfirm={handleConfirmDelete}
           confirmVariant="destructive"
         />

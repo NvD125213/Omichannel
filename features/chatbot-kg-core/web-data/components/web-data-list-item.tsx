@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { DotIcon, Eye, Globe, Loader2, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +65,7 @@ export function WebDataListItem({
   onView,
   onCrawlUpdate,
 }: WebDataListItemProps) {
+  const { tx: i18n } = useLocale();
   const { handleRefresh, isRefreshing, showProgress, progressLabel } =
     useWebCrawlJobMonitor({
       graphId,
@@ -109,7 +112,7 @@ export function WebDataListItem({
               title={timestamp}
             >
               <DotIcon className="size-3.5" />
-              <span className="font-medium text-foreground">Ngày tạo: </span>
+              <span className="font-medium text-foreground">{i18n("Ngày tạo:")} </span>
               {displayTime.datetime}
             </time>
           ) : null}
@@ -130,7 +133,7 @@ export function WebDataListItem({
 
         {statItems.map((item) => (
           <span key={item.key} className={item.pillClass}>
-            {item.label} {item.value}
+            {i18n(item.label)} {item.value}
           </span>
         ))}
       </div>
@@ -138,15 +141,15 @@ export function WebDataListItem({
       <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-xs leading-relaxed text-muted-foreground/85">
-            {maxPages != null ? <span>Giới hạn {maxPages} trang</span> : null}
+            {maxPages != null ? <span>{i18n("Giới hạn")} {maxPages} trang</span> : null}
             {maxPages != null && crawl.config?.max_depth != null ? (
               <span> · </span>
             ) : null}
             {crawl.config?.max_depth != null ? (
-              <span>Độ sâu {crawl.config.max_depth}</span>
+              <span>{i18n("Độ sâu")} {crawl.config.max_depth}</span>
             ) : null}
             {(crawl.config?.approved_urls?.length ?? 0) > 0 ? (
-              <span> · {crawl.config!.approved_urls!.length} URL duyệt</span>
+              <span> · {crawl.config!.approved_urls!.length} {i18n("URL duyệt")}</span>
             ) : null}
           </p>
 
@@ -174,7 +177,7 @@ export function WebDataListItem({
             ) : (
               <RefreshCw className="size-3.5" />
             )}
-            Làm mới
+            {i18n("Làm mới")}
           </Button>
           <Button
             type="button"
@@ -192,7 +195,7 @@ export function WebDataListItem({
 
       {crawl.error_message ? (
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-rose-600/80 dark:text-rose-400/80">
-          <span className="font-medium">Lỗi: </span>
+          <span className="font-medium">{i18n("Lỗi:")} </span>
           {crawl.error_message}
         </p>
       ) : null}

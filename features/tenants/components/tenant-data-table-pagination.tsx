@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { Table } from "@tanstack/react-table";
 import {
   ChevronLeft,
@@ -40,6 +42,7 @@ export function TenantTablePagination<TData>({
   onPageChange,
   onPageSizeChange,
 }: TenantTablePaginationProps<TData>) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination?.total_pages || table.getPageCount();
   const pageSize =
     pagination?.page_size || table.getState().pagination.pageSize;
@@ -97,13 +100,12 @@ export function TenantTablePagination<TData>({
   return (
     <div className="flex items-center justify-between px-4">
       <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
-        {table.getFilteredSelectedRowModel().rows.length} doanh nghiệp được
-        chọn.
+        {table.getFilteredSelectedRowModel().rows.length} {i18n("doanh nghiệp được chọn.")}
       </div>
       <div className="flex w-full items-center gap-8 lg:w-fit">
         <div className="hidden items-center gap-2 lg:flex">
           <Label htmlFor="rows-per-page" className="text-sm font-medium">
-            Số hàng trên mỗi trang
+            {i18n("Số hàng trên mỗi trang")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -126,7 +128,7 @@ export function TenantTablePagination<TData>({
           </Select>
         </div>
         <div className="flex w-fit items-center justify-center text-sm font-medium">
-          Trang {currentPage} trên {totalPages}
+          Trang {currentPage} {i18n("trên")} {totalPages}
         </div>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Button
@@ -135,7 +137,7 @@ export function TenantTablePagination<TData>({
             onClick={handleFirstPage}
             disabled={!canPreviousPage}
           >
-            <span className="sr-only">Trang đầu tiên</span>
+            <span className="sr-only">{i18n("Trang đầu tiên")}</span>
             <ChevronsLeft />
           </Button>
           <Button
@@ -145,7 +147,7 @@ export function TenantTablePagination<TData>({
             onClick={handlePreviousPage}
             disabled={!canPreviousPage}
           >
-            <span className="sr-only">Trang trước</span>
+            <span className="sr-only">{i18n("Trang trước")}</span>
             <ChevronLeft />
           </Button>
           <Button
@@ -165,7 +167,7 @@ export function TenantTablePagination<TData>({
             onClick={handleLastPage}
             disabled={!canNextPage}
           >
-            <span className="sr-only">Trang cuối cùng</span>
+            <span className="sr-only">{i18n("Trang cuối cùng")}</span>
             <ChevronsRight />
           </Button>
         </div>

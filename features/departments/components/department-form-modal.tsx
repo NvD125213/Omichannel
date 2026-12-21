@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -54,6 +56,7 @@ export function DepartmentFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: DepartmentFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -121,19 +124,19 @@ export function DepartmentFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm phòng ban
+            {i18n("Thêm phòng ban")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? "Sửa phòng ban" : "Thêm phòng ban"}
+            {isEditMode ? i18n("Sửa phòng ban") : i18n("Thêm phòng ban")}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin phòng ban. Nhấn lưu khi hoàn tất."
-              : "Tạo phòng ban mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin phòng ban. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo phòng ban mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -145,9 +148,9 @@ export function DepartmentFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên phòng ban</FormLabel>
+                    <FormLabel>{i18n("Tên phòng ban")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên phòng ban" {...field} />
+                      <Input placeholder={i18n("Nhập tên phòng ban")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -160,9 +163,9 @@ export function DepartmentFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mô tả</FormLabel>
+                    <FormLabel>{i18n("Mô tả")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập mô tả" {...field} />
+                      <Input placeholder={i18n("Nhập mô tả")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -182,11 +185,11 @@ export function DepartmentFormDialog({
               >
                 {isEditMode
                   ? updateRoleMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật phòng ban"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật phòng ban")
                   : createRoleMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu phòng ban"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu phòng ban")}
               </Button>
             </DialogFooter>
           </form>

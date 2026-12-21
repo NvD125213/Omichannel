@@ -1,13 +1,16 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   clearTokens,
   getAccessToken,
   isAuthenticated as checkAuthenticated,
-  setTokens,
+  setAccessToken,
 } from "@/lib/auth";
 import { loginApi } from "@/services/auth/sign-in";
 import { logoutApi } from "@/services/auth/log-out";
+import { twoFactorLoginApi } from "@/services/auth/two-factor";
 import { User } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import {
@@ -54,6 +57,10 @@ interface AuthContextType {
     name_tenant: string,
     username: string,
     password: string,
+  ) => Promise<{ challengeToken: string } | null>;
+  completeTwoFactorLogin: (
+    challengeToken: string,
+    code: string,
   ) => Promise<void>;
   logout: () => Promise<void>;
   permissions: Permission[];
@@ -61,6 +68,8 @@ interface AuthContextType {
   hasAnyPermission: (permissions: Permission[]) => boolean;
   hasAllPermissions: (permissions: Permission[]) => boolean;
   isPlatformAdmin: boolean;
+  /** Hệ thống tenant được dùng; thiếu key nghĩa là bật. */
+  modules: Record<string, boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -94,6 +103,7 @@ function createUserFromMe(meData: {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
   const isLoggingOutRef = useRef(false);
@@ -117,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [meData?.permissions],
   );
   const isPlatformAdmin = meData?.is_platform_admin === true;
+  const modules = useMemo(() => meData?.modules ?? {}, [meData?.modules]);
 
   const isConnectionError =
     hasToken && isError && isNetworkAuthError(error);
@@ -172,8 +183,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       // Gọi API trước khi xóa token — logout cần Bearer access token
       await logoutApi();
-    } catch (error) {
-      console.error("Logout API failed:", error);
+    } catch {
+      // Vẫn xóa phiên phía client dù API lỗi
     } finally {
       clearTokens();
       await clearSessionClientCache(queryClient);
@@ -181,11 +192,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [router, queryClient]);
 
-  const login = useCallback(
-    async (name_tenant: string, username: string, password: string) => {
-      isLoggingOutRef.current = false;
-      const response = await loginApi({ name_tenant, username, password });
-      setTokens(response.data.access_token, response.data.refresh_token);
+  const startSession = useCallback(
+    async (accessToken: string) => {
+      setAccessToken(accessToken);
       // Đảm bảo không còn data tài khoản cũ trước khi fetch /me
       await clearSessionClientCache(queryClient);
       await queryClient.fetchQuery({
@@ -196,14 +205,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const login = useCallback(
+    async (name_tenant: string, username: string, password: string) => {
+      isLoggingOutRef.current = false;
+      const response = await loginApi({ name_tenant, username, password });
+      if (response.data.two_factor_required && response.data.challenge_token) {
+        return { challengeToken: response.data.challenge_token };
+      }
+      if (!response.data.access_token) {
+        throw new Error("Không nhận được phiên đăng nhập");
+      }
+      await startSession(response.data.access_token);
+      return null;
+    },
+    [startSession],
+  );
+
+  const completeTwoFactorLogin = useCallback(
+    async (challengeToken: string, code: string) => {
+      isLoggingOutRef.current = false;
+      const response = await twoFactorLoginApi(challengeToken, code);
+      await startSession(response.data.access_token);
+    },
+    [startSession],
+  );
+
   useLayoutEffect(() => {
     if (!isError || !getAccessToken() || isLoggingOutRef.current) return;
     if (isNetworkAuthError(error)) return;
     if (sessionInvalidatedRef.current) return;
 
     sessionInvalidatedRef.current = true;
-    console.error("Session validation failed");
-    toast.error("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
+    toast.error(i18n("Phiên đăng nhập không hợp lệ hoặc đã hết hạn"));
     void logout();
   }, [error, isError, logout]);
 
@@ -217,12 +250,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isConnectionError,
         retryAuth,
         login,
+        completeTwoFactorLogin,
         logout,
         permissions,
         hasPermission,
         hasAnyPermission,
         hasAllPermissions,
         isPlatformAdmin,
+        modules,
       }}
     >
       {children}

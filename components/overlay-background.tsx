@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useState, type ReactNode } from "react";
 import { Construction } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +44,7 @@ export function OverlayBackground({
   className,
   storageKey = DEFAULT_STORAGE_KEY,
 }: OverlayBackgroundProps) {
+  const { tx: i18n } = useLocale();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -72,20 +75,20 @@ export function OverlayBackground({
               id="overlay-background-title"
               className="mt-4 text-base font-semibold tracking-tight"
             >
-              {title}
+              {i18n(title)}
             </h2>
             <p
               id="overlay-background-message"
               className="text-muted-foreground mt-2 text-sm leading-6 text-pretty"
             >
-              {message}
+              {i18n(message)}
             </p>
             <Button
               type="button"
               className="mt-5 cursor-pointer"
               onClick={handleContinue}
             >
-              {actionLabel}
+              {i18n(actionLabel)}
             </Button>
           </div>
         </div>

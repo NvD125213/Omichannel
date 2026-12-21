@@ -1,34 +1,53 @@
-FROM node:20-bullseye-slim
+FROM node:20-bookworm-slim AS deps
 
 WORKDIR /app
 
-# procps: tiện debug; ca-certificates: HTTPS khi npm
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends procps ca-certificates \
-  && rm -rf /var/lib/apt/lists/* \
-  && npm install -g pm2@latest
-
-ENV NODE_ENV=production
 ENV HUSKY=0
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
 
-# Copy file cấu hình phụ thuộc trước để tận dụng layer cache
-COPY package.json package-lock.json* ./
-COPY ecosystem.config.cjs ./
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY package.json package-lock.json ./
+RUN npm ci
 
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
-  && sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
-  && mkdir -p /app/logs \
-  && npm i \
-  && (npm audit fix || true)
 
-# Source code (build chạy lại trong entrypoint khi container start/redeploy)
+FROM node:20-bookworm-slim AS builder
+
+WORKDIR /app
+
+# NEXT_PUBLIC_* được nhúng vào bundle lúc build, đổi giá trị phải build lại image
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_CGV_API_KEY
+
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL \
+    NEXT_PUBLIC_CGV_API_KEY=$NEXT_PUBLIC_CGV_API_KEY \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NODE_ENV=production
+
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN mkdir -p /app/logs \
-  && sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh
+RUN npm run build
+
+
+FROM node:20-bookworm-slim AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+  && chmod +x /usr/local/bin/docker-entrypoint.sh
+
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+
+USER node
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then((r)=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
 
 ENTRYPOINT ["docker-entrypoint.sh"]

@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   File,
   FileArchive,
@@ -13,18 +17,40 @@ import {
   Reply,
   Send,
   Smile,
+  StickyNote,
   X,
+  Sparkles,
+  Zap,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AiThinking } from "@/components/ai-thinking";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { useTypewriter } from "@/hooks/use-typewriter";
+import { useMatchMedia } from "@/hooks/use-match-media";
+import { useConversationAssist } from "@/hooks/chatwoot/use-conversation-assist";
+import { MentionTextarea, useMentionRegistry } from "@/components/mention/mention-textarea";
+import { publicGroupApi } from "@/services/chatwoot/zalo-personal";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import {
   useCreateTenantConversationMessage,
   useToggleTenantConversationTyping,
 } from "@/hooks/chatwoot/use-chatwoot";
+import { useCannedResponses } from "@/hooks/chatwoot/use-canned-responses";
+import type { CannedResponse } from "@/services/chatwoot/canned-responses";
 import EmojiPicker from "emoji-picker-react";
 import type { ReplyDraft } from "../utils/types";
+import {
+  getDraft,
+  getPrivateMode,
+  setDraft,
+  setPrivateMode,
+} from "../utils/chat-drafts";
+
+// Dấu / ở đầu từ đang gõ mở danh sách mẫu; "http://" không khớp vì / đứng sau ký tự khác
+const CANNED_TRIGGER = /(?:^|\s)\/([^\s/]*)$/;
+const MAX_CANNED_MATCHES = 8;
 
 // ─── file type helpers ────────────────────────────────────────────────────────
 
@@ -129,12 +155,36 @@ interface StagedFile {
   previewUrl: string | null; // object URL for images
 }
 
+// ─── tệp đính kèm đang chờ gửi, giữ theo từng hội thoại ───────────────────────
+
+const MAX_STAGED_DRAFTS = 6;
+/** Khóa `tenantId:conversationId` → tệp đã chọn nhưng chưa gửi. Chỉ ở bộ nhớ, giữ vài hội thoại gần nhất. */
+const stagedFileDrafts = new Map<string, StagedFile[]>();
+
+function saveStagedFiles(key: string, files: StagedFile[]) {
+  stagedFileDrafts.delete(key); // xóa rồi thêm lại để đưa về cuối (mới nhất)
+  if (files.length === 0) return;
+  stagedFileDrafts.set(key, files);
+
+  while (stagedFileDrafts.size > MAX_STAGED_DRAFTS) {
+    const oldestKey = stagedFileDrafts.keys().next().value as string;
+    stagedFileDrafts.get(oldestKey)?.forEach((file) => {
+      if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+    });
+    stagedFileDrafts.delete(oldestKey);
+  }
+}
+
 // ─── component ────────────────────────────────────────────────────────────────
 
 interface MessageInputProps {
   tenantId: string;
   conversationId: string;
   onSendMessage: (content: string) => void;
+  /** Tên khách để điền {{ten}} trong tin nhắn nhanh */
+  contactName?: string;
+  /** Hội thoại là nhóm Zalo cá nhân: gõ @ để nhắc thành viên nhóm (tin gửi đi), đồng nghiệp (ghi chú nội bộ) */
+  isZaloGroup?: boolean;
   disabled?: boolean;
   placeholder?: string;
   replyDraft?: ReplyDraft | null;
@@ -153,6 +203,8 @@ export function MessageInput({
   tenantId,
   conversationId,
   onSendMessage,
+  contactName,
+  isZaloGroup = false,
   disabled = false,
   placeholder = "Nhập tin nhắn...",
   replyDraft = null,
@@ -160,11 +212,49 @@ export function MessageInput({
   onBeforeSend,
   onSendResult,
 }: MessageInputProps) {
-  const [message, setMessage] = useState("");
-  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-
+  const { tx: i18n } = useLocale();
+  // Màn hình trò chuyện gắn `key` theo hội thoại nên mỗi hội thoại có một ô soạn riêng; nháp và tệp
+  // đính kèm được khôi phục từ nơi lưu theo hội thoại, tránh gửi nhầm nội dung gõ dở cho khách khác.
+  const draftKey = `${tenantId}:${conversationId}`;
+  const [message, setMessage] = useState(() => getDraft(tenantId, conversationId));
+  const { type: typeMessage, stop: stopTyping } = useTypewriter(setMessage);
+  // Điện thoại / máy cảm ứng: Enter xuống dòng (bàn phím ảo không có Shift), gửi bằng nút Gửi
+  const isTouchInput = useMatchMedia("(pointer: coarse)");
+  const numericConversationId = Number(conversationId);
+  const canSuggest = Number.isInteger(numericConversationId);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const suggestReply = useConversationAssist<{ text: string }>(
+    tenantId,
+    numericConversationId,
+    "suggest_reply",
+    (data) => {
+      typeMessage(data.text);
+      textareaRef.current?.focus();
+    },
+  );
+  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>(
+    () => stagedFileDrafts.get(draftKey) ?? [],
+  );
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  // Giữ chế độ ghi chú khi đổi hội thoại: gửi nhầm thành ghi chú ít hại hơn lộ ghi chú cho khách
+  const [isPrivate, setIsPrivate] = useState(getPrivateMode);
+  const mentions = useMentionRegistry();
+  // Thành viên nhóm Zalo để gợi ý khi trả lời trong nhóm (trang đầu, trưởng/phó nhóm đứng trước)
+  const { data: zaloMembers } = useQuery({
+    queryKey: ["zalo-group", "public", tenantId, conversationId, "mention-members"],
+    enabled: isZaloGroup && !!tenantId && !!conversationId,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await publicGroupApi(tenantId, Number(conversationId)).detail(0);
+      if (res.status_code >= 400) return [];
+      return res.data.members
+        .filter((m) => !m.is_me && m.name)
+        .map((m) => ({ id: m.id, name: m.name as string, avatar: m.avatar }));
+    },
+  });
+  const [cannedQuery, setCannedQuery] = useState<string | null>(null);
+  const [cannedIndex, setCannedIndex] = useState(0);
+
   const emojiContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -175,20 +265,35 @@ export function MessageInput({
   const { mutate: toggleTenantConversationTyping } =
     useToggleTenantConversationTyping();
 
+  const { data: cannedResponses } = useCannedResponses(
+    tenantId,
+    cannedQuery !== null,
+  );
+  const cannedMatches = useMemo(() => {
+    if (cannedQuery === null) return [];
+    const keyword = cannedQuery.toLowerCase();
+    return (cannedResponses ?? [])
+      .filter(
+        (item) =>
+          item.short_code.toLowerCase().includes(keyword) ||
+          item.content.toLowerCase().includes(keyword),
+      )
+      .slice(0, MAX_CANNED_MATCHES);
+  }, [cannedQuery, cannedResponses]);
+
   const isComposerDisabled = disabled;
   const canSend =
     !isComposerDisabled &&
     (message.trim().length > 0 || stagedFiles.length > 0);
 
-  // Revoke object URLs on unmount
+  // Lưu nháp theo hội thoại mỗi khi nội dung / tệp đổi (rời hội thoại rồi quay lại vẫn còn)
   useEffect(() => {
-    return () => {
-      stagedFiles.forEach((f) => {
-        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setDraft(tenantId, conversationId, message);
+  }, [tenantId, conversationId, message]);
+
+  useEffect(() => {
+    saveStagedFiles(draftKey, stagedFiles);
+  }, [draftKey, stagedFiles]);
 
   const clearTypingTimeout = useCallback(() => {
     if (typingTimeoutRef.current) {
@@ -273,8 +378,9 @@ export function MessageInput({
         emitTypingStatus("off");
         isTypingActiveRef.current = false;
       }
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
+      const textarea = textareaRef.current;
+      if (textarea) {
+        textarea.style.height = "auto";
       }
     },
     [clearTypingTimeout, emitTypingStatus, onClearReply, onSendMessage],
@@ -284,10 +390,11 @@ export function MessageInput({
     const trimmedMessage = message.trim();
     if (!canSend || !tenantId.trim() || !conversationId.trim()) return;
 
-    // Chụp snapshot dữ liệu trước khi clear input
-    const capturedContent = trimmedMessage;
+    // Chụp snapshot dữ liệu trước khi clear input; "@Tên" đã chọn thành mã nhắc tên
+    const capturedContent = mentions.encode(trimmedMessage);
     const capturedFiles = stagedFiles.map((sf) => sf.file);
     const capturedReplyAttrs = { ...replyAttributes };
+    const capturedPrivate = isPrivate;
     const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
     // Thông báo hiển thị optimistic message ngay lập tức
@@ -302,7 +409,7 @@ export function MessageInput({
         const formData = new FormData();
         formData.append("content", capturedContent);
         formData.append("message_type", "outgoing");
-        formData.append("private", "false");
+        formData.append("private", String(capturedPrivate));
         formData.append("content_type", "text");
         if ("in_reply_to" in capturedReplyAttrs) {
           formData.append(
@@ -325,7 +432,7 @@ export function MessageInput({
           data: {
             content: capturedContent,
             message_type: "outgoing",
-            private: false,
+            private: capturedPrivate,
             content_type: "text",
             content_attributes: capturedReplyAttrs,
           },
@@ -352,6 +459,7 @@ export function MessageInput({
     canSend,
     conversationId,
     createTenantConversationMessageAsync,
+    isPrivate,
     message,
     onBeforeSend,
     onSendResult,
@@ -360,8 +468,79 @@ export function MessageInput({
     tenantId,
   ]);
 
+  const updateCannedQuery = (value: string, caret: number) => {
+    const match = CANNED_TRIGGER.exec(value.slice(0, caret));
+    setCannedQuery(match ? match[1] : null);
+    setCannedIndex(0);
+  };
+
+  const resizeTextarea = () => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
+    }
+  };
+
+  // Có nháp khôi phục thì ô nhập phải cao đúng với nội dung ngay từ đầu
+  useEffect(() => {
+    if (textareaRef.current && textareaRef.current.value) resizeTextarea();
+  }, []);
+
+  const applyCannedResponse = (item: CannedResponse) => {
+    const textarea = textareaRef.current;
+    const caret = textarea?.selectionStart ?? message.length;
+    const start = message.slice(0, caret).lastIndexOf("/");
+    const nextCaret =
+      start + item.content.replaceAll("{{ten}}", contactName ?? "bạn").length;
+    const text = item.content.replaceAll("{{ten}}", contactName ?? "bạn");
+    setMessage(message.slice(0, start) + text + message.slice(caret));
+    setCannedQuery(null);
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(nextCaret, nextCaret);
+      resizeTextarea();
+    });
+  };
+
+  const handleCannedKey = (e: React.KeyboardEvent) => {
+    const count = cannedMatches.length;
+    switch (e.key) {
+      case "ArrowDown":
+        setCannedIndex((index) => (index + 1) % count);
+        break;
+      case "ArrowUp":
+        setCannedIndex((index) => (index - 1 + count) % count);
+        break;
+      case "Tab":
+      case "Enter":
+        if (e.key === "Enter" && e.shiftKey) return false;
+        applyCannedResponse(cannedMatches[Math.min(cannedIndex, count - 1)]);
+        break;
+      case "Escape":
+        setCannedQuery(null);
+        break;
+      default:
+        return false;
+    }
+    e.preventDefault();
+    return true;
+  };
+
+  const togglePrivate = () => {
+    if (!isPrivate && isTypingActiveRef.current) {
+      clearTypingTimeout();
+      emitTypingStatus("off");
+      isTypingActiveRef.current = false;
+    }
+    const next = !isPrivate;
+    setIsPrivate(next);
+    setPrivateMode(next);
+    textareaRef.current?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (cannedMatches.length > 0 && handleCannedKey(e)) return;
+    if (e.key === "Enter" && !e.shiftKey && !isTouchInput) {
       e.preventDefault();
       void handleSendMessage();
     }
@@ -370,7 +549,9 @@ export function MessageInput({
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     setMessage(value);
-    if (!isComposerDisabled) {
+    updateCannedQuery(value, e.target.selectionStart ?? value.length);
+    // Ghi chú nội bộ không báo "đang nhập" cho khách
+    if (!isComposerDisabled && !isPrivate) {
       if (value.trim().length > 0) {
         if (!isTypingActiveRef.current) {
           emitTypingStatus("on");
@@ -383,10 +564,7 @@ export function MessageInput({
         isTypingActiveRef.current = false;
       }
     }
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 140)}px`;
-    }
+    resizeTextarea();
   };
 
   const handlePickFile = useCallback(() => {
@@ -443,7 +621,7 @@ export function MessageInput({
             type="button"
             onClick={() => onClearReply?.()}
             className="ml-1 shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Hủy trích dẫn"
+            aria-label={i18n("Hủy trích dẫn")}
           >
             <X className="size-3.5" />
           </button>
@@ -500,7 +678,7 @@ export function MessageInput({
                   type="button"
                   onClick={() => removeFile(id)}
                   className="ml-0.5 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 hover:text-destructive"
-                  aria-label={`Xóa ${file.name}`}
+                  aria-label={i18n("Xóa {name}", { name: asText(file.name) })}
                 >
                   <X className="size-3" />
                 </button>
@@ -510,11 +688,61 @@ export function MessageInput({
         </div>
       )}
 
+      {/* Private note strip */}
+      {isPrivate && (
+        <div className="mb-1.5 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <StickyNote className="size-3.5 shrink-0" />
+          {i18n("Ghi chú nội bộ: khách hàng không nhìn thấy nội dung này")}
+        </div>
+      )}
+
       {/* Input row */}
+      <div className="relative">
+      {cannedQuery !== null && (
+        <ul
+          role="listbox"
+          aria-label={i18n("Tin nhắn nhanh")}
+          className="bg-popover absolute right-0 bottom-full left-0 z-50 mb-1.5 max-h-64 overflow-y-auto rounded-lg border p-1 shadow-md"
+        >
+          {cannedMatches.map((item, index) => (
+            <li key={item.id} role="option" aria-selected={index === cannedIndex}>
+              <button
+                type="button"
+                className={cn(
+                  "w-full rounded-md px-2 py-1.5 text-left text-sm",
+                  index === cannedIndex ? "bg-accent" : "hover:bg-accent/60",
+                )}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => applyCannedResponse(item)}
+              >
+                <span className="font-medium">/{item.short_code}</span>
+                <span className="text-muted-foreground ml-2 line-clamp-1 text-xs">
+                  {item.content}
+                </span>
+              </button>
+            </li>
+          ))}
+          {cannedMatches.length === 0 && (
+            <li className="text-muted-foreground px-2 py-2 text-sm">
+              {i18n("Chưa có tin nhắn nhanh phù hợp.")}
+            </li>
+          )}
+          <li className="border-t pt-1">
+            <Link
+              href="/settings/canned-response"
+              className="text-muted-foreground hover:text-foreground block px-2 py-1 text-xs"
+            >
+              {i18n("Thiết lập tin nhắn nhanh")}
+            </Link>
+          </li>
+        </ul>
+      )}
       <div
         className={cn(
-          "flex items-end gap-2 rounded-xl border bg-muted/30 px-3 py-2 transition-colors",
+          "flex flex-wrap items-end gap-2 rounded-xl border bg-muted/30 px-3 py-2 transition-colors",
           "focus-within:border-primary/40 focus-within:bg-background",
+          isPrivate &&
+            "border-amber-500/40 bg-amber-500/5 focus-within:border-amber-500/60 focus-within:bg-amber-500/5",
         )}
       >
         {/* Hidden file input */}
@@ -534,22 +762,107 @@ export function MessageInput({
           disabled={isComposerDisabled}
           onClick={handlePickFile}
           className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
-          aria-label="Đính kèm tệp"
+          aria-label={i18n("Đính kèm tệp")}
         >
           <Paperclip className="size-4" />
         </Button>
 
+        {/* Private note toggle */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={isComposerDisabled}
+          onClick={togglePrivate}
+          className={cn(
+            "mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground",
+            isPrivate && "text-amber-600 hover:text-amber-600 dark:text-amber-400",
+          )}
+          aria-pressed={isPrivate}
+          aria-label={i18n("Ghi chú nội bộ")}
+          title={i18n("Ghi chú nội bộ")}
+        >
+          <StickyNote className="size-4" />
+        </Button>
+
+        {suggestReply.isPending && (
+          <AiThinking
+            className="order-first basis-full px-1"
+            steps={[
+              "Đang đọc hội thoại...",
+              "Đang tìm trong kiến thức doanh nghiệp...",
+              "Đang soạn câu trả lời...",
+            ]}
+          />
+        )}
+
         {/* Textarea */}
-        <Textarea
+        <MentionTextarea
+          registry={mentions}
+          scheme={isPrivate ? "user" : "zalo"}
+          candidates={isPrivate ? undefined : (zaloMembers ?? [])}
+          disabledMentions={!isPrivate && !isZaloGroup}
+          wrapperClassName={cn(suggestReply.isPending && "hidden", "order-first basis-full")}
           ref={textareaRef}
-          placeholder={placeholder}
+          data-chat-composer=""
+          placeholder={
+            isPrivate
+              ? i18n("Viết ghi chú nội bộ... (gõ @ để nhắc đồng nghiệp)")
+              : isTouchInput
+                ? i18n(placeholder)
+                : i18n("{placeholder} (gõ / để chọn mẫu)", { placeholder: asText(placeholder) })
+          }
           value={message}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
+          onChange={(event) => {
+            stopTyping();
+            handleChange(event);
+          }}
+          onKeyDown={(event) => {
+            if (event.altKey && event.key.toLowerCase() === "g") {
+              event.preventDefault();
+              if (canSuggest && !isPrivate) suggestReply.mutate();
+              return;
+            }
+            handleKeyDown(event);
+          }}
           disabled={isComposerDisabled}
           rows={1}
-          className="min-h-0 flex-1 resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed"
+          className={cn(suggestReply.isPending && "hidden", "order-first min-h-0 w-full basis-full resize-none border-0 bg-transparent py-1 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/60 disabled:cursor-not-allowed")}
         />
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={isComposerDisabled}
+          onClick={() => {
+            setCannedQuery((current) => (current === null ? "" : null));
+            setCannedIndex(0);
+          }}
+          className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
+          aria-label={i18n("Tin nhắn nhanh")}
+          title={i18n("Tin nhắn nhanh (gõ /)")}
+        >
+          <Zap className="size-4" />
+        </Button>
+
+        <span className="ml-auto" />
+        {canSuggest && !isPrivate && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={isComposerDisabled || suggestReply.isPending}
+            onClick={() => suggestReply.mutate()}
+            className="mb-0.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label={i18n("Gợi ý trả lời bằng AI")}
+            title={i18n("Gợi ý trả lời bằng AI (Alt+G). Bạn xem lại trước khi gửi.")}
+          >
+            <Sparkles
+              className={suggestReply.isPending ? "size-4 animate-pulse" : "size-4"}
+            />
+          </Button>
+        )}
 
         {/* Emoji picker */}
         <div ref={emojiContainerRef} className="relative shrink-0">
@@ -562,7 +875,7 @@ export function MessageInput({
             className="mb-0.5 size-7 text-muted-foreground hover:text-foreground"
             aria-expanded={showEmojiPicker}
             aria-haspopup="dialog"
-            aria-label="Mở bảng emoji"
+            aria-label={i18n("Mở bảng emoji")}
           >
             <Smile className="size-4" />
           </Button>
@@ -590,10 +903,11 @@ export function MessageInput({
             "mb-0.5 size-7 shrink-0 rounded-lg transition-all",
             canSend ? "opacity-100" : "opacity-40",
           )}
-          aria-label="Gửi (Enter)"
+          aria-label={i18n("Gửi (Enter)")}
         >
           <Send className="size-3.5" />
         </Button>
+      </div>
       </div>
     </div>
   );

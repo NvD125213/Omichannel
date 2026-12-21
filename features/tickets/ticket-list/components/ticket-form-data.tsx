@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import React, { useEffect } from "react";
 import { Check, ChevronsUpDown, X, Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,8 +30,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useListUser } from "@/hooks/user/use-list-user";
+import { TicketCustomerSelect } from "./ticket-customer-select";
 import { useGetTicketTemplates } from "@/hooks/ticket/ticket-templates/use-ticket-templates";
-import { useCreateTicketFlowInstance } from "@/hooks/ticket/ticket-flows/use-ticket-flow-instance";
+import { useGetSlas } from "@/hooks/ticket/ticket-slas/use-ticket-sla";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useGetTags } from "@/hooks/tag/use-tag-ticket";
 import {
   useCreateTicket,
@@ -61,17 +71,20 @@ interface TicketFormProps {
   onSuccess?: () => void;
 }
 
+const AUTO_SLA = "__auto__";
+
 export default function TicketForm({
   ticket,
   selectedFlowId,
   selectedStepId,
   onSuccess,
 }: TicketFormProps) {
+  const { tx: i18n } = useLocale();
   const isEditMode = !!ticket;
 
   const createTicketMutation = useCreateTicket();
+  const { data: slasData } = useGetSlas({ is_active: true, page_size: 100 });
   const updateTicketMutation = useUpdateTicket();
-  const createFlowInstanceMutation = useCreateTicketFlowInstance();
 
   const [openAssignee, setOpenAssignee] = React.useState(false);
   const [openTemplate, setOpenTemplate] = React.useState(false);
@@ -130,6 +143,7 @@ export default function TicketForm({
         description: ticket.description || "",
         assigned_to: ticket.assigned_to || "",
         template_id: ticket.template_id || "",
+        sla_id: ticket.sla_id || "",
         priority: ticket.priority || "",
         tag_ids: tagIds,
         extension_data: extensionDataObj,
@@ -198,7 +212,11 @@ export default function TicketForm({
     form.setValue("tag_ids", newTags);
   };
 
-  function onSubmit(data: TicketFormValues) {
+  function onSubmit(values: TicketFormValues) {
+    // Không chọn SLA thì bỏ trường để backend tự chọn theo mẫu hoặc mức ưu tiên
+    const { sla_id, ...rest } = values;
+    const data = sla_id ? values : rest;
+
     if (isEditMode && ticket?.id) {
       // Flow is locked in edit mode, just update ticket data
       updateTicketMutation.mutate(
@@ -221,82 +239,10 @@ export default function TicketForm({
 
       createTicketMutation.mutate(createPayload as any, {
         onSuccess: (response: any) => {
-          console.log("✅ Ticket created! Full response:", response);
-          console.log("🔍 Response structure check:");
-          console.log(
-            "  - response?.data?.ticket?.id:",
-            response?.data?.ticket?.id,
-          );
-          console.log(
-            "  - response?.data?.data?.ticket?.id:",
-            response?.data?.data?.ticket?.id,
-          );
-          console.log("  - response?.data?.id:", response?.data?.id);
-          console.log("  - response?.id:", response?.id);
-
+          if (response?.status_code >= 400) return;
           form.reset();
           setExtensionFields([]);
-
-          // Enhanced ticket ID extraction to handle various response structures
-          // Case 1: Standard ActionTicketResponse -> response.data.ticket.id
-          // Case 2: Deeply nested (potential interceptor issue) -> response.data.data.ticket.id
-          // Case 3: Flat ticket object -> response.id
-          // Case 4: Maybe directly in data -> response.data.id
-          const ticketId =
-            response?.data?.ticket?.id ||
-            response?.data?.data?.ticket?.id ||
-            response?.data?.id ||
-            response?.id;
-
-          console.log("🎫 Extracted ticketId:", ticketId);
-          console.log("🔄 Flow instance creation check:");
-          console.log(
-            "  - selectedFlowId:",
-            selectedFlowId,
-            selectedFlowId ? "✓" : "❌",
-          );
-          console.log(
-            "  - selectedStepId:",
-            selectedStepId,
-            selectedStepId ? "✓" : "❌",
-          );
-          console.log("  - ticketId:", ticketId, ticketId ? "✓" : "❌");
-
-          // Create flow instance if flow and step are selected
-          if (selectedFlowId && selectedStepId && ticketId) {
-            console.log("✨ Creating flow instance with:", {
-              ticket_id: ticketId,
-              flow_id: selectedFlowId,
-              current_step_id: selectedStepId,
-            });
-            createFlowInstanceMutation.mutate(
-              {
-                ticket_id: ticketId,
-                flow_id: selectedFlowId,
-                current_step_id: selectedStepId,
-              },
-              {
-                onSuccess: () => {
-                  console.log("✅ Flow instance created successfully!");
-                  onSuccess?.();
-                },
-                onError: (err) => {
-                  console.error("❌ Flow instance creation failed:", err);
-                  onSuccess?.();
-                },
-              },
-            );
-          } else {
-            console.warn(
-              "⚠️ Skipping flow instance creation. Missing requirements:",
-              {
-                selectedFlowId: selectedFlowId || "MISSING",
-                selectedStepId: selectedStepId || "MISSING",
-                ticketId: ticketId || "MISSING",
-              },
-            );
-            onSuccess?.();
-          }
+          onSuccess?.();
         },
       });
     }
@@ -316,9 +262,9 @@ export default function TicketForm({
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tiêu đề</FormLabel>
+              <FormLabel>{i18n("Tiêu đề")}</FormLabel>
               <FormControl>
-                <Input placeholder="Nhập tiêu đề ticket" {...field} />
+                <Input placeholder={i18n("Nhập tiêu đề ticket")} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -329,7 +275,7 @@ export default function TicketForm({
           name="priority"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Mức độ ưu tiên</FormLabel>
+              <FormLabel>{i18n("Mức độ ưu tiên")}</FormLabel>
 
               <FormControl>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 w-full">
@@ -362,7 +308,7 @@ export default function TicketForm({
                           ${isActive ? "ring-offset-2 ring-primary" : ""}
                         `}
                         />
-                        {p.label}
+                        {i18n(p.label)}
                       </button>
                     );
                   })}
@@ -379,10 +325,10 @@ export default function TicketForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Mô tả</FormLabel>
+              <FormLabel>{i18n("Mô tả")}</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Mô tả chi tiết vấn đề"
+                  placeholder={i18n("Mô tả chi tiết vấn đề")}
                   rows={4}
                   {...field}
                 />
@@ -392,12 +338,29 @@ export default function TicketForm({
           )}
         />
 
+        {!isEditMode && (
+          <FormField
+            control={form.control}
+            name="customer_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{i18n("Khách hàng")}</FormLabel>
+                <TicketCustomerSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
         <FormField
           control={form.control}
           name="assigned_to"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Người được giao</FormLabel>
+              <FormLabel>{i18n("Người được giao")}</FormLabel>
               <Popover open={openAssignee} onOpenChange={setOpenAssignee}>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -410,13 +373,13 @@ export default function TicketForm({
                       {isLoadingUsers ? (
                         <span className="flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Đang tải...
+                          {i18n("Đang tải...")}
                         </span>
                       ) : field.value ? (
                         users.find((user: any) => user.id === field.value)
-                          ?.username || "Chọn người..."
+                          ?.username || i18n("Chọn người...")
                       ) : (
-                        "Chọn người..."
+                        i18n("Chọn người...")
                       )}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -424,8 +387,8 @@ export default function TicketForm({
                 </PopoverTrigger>
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                   <Command>
-                    <CommandInput placeholder="Tìm người..." />
-                    <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                    <CommandInput placeholder={i18n("Tìm người...")} />
+                    <CommandEmpty>{i18n("Không tìm thấy.")}</CommandEmpty>
                     <CommandGroup>
                       {users.map((user: any) => {
                         const isSelected = field.value === user.id;
@@ -466,6 +429,39 @@ export default function TicketForm({
 
         <FormField
           control={form.control}
+          name="sla_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>SLA</FormLabel>
+              <Select
+                value={field.value || AUTO_SLA}
+                onValueChange={(value) =>
+                  field.onChange(value === AUTO_SLA ? "" : value)
+                }
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value={AUTO_SLA}>
+                    {i18n("Tự động theo mẫu hoặc mức ưu tiên")}
+                  </SelectItem>
+                  {(slasData?.data?.slas ?? []).map((sla) => (
+                    <SelectItem key={sla.id} value={sla.id}>
+                      {sla.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
           name="template_id"
           render={({ field }) => (
             <FormItem>
@@ -482,13 +478,13 @@ export default function TicketForm({
                       {isLoadingTemplates ? (
                         <span className="flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Đang tải...
+                          {i18n("Đang tải...")}
                         </span>
                       ) : field.value ? (
                         templates.find((t) => t.id === field.value)?.name ||
-                        "Chọn template..."
+                        i18n("Chọn template...")
                       ) : (
-                        "Chọn template..."
+                        i18n("Chọn template...")
                       )}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -496,8 +492,8 @@ export default function TicketForm({
                 </PopoverTrigger>
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                   <Command>
-                    <CommandInput placeholder="Tìm template..." />
-                    <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                    <CommandInput placeholder={i18n("Tìm template...")} />
+                    <CommandEmpty>{i18n("Không tìm thấy.")}</CommandEmpty>
                     <CommandGroup>
                       {templates.map((template) => {
                         const isSelected = field.value === template.id;
@@ -541,7 +537,7 @@ export default function TicketForm({
           name="tag_ids"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tags</FormLabel>
+              <FormLabel>Tag</FormLabel>
               <Popover open={openTags} onOpenChange={setOpenTags}>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -553,7 +549,7 @@ export default function TicketForm({
                       {isLoadingTags ? (
                         <span className="flex items-center gap-2">
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Đang tải...
+                          {i18n("Đang tải...")}
                         </span>
                       ) : field.value && field.value.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
@@ -578,7 +574,7 @@ export default function TicketForm({
                         </div>
                       ) : (
                         <span className="text-muted-foreground">
-                          Chọn tags...
+                          {i18n("Chọn tag...")}
                         </span>
                       )}
                     </Button>
@@ -586,8 +582,8 @@ export default function TicketForm({
                 </PopoverTrigger>
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                   <Command>
-                    <CommandInput placeholder="Tìm tag..." />
-                    <CommandEmpty>Không tìm thấy.</CommandEmpty>
+                    <CommandInput placeholder={i18n("Tìm tag...")} />
+                    <CommandEmpty>{i18n("Không tìm thấy.")}</CommandEmpty>
                     <CommandGroup>
                       {availableTags.map((tag) => (
                         <CommandItem
@@ -630,11 +626,11 @@ export default function TicketForm({
           >
             {isEditMode
               ? updateTicketMutation.isPending
-                ? "Đang cập nhật..."
-                : "Cập nhật Ticket"
+                ? i18n("Đang cập nhật...")
+                : i18n("Cập nhật Ticket")
               : createTicketMutation.isPending
-                ? "Đang tạo..."
-                : "Tạo Ticket"}
+                ? i18n("Đang tạo...")
+                : i18n("Tạo Ticket")}
           </Button>
         </div>
       </form>

@@ -10,8 +10,6 @@ export interface PaginationParams {
   offset?: number;
 }
 
-export type LeadStatus = "new" | "contacted" | "closed";
-
 export type ChatMessageRole = "user" | "assistant" | "system";
 
 // —— Health ——
@@ -53,9 +51,8 @@ export interface ListGraphsResponse {
 
 export interface GraphSummaryDocuments {
   total?: number;
-  indexed?: number;
+  ready?: number;
   failed?: number;
-  pending?: number;
   [key: string]: unknown;
 }
 
@@ -466,39 +463,6 @@ export interface ListAgentsResponse {
   [key: string]: unknown;
 }
 
-// —— Leads ——
-
-export interface KgLead {
-  id: string;
-  agent_id: string;
-  graph_id: string | null;
-  channel: string;
-  session_id: string;
-  name: string;
-  phone: string;
-  email: string | null;
-  need: string | null;
-  stage: string | null;
-  status: string;
-  memory_snapshot?: Record<string, unknown> | null;
-  created_at: string | null;
-  updated_at: string | null;
-}
-
-export interface ListAgentLeadsParams extends PaginationParams {
-  status?: LeadStatus | string;
-}
-
-export interface ListAgentLeadsResponse {
-  items?: KgLead[];
-  total?: number;
-  [key: string]: unknown;
-}
-
-export interface PatchLeadRequest {
-  status?: LeadStatus | string;
-}
-
 // —— Chat ——
 
 export interface ChatMessage {
@@ -537,4 +501,78 @@ export interface ChatCompletionResponse {
 
 export interface ChatwootWebhookResponse {
   [key: string]: unknown;
+}
+
+// —— Dashboard ——
+
+export interface DashboardRangeParams {
+  from: string;
+  to: string;
+}
+
+export interface DashboardOverview {
+  sessions: number;
+  turns: number;
+  avg_turns_per_session: number;
+  handoff_sessions: number;
+  lead_sessions: number;
+  hot_lead_sessions: number;
+  tokens: { llm_total: number };
+}
+
+export interface DashboardTimeseries {
+  series: { bucket: string; sessions: number }[];
+}
+
+export interface DashboardTopics {
+  top: { topic: string; sessions: number; share: number }[];
+}
+
+export interface KnowledgeGaps {
+  items: {
+    question_key: string;
+    sample_question: string;
+    count: number;
+    reason: string;
+  }[];
+}
+
+/** Nhãn phân loại phiên chat (phân khúc khách, chủ đề). AI có thể đề xuất nhãn mới ở trạng thái pending. */
+export type TaxonomyKind = "segment" | "topic";
+export type TaxonomyStatus = "approved" | "pending" | "rejected";
+
+export interface TaxonomyLabel {
+  id: string;
+  graph_id: string;
+  kind: TaxonomyKind;
+  name: string;
+  description: string | null;
+  examples: string[];
+  status: TaxonomyStatus;
+  source: "admin" | "llm" | string;
+  /** Số phiên AI đã gán vào nhãn */
+  hits: number;
+  proposed_from: { sample?: string; session_id?: string } | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaxonomyList {
+  items: TaxonomyLabel[];
+  total: number;
+}
+
+export interface TaxonomyLabelCreate {
+  kind: TaxonomyKind;
+  name: string;
+  description?: string | null;
+  examples?: string[];
+  status?: TaxonomyStatus;
+}
+
+export interface TaxonomyLabelUpdate {
+  name?: string;
+  description?: string | null;
+  examples?: string[];
+  status?: TaxonomyStatus;
 }

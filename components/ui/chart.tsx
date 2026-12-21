@@ -1,9 +1,12 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
+import { SIDEBAR_RESIZE_SETTLE_MS } from "@/components/ui/sidebar";
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -61,7 +64,9 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer>
+        {/* Thanh menu thu/mở làm khung đổi rộng theo từng khung hình; vẽ lại cả biểu đồ mỗi lần như vậy làm
+            animation giật, nên chỉ vẽ lại một lần khi đã dừng. Lần vẽ đầu vẫn đo ngay, không bị chậm. */}
+        <RechartsPrimitive.ResponsiveContainer debounce={SIDEBAR_RESIZE_SETTLE_MS}>
           {children}
         </RechartsPrimitive.ResponsiveContainer>
       </div>
@@ -126,6 +131,7 @@ function ChartTooltipContent({
     nameKey?: string;
     labelKey?: string;
   }) {
+  const { tx: i18n } = useLocale();
   const { config } = useChart();
 
   const tooltipLabel = React.useMemo(() => {
@@ -231,7 +237,7 @@ function ChartTooltipContent({
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
                         <span className="text-muted-foreground">
-                          {itemConfig?.label || item.name}
+                          {i18n(itemConfig?.label) || item.name}
                         </span>
                       </div>
                       {item.value && (
@@ -263,6 +269,7 @@ function ChartLegendContent({
     hideIcon?: boolean;
     nameKey?: string;
   }) {
+  const { tx: i18n } = useLocale();
   const { config } = useChart();
 
   if (!payload?.length) {
@@ -300,7 +307,7 @@ function ChartLegendContent({
                   }}
                 />
               )}
-              {itemConfig?.label}
+              {i18n(itemConfig?.label)}
             </div>
           );
         })}

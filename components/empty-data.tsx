@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { ComponentType } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,19 +33,20 @@ export function EmptyData({
   variant = "outline",
   className = "",
 }: EmptyDataProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Empty className={`border border-dashed ${className}`}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Icon />
         </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
+        <EmptyTitle>{i18n(title)}</EmptyTitle>
+        <EmptyDescription>{i18n(description)}</EmptyDescription>
       </EmptyHeader>
       {showButton && buttonText && (
         <EmptyContent>
           <Button variant={variant} size="sm" onClick={onButtonClick}>
-            {buttonText}
+            {i18n(buttonText)}
           </Button>
         </EmptyContent>
       )}

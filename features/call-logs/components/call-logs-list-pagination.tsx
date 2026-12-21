@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { Table } from "@tanstack/react-table";
 import {
   ChevronLeft,
@@ -36,6 +38,7 @@ export function CallLogsListPagination<TData>({
   onPageChange,
   onPageSizeChange,
 }: CallLogsListPaginationProps<TData>) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination?.total_pages || table.getPageCount() || 1;
 
   const canPreviousPage = pagination
@@ -58,9 +61,9 @@ export function CallLogsListPagination<TData>({
   return (
     <div className="flex items-center justify-between px-1">
       <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-        {table.getFilteredSelectedRowModel().rows.length} cuộc gọi được chọn.
+        {table.getFilteredSelectedRowModel().rows.length} {i18n("cuộc gọi được chọn.")}
         {pagination?.total ? (
-          <span className="ml-1">· Tổng {pagination.total}</span>
+          <span className="ml-1">{i18n("· Tổng")} {pagination.total}</span>
         ) : null}
       </div>
       <div className="flex w-full items-center gap-8 lg:w-fit">
@@ -69,7 +72,7 @@ export function CallLogsListPagination<TData>({
             htmlFor="call-logs-rows-per-page"
             className="text-sm font-medium"
           >
-            Số hàng trên mỗi trang
+            {i18n("Số hàng trên mỗi trang")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -102,7 +105,7 @@ export function CallLogsListPagination<TData>({
             onClick={() => onPageChange?.(1)}
             disabled={!canPreviousPage}
           >
-            <span className="sr-only">Trang đầu</span>
+            <span className="sr-only">{i18n("Trang đầu")}</span>
             <ChevronsLeft className="size-4" />
           </Button>
           <Button
@@ -112,7 +115,7 @@ export function CallLogsListPagination<TData>({
             onClick={() => onPageChange?.(currentPage - 1)}
             disabled={!canPreviousPage}
           >
-            <span className="sr-only">Trang trước</span>
+            <span className="sr-only">{i18n("Trang trước")}</span>
             <ChevronLeft className="size-4" />
           </Button>
           <Button
@@ -132,7 +135,7 @@ export function CallLogsListPagination<TData>({
             onClick={() => onPageChange?.(totalPages)}
             disabled={!canNextPage}
           >
-            <span className="sr-only">Trang cuối</span>
+            <span className="sr-only">{i18n("Trang cuối")}</span>
             <ChevronsRight className="size-4" />
           </Button>
         </div>

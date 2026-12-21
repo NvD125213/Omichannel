@@ -27,6 +27,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -447,6 +448,7 @@ function DigitDateSegmentedInput({
   invalid = false,
   id,
 }: DigitDateSegmentedInputProps) {
+  const { t } = useLocale();
   const dayRef = React.useRef<HTMLInputElement>(null);
   const monthRef = React.useRef<HTMLInputElement>(null);
   const yearRef = React.useRef<HTMLInputElement>(null);
@@ -525,7 +527,7 @@ function DigitDateSegmentedInput({
         inputMode="numeric"
         autoComplete="off"
         placeholder="dd"
-        aria-label="Ngày"
+        aria-label={t("Ngày")}
         maxLength={2}
         disabled={disabled}
         value={value.day}
@@ -542,7 +544,7 @@ function DigitDateSegmentedInput({
         inputMode="numeric"
         autoComplete="off"
         placeholder="MM"
-        aria-label="Tháng"
+        aria-label={t("Tháng")}
         maxLength={2}
         disabled={disabled}
         value={value.month}
@@ -559,7 +561,7 @@ function DigitDateSegmentedInput({
         inputMode="numeric"
         autoComplete="off"
         placeholder="yyyy"
-        aria-label="Năm"
+        aria-label={t("Năm")}
         maxLength={4}
         disabled={disabled}
         value={value.year}
@@ -587,6 +589,8 @@ export function StartAndEndDateTimePicker({
   disabled = false,
   align = "end",
 }: StartAndEndDateTimePickerProps) {
+  const { tx: i18n } = useLocale();
+  const { t } = useLocale();
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] =
     React.useState<StartEndDateTimeValue>(
@@ -807,8 +811,8 @@ export function StartAndEndDateTimePicker({
             )}
           >
             <CalendarIcon className="size-4 opacity-70" aria-hidden />
-            <span className="truncate">
-              {hasCommittedValue ? label : placeholder}
+            <span className="min-w-0 truncate">
+              {hasCommittedValue ? i18n(label) : t(placeholder)}
             </span>
           </Button>
         </PopoverTrigger>
@@ -818,9 +822,9 @@ export function StartAndEndDateTimePicker({
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           <div className="flex">
-            <div className="w-40 shrink-0 border-r py-2">
+            <div className="w-44 shrink-0 border-r py-2">
               <p className="text-muted-foreground px-3 pb-1 text-xs font-bold tracking-wide uppercase">
-                Khoảng thời gian
+                {t("Khoảng thời gian")}
               </p>
               {DATE_RANGE_PRESET_GROUPS.map((group, groupIndex) => (
                 <div
@@ -836,13 +840,13 @@ export function StartAndEndDateTimePicker({
                         disabled={disabled}
                         onClick={() => handlePreset(preset)}
                         className={cn(
-                          "flex w-full items-center rounded-none px-3 py-1.5 text-left text-sm",
+                          "flex w-full items-center rounded-none px-3 py-1.5 text-left text-sm leading-snug break-words",
                           "hover:bg-muted/80",
                           active && "bg-muted font-medium",
                           disabled && "pointer-events-none opacity-50",
                         )}
                       >
-                        {preset.label}
+                        {t(preset.label)}
                       </button>
                     );
                   })}
@@ -862,11 +866,11 @@ export function StartAndEndDateTimePicker({
 
               <div className="space-y-3 border-t p-3">
                 <p className="text-muted-foreground text-xs">
-                  Hoặc nhập số lần lượt: ngày → tháng → năm
+                  {t("Hoặc nhập số lần lượt: ngày → tháng → năm")}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium">Ngày bắt đầu</label>
+                    <label className="text-xs font-medium">{t("Ngày bắt đầu")}</label>
                     <DigitDateSegmentedInput
                       value={startParts}
                       disabled={disabled}
@@ -875,12 +879,12 @@ export function StartAndEndDateTimePicker({
                     />
                     {startDateError ? (
                       <p className="text-destructive text-[11px]">
-                        Ngày không hợp lệ
+                        {t("Ngày không hợp lệ")}
                       </p>
                     ) : null}
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium">Ngày kết thúc</label>
+                    <label className="text-xs font-medium">{t("Ngày kết thúc")}</label>
                     <DigitDateSegmentedInput
                       value={endParts}
                       disabled={disabled}
@@ -889,7 +893,7 @@ export function StartAndEndDateTimePicker({
                     />
                     {endDateError ? (
                       <p className="text-destructive text-[11px]">
-                        Ngày không hợp lệ
+                        {t("Ngày không hợp lệ")}
                       </p>
                     ) : null}
                   </div>
@@ -899,7 +903,7 @@ export function StartAndEndDateTimePicker({
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <label className="text-muted-foreground text-xs font-medium">
-                        Giờ bắt đầu
+                        {t("Giờ bắt đầu")}
                       </label>
                       <Input
                         type="time"
@@ -913,7 +917,7 @@ export function StartAndEndDateTimePicker({
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-muted-foreground text-xs font-medium">
-                        Giờ kết thúc
+                        {t("Giờ kết thúc")}
                       </label>
                       <Input
                         type="time"
@@ -939,7 +943,7 @@ export function StartAndEndDateTimePicker({
                   onClick={handleClearDraft}
                 >
                   <X className="size-3.5" />
-                  Xóa
+                  {t("Xóa khoảng ngày")}
                 </Button>
                 <Button
                   type="button"
@@ -948,7 +952,7 @@ export function StartAndEndDateTimePicker({
                   disabled={!canApply}
                   onClick={handleApply}
                 >
-                  Áp dụng
+                  {t("Áp dụng")}
                 </Button>
               </div>
             </div>

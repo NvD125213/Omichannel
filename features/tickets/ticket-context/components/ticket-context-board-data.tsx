@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import { IconMoodEmpty } from "@tabler/icons-react";
 // Context được hệ thống xử lý tự động — tạm ẩn input tạo thủ công
 // import TicketMessageInput, {
@@ -23,6 +26,7 @@ interface TicketDetailLiveChatProps {
 export default function TicketDetailLiveChatContext({
   ticketId,
 }: TicketDetailLiveChatProps) {
+  const { tx: i18n } = useLocale();
   const params = useParams();
   const id = ticketId || (params?.ticketId as string);
 
@@ -148,8 +152,8 @@ export default function TicketDetailLiveChatContext({
               <EmptyData
                 className="w-full h-full"
                 icon={IconMoodEmpty}
-                title="Lỗi tải dữ liệu"
-                description="Không thể tải danh sách context"
+                title={i18n("Lỗi tải dữ liệu")}
+                description={i18n("Không thể tải danh sách context")}
               />
             </div>
           ) : mappedTicketContexts.length === 0 ? (
@@ -157,8 +161,8 @@ export default function TicketDetailLiveChatContext({
               <EmptyData
                 className="w-full h-full p-0"
                 icon={IconMoodEmpty}
-                title="Ticket chưa có context"
-                description="Hãy thêm context mới hoặc thay đổi thông tin tìm kiếm"
+                title={i18n("Ticket chưa có context")}
+                description={i18n("Hãy thêm context mới hoặc thay đổi thông tin tìm kiếm")}
               />
             </div>
           ) : (
@@ -177,7 +181,7 @@ export default function TicketDetailLiveChatContext({
                 <div className="flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin text-slate-400 dark:text-zinc-500" />
                   <span className="text-xs text-slate-400 dark:text-zinc-500">
-                    Đang tải...
+                    {i18n("Đang tải...")}
                   </span>
                 </div>
               )}

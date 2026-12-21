@@ -1,0 +1,101 @@
+/*
+ * Màu biểu đồ báo cáo. Bảng màu đã chạy validate_palette trên đúng nền thẻ của ứng dụng
+ * (sáng #ffffff, tối #171717): các hue giữ nguyên thứ tự, không đảo, không sinh thêm.
+ *
+ * Quy ước dùng (đồng nhất ở mọi trang để "màu đi theo thực thể"):
+ *   --viz-1 xanh dương : khối lượng vào (ticket mới, cuộc gọi đến, phiên chat, khách mới)
+ *   --viz-2 cam        : cần chú ý (nhỡ, chuyển nhân viên, trễ SLA, quá hạn)
+ *   --viz-3 xanh ngọc  : hoàn tất (đã xử lý, đã nghe, bot tự xử lý)
+ * Màu trạng thái (--viz-status-*) chỉ dùng cho trạng thái, luôn kèm biểu tượng và chữ.
+ */
+:root {
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+  --viz-3: #1baf7a;
+  --viz-4: #eda100;
+  --viz-5: #e87ba4;
+
+  --viz-status-good: #0ca30c;
+  --viz-status-warning: #fab219;
+  --viz-status-serious: #ec835a;
+  --viz-status-critical: #d03b3b;
+
+  /* Chữ chỉ mức thay đổi: đã kiểm độ tương phản chữ >= 4,5:1 trên nền thẻ */
+  --viz-good-text: #006300;
+  --viz-bad-text: #c62d2d;
+  --viz-warn-text: #92400e;
+
+  /* Thang tuần tự (heatmap): ít -> nhiều, một hue xanh dương */
+  --viz-seq-1: #cde2fb;
+  --viz-seq-2: #9ec5f4;
+  --viz-seq-3: #6da7ec;
+  --viz-seq-4: #3987e5;
+  --viz-seq-5: #256abf;
+  --viz-seq-6: #184f95;
+
+  /* Thang thứ tự (phễu, tuổi ticket): bước đầu nhạt nhất, vẫn >= 2:1 trên nền */
+  --viz-ord-1: #86b6ef;
+  --viz-ord-2: #5598e7;
+  --viz-ord-3: #2a78d6;
+  --viz-ord-4: #1c5cab;
+  --viz-ord-5: #104281;
+
+  /* Thang phân kỳ (CSAT 1-5 sao): đỏ <-> xanh, giữa là xám trung tính */
+  --viz-div-pole-low: #e34948;
+  --viz-div-mid: #c9c8c2;
+  --viz-div-pole-high: #2a78d6;
+
+  --viz-on-fill: #ffffff;
+}
+
+.dark {
+  --viz-1: #3987e5;
+  --viz-2: #d95926;
+  --viz-3: #199e70;
+  --viz-4: #c98500;
+  --viz-5: #d55181;
+
+  --viz-good-text: #0ca30c;
+  --viz-bad-text: #f05a5a;
+  --viz-warn-text: #fab219;
+
+  /* Trong chế độ tối thang tuần tự đổi chiều: ít = tối gần nền, nhiều = sáng */
+  --viz-seq-1: #0d366b;
+  --viz-seq-2: #184f95;
+  --viz-seq-3: #256abf;
+  --viz-seq-4: #3987e5;
+  --viz-seq-5: #6da7ec;
+  --viz-seq-6: #9ec5f4;
+
+  --viz-ord-1: #184f95;
+  --viz-ord-2: #256abf;
+  --viz-ord-3: #3987e5;
+  --viz-ord-4: #6da7ec;
+  --viz-ord-5: #9ec5f4;
+
+  --viz-div-pole-low: #e66767;
+  --viz-div-mid: #55554f;
+  --viz-div-pole-high: #3987e5;
+}
+
+/* Mỗi bước của thang phân kỳ cách đều trung tính: hai bước mỗi bên */
+:root,
+.dark {
+  --viz-div-1: var(--viz-div-pole-low);
+  --viz-div-2: color-mix(in oklab, var(--viz-div-pole-low) 50%, var(--viz-div-mid));
+  --viz-div-3: var(--viz-div-mid);
+  --viz-div-4: color-mix(in oklab, var(--viz-div-pole-high) 50%, var(--viz-div-mid));
+  --viz-div-5: var(--viz-div-pole-high);
+}
+
+/* Làm mới dữ liệu: giữ nguyên khung, chỉ làm mờ để không nhảy bố cục */
+[data-analytics-frame][data-refreshing="true"] {
+  opacity: 0.6;
+  transition: opacity 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-analytics-frame][data-refreshing="true"] {
+    transition: none;
+  }
+}

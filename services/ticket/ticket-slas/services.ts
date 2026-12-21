@@ -11,6 +11,12 @@ export interface Sla {
   response_time: number; // in minutes
   resolution_time: number; // in minutes
   priority: string;
+  warning_minutes: number; // báo sắp trễ trước hạn, in minutes
+  use_business_hours: boolean;
+  work_start: string; // HH:MM
+  work_end: string; // HH:MM
+  work_days: number[]; // 0 = thứ Hai ... 6 = Chủ nhật
+  escalation_user_id?: string | null;
   is_active: boolean;
   tenant_id?: string;
   created_at: string;
@@ -20,6 +26,7 @@ export interface Sla {
 export interface GetSlasParams {
   id?: string;
   name?: string;
+  priority?: string;
   is_active?: boolean;
   search?: string;
   page?: number;
@@ -46,6 +53,12 @@ export interface CreateSlaRequest {
   response_time: number;
   resolution_time: number;
   priority: string;
+  warning_minutes: number;
+  use_business_hours: boolean;
+  work_start: string;
+  work_end: string;
+  work_days: number[];
+  escalation_user_id?: string | null;
   is_active: boolean;
 }
 
@@ -70,7 +83,7 @@ export const getSlas = async (
 
 export const getSlaById = async (id: string): Promise<Sla> => {
   const res = await apiClient.get(`/slas/${id}`);
-  return res.data;
+  return res.data.data;
 };
 
 export const createSlaApi = async (

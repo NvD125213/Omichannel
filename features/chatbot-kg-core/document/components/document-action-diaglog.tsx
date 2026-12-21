@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { FileUp, Loader2, Upload } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -50,6 +54,7 @@ export function DocumentUploadDialog({
   graphId,
   onUploaded,
 }: DocumentUploadDialogProps) {
+  const { tx: i18n } = useLocale();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -102,8 +107,8 @@ export function DocumentUploadDialog({
         selectedFile.name,
       );
 
-      toast.success("Đã tải lên tài liệu", {
-        description: `${result.filename} đang được xử lý.`,
+      toast.success(i18n("Đã tải lên tài liệu"), {
+        description: i18n("{filename} đang được xử lý.", { filename: asText(result.filename) }),
       });
 
       onUploaded?.(result);
@@ -117,9 +122,9 @@ export function DocumentUploadDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-lg rounded-2xl">
         <DialogHeader>
-          <DialogTitle>Tải lên tài liệu</DialogTitle>
+          <DialogTitle>{i18n("Tải lên tài liệu")}</DialogTitle>
           <DialogDescription>
-            Thêm tệp vào kho tài liệu để agent học từ nội dung mới.
+            {i18n("Thêm tệp vào kho tài liệu để agent học từ nội dung mới.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -151,10 +156,10 @@ export function DocumentUploadDialog({
 
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
-              Kéo thả tệp hoặc bấm để chọn
+              {i18n("Kéo thả tệp hoặc bấm để chọn")}
             </p>
             <p className="text-xs text-muted-foreground">
-              PDF, DOCX, TXT và các định dạng văn bản khác
+              {i18n("PDF, DOCX, TXT và các định dạng văn bản khác")}
             </p>
           </div>
 
@@ -179,7 +184,7 @@ export function DocumentUploadDialog({
             onClick={() => handleOpenChange(false)}
             disabled={isPending}
           >
-            Hủy
+            {i18n("Hủy")}
           </Button>
           <Button
             type="button"
@@ -191,7 +196,7 @@ export function DocumentUploadDialog({
             ) : (
               <Upload className="size-4" />
             )}
-            Tải lên
+            {i18n("Tải lên")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -214,6 +219,7 @@ export function DocumentDeleteDialog({
   document,
   onDeleted,
 }: DocumentDeleteDialogProps) {
+  const { tx: i18n } = useLocale();
   const { mutateAsync: deleteDocument, isPending } = useDeleteDocument();
 
   const handleConfirm = async () => {
@@ -224,7 +230,7 @@ export function DocumentDeleteDialog({
       documentId: document.id,
     });
 
-    toast.success("Đã xóa tài liệu");
+    toast.success(i18n("Đã xóa tài liệu"));
     onDeleted?.();
     onOpenChange(false);
   };
@@ -233,17 +239,17 @@ export function DocumentDeleteDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Xóa tài liệu này?"
+      title={i18n("Xóa tài liệu này?")}
       description={
         <span className="text-muted-foreground">
           <span className="font-medium text-foreground/90">
             {document?.filename}
           </span>{" "}
-          sẽ bị gỡ khỏi kho tài liệu. Thao tác này không hoàn tác được.
+          {i18n("sẽ bị gỡ khỏi kho tài liệu. Thao tác này không hoàn tác được.")}
         </span>
       }
-      confirmText="Xóa"
-      cancelText="Giữ lại"
+      confirmText={i18n("Xóa")}
+      cancelText={i18n("Giữ lại")}
       loading={isPending}
       onConfirm={handleConfirm}
       confirmVariant="destructive"

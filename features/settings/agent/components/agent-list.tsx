@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -225,6 +229,7 @@ function AgentListSkeleton() {
 }
 
 export default function AgentList() {
+  const { tx: i18n } = useLocale();
   const [query, setQuery] = useState("");
   const [editingAgent, setEditingAgent] = useState<AgentItem | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -252,7 +257,7 @@ export default function AgentList() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative min-w-0 flex-1 sm:max-w-md">
           <Label htmlFor="agent-search" className="sr-only">
-            Tìm kiếm nhân viên
+            {i18n("Tìm kiếm nhân viên")}
           </Label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -262,7 +267,7 @@ export default function AgentList() {
             id="agent-search"
             name="agent-search"
             type="search"
-            placeholder="Tìm kiếm nhân viên…"
+            placeholder={i18n("Tìm kiếm nhân viên…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -301,12 +306,12 @@ export default function AgentList() {
             <EmptyData
               icon={Inbox}
               title={
-                query.trim() ? "Không tìm thấy nhân viên" : "Chưa có nhân viên"
+                query.trim() ? i18n("Không tìm thấy nhân viên") : i18n("Chưa có nhân viên")
               }
               description={
                 query.trim()
-                  ? "Thử đổi từ khóa tìm kiếm hoặc thêm nhân viên mới."
-                  : "Thêm nhân viên hỗ trợ để bắt đầu tiếp nhận và trả lời tin nhắn."
+                  ? i18n("Thử đổi từ khóa tìm kiếm hoặc thêm nhân viên mới.")
+                  : i18n("Thêm nhân viên hỗ trợ để bắt đầu tiếp nhận và trả lời tin nhắn.")
               }
               showButton={false}
             />
@@ -342,7 +347,7 @@ export default function AgentList() {
                             agent.availability === "busy" && "bg-orange-500",
                             agent.availability === "offline" && "bg-slate-400",
                           )}
-                          aria-label={AVAILABILITY_LABEL[agent.availability]}
+                          aria-label={i18n(AVAILABILITY_LABEL[agent.availability])}
                         />
                       </div>
                       <span className="truncate text-sm font-semibold">
@@ -361,7 +366,7 @@ export default function AgentList() {
                         }}
                       >
                         <Pencil className="size-3.5" />
-                        <span className="sr-only">Sửa</span>
+                        <span className="sr-only">{i18n("Sửa")}</span>
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -371,7 +376,7 @@ export default function AgentList() {
                             className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
                           >
                             <EllipsisVertical className="size-3.5" />
-                            <span className="sr-only">Hành động</span>
+                            <span className="sr-only">{i18n("Hành động")}</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -384,7 +389,7 @@ export default function AgentList() {
                             onClick={() => setPendingDeleteAgent(agent)}
                           >
                             <Trash2 className="size-4" />
-                            Xóa
+                            {i18n("Xóa")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -404,8 +409,8 @@ export default function AgentList() {
                   <div className="flex items-start gap-2">
                     <AlignLeft className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/50" />
                     <p className="line-clamp-2 text-xs text-muted-foreground">
-                      {ROLE_LABEL[agent.role]} -{" "}
-                      {VERIFY_LABEL[agent.verification]}
+                      {i18n(ROLE_LABEL[agent.role])} -{" "}
+                      {i18n(VERIFY_LABEL[agent.verification])}
                     </p>
                   </div>
 
@@ -422,7 +427,7 @@ export default function AgentList() {
                       ) : (
                         <UserRound className="size-3" aria-hidden />
                       )}
-                      {ROLE_LABEL[agent.role]}
+                      {i18n(ROLE_LABEL[agent.role])}
                     </Badge>
                     <Badge
                       variant="outline"
@@ -436,7 +441,7 @@ export default function AgentList() {
                       ) : (
                         <Clock3 className="size-3" aria-hidden />
                       )}
-                      {VERIFY_LABEL[agent.verification]}
+                      {i18n(VERIFY_LABEL[agent.verification])}
                     </Badge>
                     <Badge
                       variant="outline"
@@ -450,7 +455,7 @@ export default function AgentList() {
                       ) : (
                         <CheckCircle2 className="size-3" aria-hidden />
                       )}
-                      {AVAILABILITY_LABEL[agent.availability]}
+                      {i18n(AVAILABILITY_LABEL[agent.availability])}
                     </Badge>
                   </div>
                 </div>
@@ -461,7 +466,7 @@ export default function AgentList() {
       </div>
 
       {isFetchingAgents && !isLoadingAgents ? (
-        <p className="text-xs text-muted-foreground">Đang đồng bộ dữ liệu...</p>
+        <p className="text-xs text-muted-foreground">{i18n("Đang đồng bộ dữ liệu...")}</p>
       ) : null}
 
       <ConfirmDialog
@@ -469,10 +474,10 @@ export default function AgentList() {
         onOpenChange={(open) => {
           if (!open) setPendingDeleteAgent(null);
         }}
-        title="Xác nhận xóa nhân viên"
-        description={`Xóa nhân viên “${pendingDeleteAgent?.name ?? ""}”? Hành động này không thể hoàn tác.`}
-        confirmText="Xóa"
-        cancelText="Hủy"
+        title={i18n("Xác nhận xóa nhân viên")}
+        description={i18n("Xóa nhân viên “{v0}”? Hành động này không thể hoàn tác.", { v0: asText(pendingDeleteAgent?.name ?? "") })}
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         loading={deleteChatwootAgentMutation.isPending}
         onConfirm={() => {

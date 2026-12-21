@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +38,7 @@ export default function TicketSidebarFilter({
   isLoadingFlows,
   onAddStep,
 }: TicketSidebarFilterProps) {
+  const { tx: i18n } = useLocale();
   const handleClearFilter = () => {
     setSelectedFlowId("");
     setSearchTerm("");
@@ -46,18 +49,18 @@ export default function TicketSidebarFilter({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Filter className="size-5" />
-          Bộ lọc
+          {i18n("Bộ lọc")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Search Flow */}
         <div className="space-y-2">
-          <Label htmlFor="search">Tìm kiếm luồng</Label>
+          <Label htmlFor="search">{i18n("Tìm kiếm luồng")}</Label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
               id="search"
-              placeholder="Nhập tên luồng..."
+              placeholder={i18n("Nhập tên luồng...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9"
@@ -67,13 +70,13 @@ export default function TicketSidebarFilter({
 
         {/* Select Flow */}
         <div className="space-y-2">
-          <Label htmlFor="flow">Chọn luồng xử lý</Label>
+          <Label htmlFor="flow">{i18n("Chọn luồng xử lý")}</Label>
           {isLoadingFlows ? (
             <Skeleton className="h-10 w-full" />
           ) : (
             <Select value={selectedFlowId} onValueChange={setSelectedFlowId}>
               <SelectTrigger id="flow">
-                <SelectValue placeholder="Chọn một luồng" />
+                <SelectValue placeholder={i18n("Chọn một luồng")} />
               </SelectTrigger>
               <SelectContent>
                 {filteredFlows.map((flow) => (
@@ -91,7 +94,7 @@ export default function TicketSidebarFilter({
         {/* Flow Info */}
         {selectedFlowId && (
           <div className="space-y-2 pt-4 border-t">
-            <Label>Thông tin luồng</Label>
+            <Label>{i18n("Thông tin luồng")}</Label>
             <div className="text-sm space-y-1">
               {(() => {
                 const selectedFlow = ticketFlows.find(
@@ -101,13 +104,13 @@ export default function TicketSidebarFilter({
                 return (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Số bước:</span>
+                      <span className="text-muted-foreground">{i18n("Số bước:")}</span>
                       <span className="font-medium">
                         {selectedFlow.steps_count ?? 0}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Số ticket:</span>
+                      <span className="text-muted-foreground">{i18n("Số ticket:")}</span>
                       <span className="font-medium">
                         {selectedFlow.tickets_count ?? 0}
                       </span>
@@ -127,14 +130,14 @@ export default function TicketSidebarFilter({
             onClick={onAddStep}
           >
             <Plus className="size-4" />
-            Thêm bước mới
+            {i18n("Thêm bước mới")}
           </Button>
           <Button
             variant="outline"
             className="w-full cursor-pointer"
             onClick={handleClearFilter}
           >
-            Xóa bộ lọc
+            {i18n("Xóa bộ lọc")}
           </Button>
         </div>
       </CardContent>

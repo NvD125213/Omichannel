@@ -1,28 +1,25 @@
 import { z } from "zod";
 
-export const emailSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+export const forgotPasswordSchema = z.object({
+  name_tenant: z.string().min(1, "Vui lòng nhập tên doanh nghiệp"),
+  email: z.string().email("Email không hợp lệ"),
 });
 
-export const otpSchema = z.object({
-  otp: z.string().length(6, "OTP must be 6 digits"),
-});
-
-export const passwordSchema = z
+export const newPasswordSchema = z
   .object({
     password: z
       .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number"),
+      .min(8, "Mật khẩu phải có ít nhất 8 ký tự")
+      .max(128, "Mật khẩu tối đa 128 ký tự")
+      .regex(/[A-Z]/, "Mật khẩu phải có ít nhất một chữ hoa")
+      .regex(/[a-z]/, "Mật khẩu phải có ít nhất một chữ thường")
+      .regex(/[0-9]/, "Mật khẩu phải có ít nhất một chữ số"),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
+    message: "Mật khẩu xác nhận không khớp",
     path: ["confirmPassword"],
   });
 
-export type EmailSchema = z.infer<typeof emailSchema>;
-export type OtpSchema = z.infer<typeof otpSchema>;
-export type PasswordSchema = z.infer<typeof passwordSchema>;
+export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
+export type NewPasswordSchema = z.infer<typeof newPasswordSchema>;

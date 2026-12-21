@@ -1,4 +1,7 @@
+"use client";
+
 import { Spinner } from "@/components/ui/spinner";
+import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
 
 type RouteLoadingScreenProps = {
@@ -10,6 +13,8 @@ export function RouteLoadingScreen({
   className,
   message = "Đang tải...",
 }: RouteLoadingScreenProps) {
+  const { tx: i18n } = useLocale();
+  const text = typeof i18n(message) === "string" ? String(i18n(message)) : message;
   return (
     <div
       className={cn(
@@ -18,8 +23,8 @@ export function RouteLoadingScreen({
       )}
     >
       <Spinner className="size-8 text-primary" />
-      {message ? (
-        <p className="text-sm text-muted-foreground">{message}</p>
+      {i18n(message) ? (
+        <p className="text-sm text-muted-foreground">{text}</p>
       ) : null}
     </div>
   );

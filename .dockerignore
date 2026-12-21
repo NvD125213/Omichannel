@@ -26,3 +26,4 @@ Dockerfile*
 dockerfile*
 docker-compose*.yml
 .dockerignore
+e2e

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Loader2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -47,6 +49,7 @@ export function LeadsFormDialog({
   open: controlledOpen,
   onOpenChange,
 }: LeadsFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -114,7 +117,7 @@ export function LeadsFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="mr-2 size-4" />
-            Thêm mới
+            {i18n("Thêm mới")}
           </Button>
         </DialogTrigger>
       ) : null}
@@ -122,11 +125,11 @@ export function LeadsFormDialog({
         <DialogHeader>
           <DialogTitle>
             {isEditMode
-              ? "Cập nhật khách hàng tiềm năng"
-              : "Thêm khách hàng tiềm năng"}
+              ? i18n("Cập nhật khách hàng tiềm năng")
+              : i18n("Thêm khách hàng tiềm năng")}
           </DialogTitle>
           <DialogDescription>
-            Nhập thông tin khách hàng cung cấp qua form hoặc kênh tiếp nhận.
+            {i18n("Nhập thông tin khách hàng cung cấp qua form hoặc kênh tiếp nhận.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -137,9 +140,9 @@ export function LeadsFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Họ tên</FormLabel>
+                  <FormLabel>{i18n("Họ tên")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Nguyễn Văn A" {...field} />
+                    <Input placeholder={i18n("Nguyễn Văn A")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -169,7 +172,7 @@ export function LeadsFormDialog({
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Số điện thoại</FormLabel>
+                  <FormLabel>{i18n("Số điện thoại")}</FormLabel>
                   <FormControl>
                     <Input placeholder="0901234567" {...field} />
                   </FormControl>
@@ -183,10 +186,10 @@ export function LeadsFormDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mô tả</FormLabel>
+                  <FormLabel>{i18n("Mô tả")}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Nhu cầu, ghi chú thêm..."
+                      placeholder={i18n("Nhu cầu, ghi chú thêm...")}
                       className="min-h-24 resize-none"
                       {...field}
                     />
@@ -203,18 +206,18 @@ export function LeadsFormDialog({
                 onClick={() => setOpen(false)}
                 disabled={isSubmitting}
               >
-                Hủy
+                {i18n("Hủy")}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
-                    Đang lưu...
+                    {i18n("Đang lưu...")}
                   </>
                 ) : (
                   <>
                     <Check className="mr-2 size-4" />
-                    {isEditMode ? "Cập nhật" : "Tạo mới"}
+                    {isEditMode ? i18n("Cập nhật") : i18n("Tạo mới")}
                   </>
                 )}
               </Button>

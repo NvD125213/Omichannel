@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Building2, Loader2, Mail, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -54,9 +58,9 @@ function formatDateTime(value: string | null | undefined) {
 
 function directionLabel(direction: string | null | undefined) {
   const value = String(direction ?? "").toLowerCase();
-  if (value === "inbound") return "Gọi vào";
-  if (value === "outbound") return "Gọi ra";
-  return direction || "Không rõ";
+  if (value === "inbound") return tr("Gọi vào");
+  if (value === "outbound") return tr("Gọi ra");
+  return direction || tr("Không rõ");
 }
 
 function sourceLabel(source: string | null | undefined) {
@@ -324,10 +328,11 @@ function Field({
   value: React.ReactNode;
   className?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <label className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
+        {i18n(label)}
       </label>
       <div className="flex min-h-9 items-center rounded-md border border-border bg-background px-3 py-2 text-sm leading-snug text-foreground">
         {value ?? "—"}
@@ -349,6 +354,7 @@ function Section({
   emptyText?: string;
   children?: React.ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <section className="rounded-md border border-border bg-card p-4">
       <div className="mb-3 flex items-center gap-2">
@@ -367,7 +373,7 @@ function Section({
         </div>
       ) : empty ? (
         <p className="text-sm text-muted-foreground">
-          {emptyText || "Không có thông tin"}
+          {i18n(emptyText) || i18n("Không có thông tin")}
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
@@ -381,6 +387,7 @@ export function CallLogDetail({
   open,
   onOpenChange,
 }: CallLogDetailProps) {
+  const { tx: i18n } = useLocale();
   const sipCallId = open ? (callLog?.sip_call_id ?? "") : "";
 
   const { data: detailRes, isLoading: isLoadingCall } = useGetCallLogById(
@@ -424,11 +431,10 @@ export function CallLogDetail({
       <DialogContent className="flex max-h-[min(90vh,860px)] w-full flex-col gap-0 overflow-hidden rounded-lg border border-border bg-background p-0 sm:max-w-2xl">
         <DialogHeader className="shrink-0 space-y-0 border-b border-border px-5 py-3.5 text-left">
           <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
-            Chi tiết cuộc gọi
+            {i18n("Chi tiết cuộc gọi")}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground mr-8">
-            Xem thông tin chi tiết của cuộc gọi bao gồm thời gian, trạng thái,
-            số điện thoại và các dữ liệu liên quan.
+            {i18n("Xem thông tin chi tiết của cuộc gọi bao gồm thời gian, trạng thái, số điện thoại và các dữ liệu liên quan.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -439,9 +445,9 @@ export function CallLogDetail({
             </div>
           ) : log ? (
             <>
-              <Section title="Cuộc gọi">
+              <Section title={i18n("Cuộc gọi")}>
                 <Field
-                  label="Số điện thoại"
+                  label={i18n("Số điện thoại")}
                   value={
                     <EmphValue tone="phone">
                       {log.phone_number || "—"}
@@ -455,19 +461,19 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Từ số"
+                  label={i18n("Từ số")}
                   value={
                     <EmphValue tone="phone">{log.from_number || "—"}</EmphValue>
                   }
                 />
                 <Field
-                  label="Đến số"
+                  label={i18n("Đến số")}
                   value={
                     <EmphValue tone="phone">{log.to_number || "—"}</EmphValue>
                   }
                 />
                 <Field
-                  label="Chiều gọi"
+                  label={i18n("Chiều gọi")}
                   value={
                     <SoftBadge className={directionTone(log.direction)}>
                       {directionLabel(log.direction)}
@@ -475,15 +481,15 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Trạng thái"
+                  label={i18n("Trạng thái")}
                   value={
                     <SoftBadge className={statusTone(log.status)}>
-                      {log.status || "Không rõ"}
+                      {log.status || i18n("Không rõ")}
                     </SoftBadge>
                   }
                 />
                 <Field
-                  label="Thời lượng"
+                  label={i18n("Thời lượng")}
                   value={
                     <EmphValue tone="duration">
                       {formatDuration(log.duration)}
@@ -498,14 +504,14 @@ export function CallLogDetail({
                     </EmphValue>
                   }
                 />
-                <Field label="Bắt đầu" value={formatDateTime(log.started_at)} />
+                <Field label={i18n("Bắt đầu")} value={formatDateTime(log.started_at)} />
                 <Field
-                  label="Nghe máy"
+                  label={i18n("Nghe máy")}
                   value={formatDateTime(log.answered_at)}
                 />
-                <Field label="Kết thúc" value={formatDateTime(log.ended_at)} />
+                <Field label={i18n("Kết thúc")} value={formatDateTime(log.ended_at)} />
                 <Field
-                  label="Người thực hiện"
+                  label={i18n("Người thực hiện")}
                   value={
                     <span className="inline-flex items-center gap-1 text-sm font-semibold tracking-tight text-foreground">
                       <User className="size-3.5 text-muted-foreground" />
@@ -514,7 +520,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Kênh"
+                  label={i18n("Kênh")}
                   value={
                     <SoftBadge className={sourceTone(log.source)}>
                       {sourceLabel(log.source)}
@@ -522,7 +528,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Doanh nghiệp"
+                  label={i18n("Doanh nghiệp")}
                   value={
                     <span className="inline-flex items-center gap-1 text-sm font-semibold tracking-tight text-foreground">
                       <Building2 className="size-3.5 text-muted-foreground" />
@@ -531,7 +537,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Ghi âm"
+                  label={i18n("Ghi âm")}
                   className="sm:col-span-2"
                   value={
                     recordingUrl ? (
@@ -541,7 +547,7 @@ export function CallLogDetail({
                         className="h-9 w-full"
                         src={recordingUrl}
                       >
-                        Trình duyệt không hỗ trợ phát audio.
+                        {i18n("Trình duyệt không hỗ trợ phát audio.")}
                       </audio>
                     ) : (
                       "—"
@@ -556,16 +562,16 @@ export function CallLogDetail({
                 empty={!ticketId || !ticket}
                 emptyText={
                   ticketId
-                    ? "Không tải được thông tin ticket"
-                    : "Không liên kết ticket"
+                    ? i18n("Không tải được thông tin ticket")
+                    : i18n("Không liên kết ticket")
                 }
               >
                 <Field
-                  label="Mã"
+                  label={i18n("Mã")}
                   value={<EmphValue>{ticket?.code || "—"}</EmphValue>}
                 />
                 <Field
-                  label="Trạng thái"
+                  label={i18n("Trạng thái")}
                   value={
                     <SoftBadge className={statusTone(ticket?.status)}>
                       {ticket?.status || "—"}
@@ -573,12 +579,12 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Tiêu đề"
+                  label={i18n("Tiêu đề")}
                   value={ticket?.title || "—"}
                   className="sm:col-span-2"
                 />
                 <Field
-                  label="Ưu tiên"
+                  label={i18n("Ưu tiên")}
                   value={
                     <SoftBadge className={priorityTone(ticket?.priority)}>
                       {ticket?.priority || "—"}
@@ -586,11 +592,11 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Người tạo"
+                  label={i18n("Người tạo")}
                   value={ticket?.created_by_name || "—"}
                 />
                 <Field
-                  label="Người xử lý"
+                  label={i18n("Người xử lý")}
                   value={
                     <EmphValue>{ticket?.assigned_to_name || "—"}</EmphValue>
                   }
@@ -599,21 +605,21 @@ export function CallLogDetail({
               </Section>
 
               <Section
-                title="Khách hàng"
+                title={i18n("Khách hàng")}
                 loading={!!customerId && isLoadingCustomer}
                 empty={!customerId || !customer}
                 emptyText={
                   customerId
-                    ? "Không tải được thông tin khách hàng"
-                    : "Không liên kết khách hàng"
+                    ? i18n("Không tải được thông tin khách hàng")
+                    : i18n("Không liên kết khách hàng")
                 }
               >
                 <Field
-                  label="Tên"
+                  label={i18n("Tên")}
                   value={<EmphValue>{customer?.name || "—"}</EmphValue>}
                 />
                 <Field
-                  label="Số điện thoại"
+                  label={i18n("Số điện thoại")}
                   value={
                     <EmphValue tone="phone">{customer?.phone || "—"}</EmphValue>
                   }
@@ -628,11 +634,11 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Trạng thái"
+                  label={i18n("Trạng thái")}
                   value={
                     customer ? (
                       <SoftBadge className={activeTone(!!customer.is_active)}>
-                        {customer.is_active ? "Hoạt động" : "Không hoạt động"}
+                        {customer.is_active ? i18n("Hoạt động") : i18n("Không hoạt động")}
                       </SoftBadge>
                     ) : (
                       "—"
@@ -642,15 +648,15 @@ export function CallLogDetail({
               </Section>
 
               <Section
-                title="Người dùng"
+                title={i18n("Người dùng")}
                 loading={!!userId && isLoadingUser}
                 empty={!userId || !user}
                 emptyText={
                   !userId
-                    ? "Không có người dùng gắn với cuộc gọi"
+                    ? i18n("Không có người dùng gắn với cuộc gọi")
                     : isUserError
-                      ? "Lỗi khi tải thông tin người dùng"
-                      : "Không tải được thông tin người dùng"
+                      ? i18n("Lỗi khi tải thông tin người dùng")
+                      : i18n("Không tải được thông tin người dùng")
                 }
               >
                 <Field
@@ -663,7 +669,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Họ tên"
+                  label={i18n("Họ tên")}
                   value={
                     <span className="inline-flex items-center gap-1 text-sm font-semibold tracking-tight text-foreground">
                       <User className="size-3.5 text-muted-foreground" />
@@ -681,7 +687,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Vai trò"
+                  label={i18n("Vai trò")}
                   value={
                     <SoftBadge className="border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900/50 dark:bg-violet-950/40 dark:text-violet-300">
                       {user?.role || "—"}
@@ -689,7 +695,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Cấp bậc"
+                  label={i18n("Cấp bậc")}
                   value={
                     <SoftBadge className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
                       {user?.level || "—"}
@@ -697,11 +703,11 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Trạng thái"
+                  label={i18n("Trạng thái")}
                   value={
                     user ? (
                       <SoftBadge className={activeTone(user.is_active === 1)}>
-                        {user.is_active === 1 ? "Hoạt động" : "Không hoạt động"}
+                        {user.is_active === 1 ? i18n("Hoạt động") : i18n("Không hoạt động")}
                       </SoftBadge>
                     ) : (
                       "—"
@@ -711,42 +717,42 @@ export function CallLogDetail({
               </Section>
 
               <Section
-                title="Doanh nghiệp"
+                title={i18n("Doanh nghiệp")}
                 loading={!!tenantId && isLoadingTenant}
                 empty={!isLoadingTenant && !tenant && !log.tenant_name?.trim()}
                 emptyText={
                   tenantId
-                    ? "Không tải được thông tin doanh nghiệp"
-                    : "Không có doanh nghiệp"
+                    ? i18n("Không tải được thông tin doanh nghiệp")
+                    : i18n("Không có doanh nghiệp")
                 }
               >
                 {tenant ? (
                   <>
                     <Field
-                      label="Tên"
+                      label={i18n("Tên")}
                       value={<EmphValue>{tenant.name || "—"}</EmphValue>}
                     />
                     <Field
-                      label="Trạng thái"
+                      label={i18n("Trạng thái")}
                       value={
                         <SoftBadge
                           className={activeTone(tenant.is_active === 1)}
                         >
                           {tenant.is_active === 1
-                            ? "Hoạt động"
-                            : "Không hoạt động"}
+                            ? i18n("Hoạt động")
+                            : i18n("Không hoạt động")}
                         </SoftBadge>
                       }
                     />
                     <Field
-                      label="Mô tả"
+                      label={i18n("Mô tả")}
                       value={tenant.description || "—"}
                       className="sm:col-span-2"
                     />
                   </>
                 ) : log.tenant_name?.trim() ? (
                   <Field
-                    label="Tên"
+                    label={i18n("Tên")}
                     value={<EmphValue>{log.tenant_name}</EmphValue>}
                     className="sm:col-span-2"
                   />
@@ -758,10 +764,10 @@ export function CallLogDetail({
                 empty={
                   !log.meta_data || Object.keys(log.meta_data).length === 0
                 }
-                emptyText="Không có metadata"
+                emptyText={i18n("Không có metadata")}
               >
                 <Field
-                  label="Trạng thái SIP"
+                  label={i18n("Trạng thái SIP")}
                   value={
                     <SoftBadge
                       className={statusTone(
@@ -773,7 +779,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Ứng dụng"
+                  label={i18n("Ứng dụng")}
                   value={
                     <SoftBadge className="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
                       {String(log.meta_data?.application ?? "—")}
@@ -789,7 +795,7 @@ export function CallLogDetail({
                   }
                 />
                 <Field
-                  label="Mã phản hồi"
+                  label={i18n("Mã phản hồi")}
                   value={(() => {
                     const meta = responseCodeMeta(log.meta_data?.code);
                     return (
@@ -806,7 +812,7 @@ export function CallLogDetail({
                           <SoftBadge
                             className={cn("normal-case", meta.className)}
                           >
-                            {meta.label}
+                            {i18n(meta.label)}
                           </SoftBadge>
                         ) : null}
                       </span>
@@ -826,7 +832,7 @@ export function CallLogDetail({
             </>
           ) : (
             <p className="py-14 text-center text-sm text-muted-foreground">
-              Không có dữ liệu cuộc gọi
+              {i18n("Không có dữ liệu cuộc gọi")}
             </p>
           )}
         </div>
@@ -836,7 +842,7 @@ export function CallLogDetail({
             className="rounded-md bg-primary px-4 text-primary-foreground hover:bg-primary/90 active:scale-[0.98]"
             onClick={() => onOpenChange(false)}
           >
-            Đóng
+            {i18n("Đóng")}
           </Button>
         </DialogFooter>
       </DialogContent>

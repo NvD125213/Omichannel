@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy, MessageSquare, Plus, RotateCcw, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,8 +20,11 @@ import {
 } from "@/components/ai-elements/web-preview";
 import { cn } from "@/lib/utils";
 import type { ContactCaptureConfig } from "@/services/chatwoot/interface";
+import { useWidgetTheme } from "@/hooks/chatwoot/use-widget-theme";
+import { useMe } from "@/hooks/user/use-me";
 import {
   buildChatEmbedScript,
+  buildWidgetRuntimeConfig,
   buildWidgetSandboxSrcDoc,
   CHAT_PREVIEW_VARIANT_OPTIONS,
   getEmbedScriptFileName,
@@ -185,6 +192,7 @@ export function AllowedDomainsTagsInput({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const [draft, setDraft] = useState("");
   const domains = useMemo(() => parseAllowedDomains(value), [value]);
 
@@ -228,7 +236,7 @@ export function AllowedDomainsTagsInput({
             <button
               type="button"
               className="rounded-sm opacity-70 transition-opacity hover:opacity-100"
-              aria-label={`Xóa ${domain}`}
+              aria-label={i18n("Xóa {domain}", { domain: asText(domain) })}
               disabled={disabled}
               onClick={() => removeDomain(domain)}
             >
@@ -253,8 +261,8 @@ export function AllowedDomainsTagsInput({
           onBlur={commitDraft}
           placeholder={
             domains.length === 0
-              ? "Nhập tên miền rồi nhấn Enter hoặc Thêm"
-              : "Thêm tên miền…"
+              ? i18n("Nhập tên miền rồi nhấn Enter hoặc Thêm")
+              : i18n("Thêm tên miền…")
           }
           className="h-8 min-w-40 flex-1 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
         />
@@ -269,7 +277,7 @@ export function AllowedDomainsTagsInput({
           onClick={commitDraft}
         >
           <Plus className="size-3.5" />
-          Thêm tên miền
+          {i18n("Thêm tên miền")}
         </Button>
       </div>
     </div>
@@ -287,6 +295,7 @@ export function InboxAvatarSetup({
   uploadInputId: string;
   onFileSelect: (file: File) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -307,7 +316,7 @@ export function InboxAvatarSetup({
           {displayUrl ? (
             <AvatarImage
               src={displayUrl}
-              alt="Ảnh đại diện"
+              alt={i18n("Ảnh đại diện")}
               className="object-cover"
             />
           ) : null}
@@ -328,9 +337,9 @@ export function InboxAvatarSetup({
         />
       </label>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground">Ảnh đại diện</p>
+        <p className="text-xs font-medium text-foreground">{i18n("Ảnh đại diện")}</p>
         <p className="text-[11px] leading-4 text-muted-foreground">
-          Nhấn dấu cộng để tải ảnh lên widget chat.
+          {i18n("Nhấn dấu cộng để tải ảnh lên widget chat.")}
         </p>
       </div>
     </div>
@@ -346,6 +355,7 @@ export function WebsiteChatPreview({
   formValues: ChatPreviewFormSource;
   script: string;
 }) {
+  const { tx: i18n } = useLocale();
   const [previewTab, setPreviewTab] = useState("widget");
   const [previewSession, setPreviewSession] = useState(0);
   const resolved = useMemo(
@@ -387,47 +397,126 @@ export function WebsiteChatPreview({
   const scriptLines = useMemo(() => scriptText.split("\n"), [scriptText]);
   const scriptFileName = getEmbedScriptFileName(previewVariant);
 
+  // Widget Omni: khung xem trước được dựng MỘT lần rồi nhận cập nhật qua postMessage,
+  // nên đổi tên/ảnh/màu/lời chào trong form không làm tải lại khung và đóng widget.
+  const omniData = useRef(previewData);
+  omniData.current = previewData;
+  const omniDoc = useMemo(
+    () =>
+      buildWidgetSandboxSrcDoc(
+        buildChatEmbedScript("omni-default", {
+          baseScript: script,
+          template: resolveChatPreviewTemplate("omni-default", inboxRecord),
+          data: omniData.current,
+          widgetAssetsOrigin,
+          previewMode: true,
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [script, widgetAssetsOrigin, previewSession],
+  );
+
   const sandboxScripts = useMemo(
     () =>
       CHAT_PREVIEW_VARIANT_OPTIONS.map((item) => ({
         id: item.id,
         label: item.label,
         description: item.description,
-        srcDoc: buildWidgetSandboxSrcDoc(
-          buildChatEmbedScript(item.id, {
-            baseScript: script,
-            template: resolveChatPreviewTemplate(item.id, inboxRecord),
-            data: previewData,
-            widgetAssetsOrigin,
-          }),
-        ),
+        srcDoc:
+          item.id === "omni-default"
+            ? omniDoc
+            : buildWidgetSandboxSrcDoc(
+                buildChatEmbedScript(item.id, {
+                  baseScript: script,
+                  template: resolveChatPreviewTemplate(item.id, inboxRecord),
+                  data: previewData,
+                  widgetAssetsOrigin,
+                }),
+              ),
       })),
-    [inboxRecord, previewData, script, widgetAssetsOrigin],
+    [inboxRecord, omniDoc, previewData, script, widgetAssetsOrigin],
   );
+
+  const { data: me } = useMe();
+  const inboxId = String(inboxRecord?.id ?? "");
+  const { data: storedTheme } = useWidgetTheme(me?.tenant_id ?? "", inboxId);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [frameReady, setFrameReady] = useState(false);
+  const latest = useRef({ previewData, theme: storedTheme?.data?.theme, previewTemplate });
+  latest.current = { previewData, theme: storedTheme?.data?.theme, previewTemplate };
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "omni-widget-ready" && event.source === frameRef.current?.contentWindow) {
+        setFrameReady(true);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  useEffect(() => setFrameReady(false), [omniDoc, previewVariant]);
+
+  const pushToFrame = (includeTheme: boolean) => {
+    const target = frameRef.current?.contentWindow;
+    if (!target) return;
+    const { previewData: data, theme, previewTemplate: template } = latest.current;
+    target.postMessage(
+      { type: "omni-widget-config", config: buildWidgetRuntimeConfig("omni-default", { template, data, widgetAssetsOrigin }) },
+      window.location.origin,
+    );
+    if (includeTheme && theme) {
+      target.postMessage({ type: "omni-widget-theme", theme }, window.location.origin);
+    }
+  };
+
+  // Đổi form: cập nhật tại chỗ ngay (khung hình kế tiếp)
+  useEffect(() => {
+    if (!frameReady || previewVariant !== "omni-default") return;
+    const id = requestAnimationFrame(() => pushToFrame(false));
+    return () => cancelAnimationFrame(id);
+  }, [previewData, frameReady, previewVariant]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Khung vừa sẵn sàng hoặc giao diện đã lưu thay đổi: áp giao diện đã lưu của kênh
+  useEffect(() => {
+    if (!frameReady || previewVariant !== "omni-default") return;
+    pushToFrame(true);
+  }, [frameReady, previewVariant, storedTheme]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Phòng khi tín hiệu "sẵn sàng" bị lỡ: gửi lại định kỳ cho tới khi widget phản hồi
+  useEffect(() => {
+    if (frameReady || previewVariant !== "omni-default" || !omniDoc) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      pushToFrame(true);
+      tries += 1;
+      if (tries > 40) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [frameReady, previewVariant, omniDoc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = async () => {
     if (!embedScript.trim()) {
-      toast.error("Chưa có script nhúng");
+      toast.error(i18n("Chưa có script nhúng"));
       return;
     }
     try {
       await navigator.clipboard.writeText(embedScript);
       setCopied(true);
-      toast.success("Đã sao chép script");
+      toast.success(i18n("Đã sao chép script"));
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      toast.error("Không sao chép được script");
+      toast.error(i18n("Không sao chép được script"));
     }
   };
 
   const handleResetPreviewSession = () => {
     clearWidgetPreviewSession();
     setPreviewSession((value) => value + 1);
-    toast.success("Đã reset phiên test widget");
+    toast.success(i18n("Đã reset phiên test widget"));
   };
 
   return (
-    <aside className="flex h-full min-h-0 min-w-0 flex-col">
+    <aside className="flex h-[78vh] min-h-112 min-w-0 flex-col xl:sticky xl:top-4 xl:h-[calc(100vh-2rem)] xl:max-h-224">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/70 bg-background">
         <Tabs
           value={previewTab}
@@ -436,10 +525,9 @@ export function WebsiteChatPreview({
         >
           <div className="border-b border-border/70 px-4 pt-4">
             <div className="mb-3 space-y-0.5">
-              <h3 className="text-sm font-medium">Widget & nhúng</h3>
+              <h3 className="text-sm font-medium">{i18n("Widget & nhúng")}</h3>
               <p className="text-xs text-muted-foreground">
-                Xem trước và sao chép script nhúng để thêm vào website bạn cần
-                cấu hình.
+                {i18n("Xem trước và sao chép script nhúng để thêm vào website bạn cần cấu hình.")}
               </p>
             </div>
             <TabsList className="h-auto w-full justify-start gap-1 rounded-none border-b-0 bg-transparent p-0">
@@ -447,20 +535,20 @@ export function WebsiteChatPreview({
                 value="widget"
                 className="rounded-none border-b-2 border-transparent px-3 py-2 text-xs data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
-                Xem trước
+                {i18n("Xem trước")}
               </TabsTrigger>
               <TabsTrigger
                 value="script"
                 className="rounded-none border-b-2 border-transparent px-3 py-2 text-xs data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
-                Script nhúng
+                {i18n("Script nhúng")}
               </TabsTrigger>
             </TabsList>
           </div>
 
-          <TabsContent value="widget" className="mt-0 flex-1 p-4 outline-none">
+          <TabsContent value="widget" className="mt-0 flex min-h-0 flex-1 flex-col p-4 outline-none">
             <WebPreview
-              className="min-h-128 overflow-hidden rounded-xl"
+              className="h-full min-h-0 overflow-hidden rounded-xl"
               scripts={sandboxScripts}
               defaultScriptId={previewVariant}
               reloadKey={previewSession}
@@ -471,7 +559,7 @@ export function WebsiteChatPreview({
               <WebPreviewNavigation className="gap-2 p-3">
                 <WebPreviewScript
                   className="min-w-0 flex-1"
-                  placeholder="Chọn script widget"
+                  placeholder={i18n("Chọn script widget")}
                 />
                 <Button
                   type="button"
@@ -481,10 +569,10 @@ export function WebsiteChatPreview({
                   onClick={handleResetPreviewSession}
                 >
                   <RotateCcw className="size-3.5" />
-                  Reset phiên
+                  {i18n("Reset phiên")}
                 </Button>
               </WebPreviewNavigation>
-              <WebPreviewBody className="min-h-112 bg-[#f4f4f5]" />
+              <WebPreviewBody ref={frameRef} className="min-h-0 bg-[#f4f4f5]" />
             </WebPreview>
           </TabsContent>
 
@@ -515,7 +603,7 @@ export function WebsiteChatPreview({
                   ) : (
                     <Copy className="size-3.5" />
                   )}
-                  Sao chép
+                  {i18n("Sao chép")}
                 </Button>
               </div>
 
@@ -531,8 +619,8 @@ export function WebsiteChatPreview({
               </div>
 
               <div className="flex shrink-0 items-center justify-between border-t border-[#007acc] bg-[#007acc] px-3 py-1 text-[10px] text-white">
-                <span>1 script nhúng</span>
-                <span>{scriptLines.length} dòng · UTF-8</span>
+                <span>{i18n("1 script nhúng")}</span>
+                <span>{scriptLines.length} {i18n("dòng · UTF-8")}</span>
               </div>
             </div>
           </TabsContent>

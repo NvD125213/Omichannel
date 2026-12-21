@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Bot,
   Braces,
@@ -83,6 +85,7 @@ function AgentFormSelect({
   options: ReadonlyArray<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const resolvedOptions =
     value && !options.some((option) => option.value === value)
       ? [...options, { value, label: value }]
@@ -91,7 +94,7 @@ function AgentFormSelect({
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger id={id} className={cn(fieldClass, "w-full")}>
-        <SelectValue placeholder="Chọn..." />
+        <SelectValue placeholder={i18n("Chọn...")} />
       </SelectTrigger>
       <SelectContent className="rounded-xl">
         {resolvedOptions.map((option) => (
@@ -100,7 +103,7 @@ function AgentFormSelect({
             value={option.value}
             className="rounded-lg"
           >
-            {option.label}
+            {i18n(option.label)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -194,6 +197,7 @@ function RagUserTemplateField({
   onEnabledChange: (enabled: boolean) => void;
   onValueChange: (value: string) => void;
 }) {
+  const { tx: i18n } = useLocale();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const insertPlaceholder = (token: string) => {
@@ -243,10 +247,10 @@ function RagUserTemplateField({
           </div>
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-medium text-foreground/90">
-              Tùy chỉnh RAG user template
+              {i18n("Tùy chỉnh RAG user template")}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground/80">
-              Một lượt user gửi cho LLM sau khi retrieval
+              {i18n("Một lượt user gửi cho LLM sau khi retrieval")}
             </p>
           </div>
         </div>
@@ -258,7 +262,7 @@ function RagUserTemplateField({
               onValueChange(DEFAULT_RAG_USER_TEMPLATE);
             }
           }}
-          aria-label="Bật tùy chỉnh RAG user template"
+          aria-label={i18n("Bật tùy chỉnh RAG user template")}
         />
       </div>
 
@@ -280,7 +284,7 @@ function RagUserTemplateField({
             <div className="space-y-3 border-t border-border/50 bg-muted/10 px-4 py-3 dark:bg-transparent">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted-foreground/85">
-                  Chèn placeholder
+                  {i18n("Chèn placeholder")}
                 </span>
                 {RAG_TEMPLATE_PLACEHOLDERS.map((placeholder) => (
                   <button
@@ -289,13 +293,13 @@ function RagUserTemplateField({
                     onClick={() => insertPlaceholder(placeholder.token)}
                     className="inline-flex h-7 items-center rounded-md bg-primary/8 px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/12"
                   >
-                    {placeholder.label}
+                    {i18n(placeholder.label)}
                   </button>
                 ))}
               </div>
 
               <p className="text-xs leading-relaxed text-amber-800/90 dark:text-amber-300/90">
-                Không dùng {"{query}"} hay {"{{context}}"}
+                {i18n("Không dùng")} {"{query}"} hay {"{{context}}"}
               </p>
             </div>
           </div>
@@ -303,7 +307,7 @@ function RagUserTemplateField({
           <div className="overflow-hidden rounded-xl border border-border/60">
             <div className="border-b border-border/50 bg-muted/10 px-4 py-2.5 dark:bg-transparent">
               <p className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/85 uppercase">
-                Xem trước (ví dụ)
+                {i18n("Xem trước (ví dụ)")}
               </p>
             </div>
             <div className="bg-muted/10 px-4 py-3.5 dark:bg-transparent">
@@ -341,6 +345,7 @@ function FormSection({
 type AgentFormMode = "create" | "patch";
 
 export function AgentDataAction() {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const graphId = useGraphId();
@@ -373,7 +378,7 @@ export function AgentDataAction() {
   const pageTitle = isEditMode ? "Cập nhật agent" : "Agent mới";
 
   const breadcrumbActionLabel = useMemo(() => {
-    if (mode === "create") return "Tạo mới agent";
+    if (mode === "create") return i18n("Tạo mới agent");
 
     const displayName =
       agent?.name?.trim() ||
@@ -386,9 +391,9 @@ export function AgentDataAction() {
         <span className="font-medium text-primary">{displayName}</span>
       </>
     ) : (
-      "Cập nhật agent"
+      i18n("Cập nhật agent")
     );
-  }, [mode, agent, form.name, form.key]);
+  }, [mode, agent, form.name, form.key, i18n]);
 
   useEffect(() => {
     hydratedAgentIdRef.current = null;
@@ -408,8 +413,8 @@ export function AgentDataAction() {
 
   useEffect(() => {
     if (mode !== "patch" || agent || isLoadingAgent || !isAgentError) return;
-    toast.error("Không tải được thông tin agent để chỉnh sửa");
-  }, [mode, agent, isLoadingAgent, isAgentError]);
+    toast.error(i18n("Không tải được thông tin agent để chỉnh sửa"));
+  }, [mode, agent, isLoadingAgent, isAgentError, i18n]);
 
   const updateForm = <K extends keyof AgentFormState>(
     key: K,
@@ -431,19 +436,19 @@ export function AgentDataAction() {
       if (!agentId) return;
       const payload = buildPatchAgentRequest(form);
       await patchAgent({ agentId, data: payload });
-      toast.success("Đã cập nhật agent");
+      toast.success(i18n("Đã cập nhật agent"));
       router.push("/ai/agent");
       return;
     }
 
     const payload = buildCreateAgentRequest(form);
     if (!payload || !graphId) {
-      toast.error("Vui lòng nhập key agent");
+      toast.error(i18n("Vui lòng nhập key agent"));
       return;
     }
 
     await createAgent({ graphId, data: payload });
-    toast.success("Đã tạo agent");
+    toast.success(i18n("Đã tạo agent"));
     router.push("/ai/agent");
   };
 
@@ -501,7 +506,7 @@ export function AgentDataAction() {
                     size="icon"
                     className="size-8 rounded-lg"
                     onClick={handleResetForm}
-                    aria-label="Đặt lại form"
+                    aria-label={i18n("Đặt lại form")}
                   >
                     <RefreshCw className="size-3.5" />
                   </Button>
@@ -524,8 +529,8 @@ export function AgentDataAction() {
                   ) : (
                     <>
                       <FormSection
-                        title="Thông tin cơ bản"
-                        description="Định danh và trạng thái agent"
+                        title={i18n("Thông tin cơ bản")}
+                        description={i18n("Định danh và trạng thái agent")}
                       >
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
@@ -548,7 +553,7 @@ export function AgentDataAction() {
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="agent-name"
-                              label="Tên agent"
+                              label={i18n("Tên agent")}
                               hint={AGENT_FIELD_HINTS.name}
                             />
                             <Input
@@ -557,7 +562,7 @@ export function AgentDataAction() {
                               onChange={(event) =>
                                 updateForm("name", event.target.value)
                               }
-                              placeholder="Agent tư vấn CGV"
+                              placeholder={i18n("Agent tư vấn CGV")}
                               className={fieldClass}
                             />
                           </div>
@@ -569,16 +574,16 @@ export function AgentDataAction() {
                               updateForm("enabled", checked === true)
                             }
                           />
-                          Đang bật
+                          {i18n("Đang bật")}
                         </label>
                       </FormSection>
 
-                      <FormSection title="Mô hình LLM">
+                      <FormSection title={i18n("Mô hình LLM")}>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="temperature"
-                              label="Độ sáng tạo"
+                              label={i18n("Độ sáng tạo")}
                               hint={AGENT_FIELD_HINTS.temperature}
                             />
                             <Input
@@ -600,7 +605,7 @@ export function AgentDataAction() {
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="max-tokens"
-                              label="Độ dài phản hồi tối đa"
+                              label={i18n("Độ dài phản hồi tối đa")}
                               hint={AGENT_FIELD_HINTS.maxTokens}
                             />
                             <Input
@@ -620,12 +625,12 @@ export function AgentDataAction() {
                         </div>
                       </FormSection>
 
-                      <FormSection title="Thiết lập tìm kiếm thông minh">
+                      <FormSection title={i18n("Thiết lập tìm kiếm thông minh")}>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="lightrag-mode"
-                              label="Chế độ"
+                              label={i18n("Chế độ")}
                               hint={AGENT_FIELD_HINTS.lightragMode}
                             />
                             <AgentFormSelect
@@ -640,7 +645,7 @@ export function AgentDataAction() {
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="chunk-top-k"
-                              label="Số chunk tối đa"
+                              label={i18n("Số chunk tối đa")}
                               hint={AGENT_FIELD_HINTS.chunkTopK}
                             />
                             <Input
@@ -660,7 +665,7 @@ export function AgentDataAction() {
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="qdrant-fetch-limit"
-                              label="Giới hạn lấy từ Qdrant"
+                              label={i18n("Giới hạn lấy từ Qdrant")}
                             />
                             <Input
                               id="qdrant-fetch-limit"
@@ -679,7 +684,7 @@ export function AgentDataAction() {
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="rerank-top-k"
-                              label="Số kết quả rerank tối đa"
+                              label={i18n("Số kết quả rerank tối đa")}
                             />
                             <Input
                               id="rerank-top-k"
@@ -704,7 +709,7 @@ export function AgentDataAction() {
                                 updateForm("rerankEnabled", checked === true)
                               }
                             />
-                            Bật rerank
+                            {i18n("Bật rerank")}
                           </label>
                           <label className="flex items-center gap-2 text-sm">
                             <Checkbox
@@ -713,7 +718,7 @@ export function AgentDataAction() {
                                 updateForm("lightragEnabled", checked === true)
                               }
                             />
-                            Bật LightRAG
+                            {i18n("Bật LightRAG")}
                           </label>
                           <label className="flex items-center gap-2 text-sm">
                             <Checkbox
@@ -722,12 +727,12 @@ export function AgentDataAction() {
                                 updateForm("dedupeBySource", checked === true)
                               }
                             />
-                            Dedupe theo nguồn
+                            {i18n("Dedupe theo nguồn")}
                           </label>
                         </div>
                       </FormSection>
 
-                      <FormSection title="Prompt & phong cách">
+                      <FormSection title={i18n("Prompt & phong cách")}>
                         <div className="space-y-2">
                           <AgentFieldLabel
                             htmlFor="system-prompt"
@@ -771,7 +776,7 @@ export function AgentDataAction() {
                         <div className="space-y-2">
                           <AgentFieldLabel
                             htmlFor="custom-instructions"
-                            label="Hướng dẫn tùy chỉnh"
+                            label={i18n("Hướng dẫn tùy chỉnh")}
                             hint={AGENT_FIELD_HINTS.customInstructions}
                           />
                           <Textarea
@@ -788,12 +793,12 @@ export function AgentDataAction() {
                         </div>
                       </FormSection>
 
-                      <FormSection title="Hành vi & phạm vi">
+                      <FormSection title={i18n("Hành vi & phạm vi")}>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="rate-limit"
-                              label="Giới hạn request/phút"
+                              label={i18n("Giới hạn request/phút")}
                             />
                             <Input
                               id="rate-limit"
@@ -812,7 +817,7 @@ export function AgentDataAction() {
                           <div className="space-y-2">
                             <AgentFieldLabel
                               htmlFor="max-concurrent-users"
-                              label="Người dùng đồng thời"
+                              label={i18n("Người dùng đồng thời")}
                             />
                             <Input
                               id="max-concurrent-users"
@@ -840,7 +845,7 @@ export function AgentDataAction() {
                                 )
                               }
                             />
-                            Viết lại truy vấn
+                            {i18n("Viết lại truy vấn")}
                           </label>
                           <label className="flex items-center gap-2 text-sm">
                             <Checkbox
@@ -852,7 +857,7 @@ export function AgentDataAction() {
                                 )
                               }
                             />
-                            Phạm vi nghiệp vụ
+                            {i18n("Phạm vi nghiệp vụ")}
                           </label>
                           <label className="flex items-center gap-2 text-sm">
                             <Checkbox
@@ -861,13 +866,13 @@ export function AgentDataAction() {
                                 updateForm("allowSmallTalk", checked === true)
                               }
                             />
-                            Cho phép small talk
+                            {i18n("Cho phép small talk")}
                           </label>
                         </div>
                         <div className="space-y-2">
                           <AgentFieldLabel
                             htmlFor="regulation-prompt"
-                            label="Quy định phạm vi"
+                            label={i18n("Quy định phạm vi")}
                             hint={AGENT_FIELD_HINTS.regulationPrompt}
                           />
                           <Textarea
@@ -882,7 +887,7 @@ export function AgentDataAction() {
                         <div className="space-y-2">
                           <AgentFieldLabel
                             htmlFor="refusal-message"
-                            label="Thông báo từ chối"
+                            label={i18n("Thông báo từ chối")}
                             hint={AGENT_FIELD_HINTS.refusalMessage}
                           />
                           <Textarea
@@ -947,7 +952,7 @@ export function AgentDataAction() {
                                 updateForm("faqEnabled", checked === true)
                               }
                             />
-                            Bật FAQ
+                            {i18n("Bật FAQ")}
                           </label>
                           <label className="flex items-center gap-2 text-sm">
                             <Checkbox
@@ -956,7 +961,7 @@ export function AgentDataAction() {
                                 updateForm("memoryEnabled", checked === true)
                               }
                             />
-                            Bật memory
+                            {i18n("Bật memory")}
                           </label>
                           <label className="flex items-center gap-2 text-sm">
                             <Checkbox
@@ -968,25 +973,25 @@ export function AgentDataAction() {
                                 )
                               }
                             />
-                            Tư vấn bán hàng
+                            {i18n("Tư vấn bán hàng")}
                           </label>
                         </div>
                         <ComboboxMultiple
                           id="required-contact-fields"
-                          label="Trường liên hệ bắt buộc"
+                          label={i18n("Trường liên hệ bắt buộc")}
                           hint={AGENT_FIELD_HINTS.requiredContactFields}
                           value={form.requiredContactFields}
                           onValueChange={(value) =>
                             updateForm("requiredContactFields", value)
                           }
                           options={[...DEFAULT_REQUIRED_CONTACT_FIELD_OPTIONS]}
-                          placeholder="Nhập trường rồi nhấn Enter, ví dụ phone"
+                          placeholder={i18n("Nhập trường rồi nhấn Enter, ví dụ phone")}
                           chipsClassName="dark:bg-transparent"
                         />
                         <div className="space-y-2">
                           <AgentFieldLabel
                             htmlFor="service-suggestions"
-                            label="Gợi ý dịch vụ"
+                            label={i18n("Gợi ý dịch vụ")}
                             hint={AGENT_FIELD_HINTS.serviceSuggestions}
                           />
                           <Textarea
@@ -1023,7 +1028,7 @@ export function AgentDataAction() {
                     ) : (
                       <Save className="size-4" />
                     )}
-                    {isEditMode ? "Cập nhật" : "Tạo agent"}
+                    {isEditMode ? i18n("Cập nhật") : i18n("Tạo agent")}
                   </Button>
                   {isEditMode ? (
                     <Button
@@ -1034,7 +1039,7 @@ export function AgentDataAction() {
                       disabled={isSubmitting || !agent}
                     >
                       <Trash2 className="size-4" />
-                      Xóa
+                      {i18n("Xóa")}
                     </Button>
                   ) : null}
                   <Button
@@ -1043,7 +1048,7 @@ export function AgentDataAction() {
                     className={cn(actionButtonClass, "ml-auto")}
                     asChild
                   >
-                    <Link href="/ai/agent">Quay lại danh sách</Link>
+                    <Link href="/ai/agent">{i18n("Quay lại danh sách")}</Link>
                   </Button>
                 </div>
               </div>
@@ -1058,7 +1063,7 @@ export function AgentDataAction() {
               >
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <Sparkles className="size-4 text-primary/70" />
-                  Xem trước cấu hình
+                  {i18n("Xem trước cấu hình")}
                 </CardTitle>
               </div>
               <div className="flex h-0 min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-4 thin-scroll">

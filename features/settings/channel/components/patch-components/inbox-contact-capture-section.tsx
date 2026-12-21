@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import {
   FormControl,
@@ -40,6 +42,7 @@ export function InboxContactCaptureSection({
   form,
   disabled,
 }: InboxContactCaptureSectionProps) {
+  const { tx: i18n } = useLocale();
   const mode = useWatch({
     control: form.control,
     name: "contact_capture.mode",
@@ -55,9 +58,9 @@ export function InboxContactCaptureSection({
     <section className="space-y-3 rounded-lg border border-border/70 p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <h4 className="text-xs font-medium">Thu thập thông tin liên hệ</h4>
+          <h4 className="text-xs font-medium">{i18n("Thu thập thông tin liên hệ")}</h4>
           <p className="text-xs text-muted-foreground">
-            Ghi tên, email, SĐT lên theo từng Website.
+            {i18n("Ghi tên, email, SĐT lên theo từng Website.")}
           </p>
         </div>
         <FormField
@@ -66,7 +69,7 @@ export function InboxContactCaptureSection({
           render={({ field }) => (
             <FormItem className="flex flex-row items-center gap-2 space-y-0">
               <FormLabel className="text-xs text-muted-foreground">
-                Bật
+                {i18n("Bật")}
               </FormLabel>
               <FormControl>
                 <Switch
@@ -85,7 +88,7 @@ export function InboxContactCaptureSection({
         name="contact_capture.mode"
         render={({ field }) => (
           <FormItem className="gap-1.5">
-            <FormLabel className="text-xs">Cách thu thập</FormLabel>
+            <FormLabel className="text-xs">{i18n("Cách thu thập")}</FormLabel>
             <Select
               key={`contact-capture-mode-${field.value}`}
               value={field.value}
@@ -94,13 +97,13 @@ export function InboxContactCaptureSection({
             >
               <FormControl>
                 <SelectTrigger className={SELECT_TRIGGER_CLASSNAME}>
-                  <SelectValue placeholder="Chọn cách thu thập" />
+                  <SelectValue placeholder={i18n("Chọn cách thu thập")} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {CONTACT_CAPTURE_MODES.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
-                    {item.label}
+                    {i18n(item.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -118,14 +121,14 @@ export function InboxContactCaptureSection({
         name="contact_capture.message"
         render={({ field }) => (
           <FormItem className="gap-1.5">
-            <FormLabel className="text-xs">Lời nhắn form</FormLabel>
+            <FormLabel className="text-xs">{i18n("Lời nhắn form")}</FormLabel>
             <FormControl>
               <Textarea
                 {...field}
                 disabled={disabled}
                 rows={2}
                 className={cn(TEXTAREA_CLASSNAME, "min-h-14 resize-y")}
-                placeholder="Vui lòng để lại thông tin để chúng tôi hỗ trợ bạn tốt hơn."
+                placeholder={i18n("Vui lòng để lại thông tin để chúng tôi hỗ trợ bạn tốt hơn.")}
               />
             </FormControl>
             <FormMessage />
@@ -134,9 +137,9 @@ export function InboxContactCaptureSection({
       />
 
       <div className="space-y-2">
-        <p className="text-xs font-medium">Trường thu thập</p>
+        <p className="text-xs font-medium">{i18n("Trường thu thập")}</p>
         <p className="text-xs text-muted-foreground">
-          Lưu ý: Các trường thu thập sẽ hiện trên form chat của khách hàng.
+          {i18n("Lưu ý: Các trường thu thập sẽ hiện trên form chat của khách hàng.")}
         </p>
         <div className="space-y-2">
           {(fields ?? CONTACT_CAPTURE_FIELD_DEFS).map((item, index) => (
@@ -150,11 +153,11 @@ export function InboxContactCaptureSection({
                 render={({ field }) => (
                   <FormItem className="gap-1">
                     <FormLabel className="text-xs text-muted-foreground">
-                      Nhãn{" "}
+                      {i18n("Nhãn")}{" "}
                       {item.key === "name"
-                        ? "tên"
+                        ? i18n("tên")
                         : item.key === "phone"
-                          ? "SĐT"
+                          ? i18n("SĐT")
                           : "email"}
                     </FormLabel>
                     <FormControl>
@@ -175,7 +178,7 @@ export function InboxContactCaptureSection({
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-center gap-2 space-y-0">
                       <FormLabel className="mb-0 text-xs font-normal">
-                        Hiện
+                        {i18n("Hiện")}
                       </FormLabel>
                       <FormControl>
                         <Switch
@@ -194,7 +197,7 @@ export function InboxContactCaptureSection({
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-center gap-2 space-y-0">
                       <FormLabel className="mb-0 text-xs font-normal">
-                        Bắt buộc
+                        {i18n("Bắt buộc")}
                       </FormLabel>
                       <FormControl>
                         <Switch

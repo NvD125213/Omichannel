@@ -1,12 +1,16 @@
 /**
  * Permission Constants
- * Đồng bộ với `constants/permission-omni.json`
+ * Đồng bộ với danh sách `permission_names` trong `app/seeds/rbac.py` của backend
  */
 
 export const PERMISSIONS = {
+  VIEW_CALL_LOGS: "view_call_logs",
+  VIEW_CALL_LOG_EVENTS: "view_call_log_events",
+  CREATE_CALL_LOG: "create_call_log",
+  EDIT_CALL_LOG: "edit_call_log",
+
   // Customers
   VIEW_CUSTOMERS: "view_customers",
-  VIEW_CUSTOMER_BY_ID: "view_customer_by_id",
   CREATE_CUSTOMER: "create_customer",
   EDIT_CUSTOMER: "edit_customer",
   DELETE_CUSTOMER: "delete_customer",
@@ -23,7 +27,6 @@ export const PERMISSIONS = {
   EDIT_USERS: "edit_users",
   DELETE_USERS: "delete_users",
   CURRENT_USER: "current_user",
-  VIEW_USER_GROUPS: "view_user_groups",
 
   // Roles
   VIEW_ROLES: "view_roles",
@@ -38,7 +41,6 @@ export const PERMISSIONS = {
   CREATE_PERMISSIONS: "create_permissions",
   EDIT_PERMISSIONS: "edit_permissions",
   DELETE_PERMISSIONS: "delete_permissions",
-  VIEW_ROLE_PERMISSIONS_BY_ROLE_ID: "view_role_permissions_by_role_id",
 
   // Tickets
   VIEW_TICKETS: "view_tickets",
@@ -73,52 +75,43 @@ export const PERMISSIONS = {
 
   // Ticket Flows
   VIEW_TICKET_FLOWS: "view_ticket_flows",
-  VIEW_TICKET_FLOW_BY_ID: "view_ticket_flow_by_id",
   CREATE_TICKET_FLOW: "create_ticket_flow",
   EDIT_TICKET_FLOW: "edit_ticket_flow",
   DELETE_TICKET_FLOW: "delete_ticket_flow",
 
   // Ticket Flow Instances
   VIEW_TICKET_FLOW_INSTANCES: "view_ticket_flow_instances",
-  VIEW_TICKET_FLOW_INSTANCE_BY_ID: "view_ticket_flow_instance_by_id",
   CREATE_TICKET_FLOW_INSTANCE: "create_ticket_flow_instance",
   EDIT_TICKET_FLOW_INSTANCE: "edit_ticket_flow_instance",
   DELETE_TICKET_FLOW_INSTANCE: "delete_ticket_flow_instance",
 
   // Ticket Flow Steps
   VIEW_TICKET_FLOW_STEPS: "view_ticket_flow_steps",
-  VIEW_TICKET_FLOW_STEP_BY_ID: "view_ticket_flow_step_by_id",
   CREATE_TICKET_FLOW_STEP: "create_ticket_flow_step",
   EDIT_TICKET_FLOW_STEP: "edit_ticket_flow_step",
   DELETE_TICKET_FLOW_STEP: "delete_ticket_flow_step",
 
   // Departments
   VIEW_DEPARTMENTS: "view_departments",
-  VIEW_DEPARTMENT_BY_ID: "view_department_by_id",
   CREATE_DEPARTMENT: "create_department",
   EDIT_DEPARTMENT: "edit_department",
   DELETE_DEPARTMENT: "delete_department",
 
   // Groups
   VIEW_GROUPS: "view_groups",
-  VIEW_GROUP_BY_ID: "view_group_by_id",
-  VIEW_GROUP_DETAIL_BY_ID: "view_group_detail_by_id",
   CREATE_GROUP: "create_group",
   EDIT_GROUP: "edit_group",
   DELETE_GROUP: "delete_group",
   ASSIGN_USER_TO_GROUP: "assign_user_to_group",
-  DELETE_USER_GROUP: "delete_user_group",
 
   // Levels
   VIEW_LEVELS: "view_levels",
-  VIEW_LEVEL_BY_ID: "view_level_by_id",
   CREATE_LEVEL: "create_level",
   EDIT_LEVEL: "edit_level",
   DELETE_LEVEL: "delete_level",
 
   // Tags
   VIEW_TAGS: "view_tags",
-  VIEW_TAG_BY_ID: "view_tag_by_id",
   CREATE_TAG: "create_tag",
   EDIT_TAG: "edit_tag",
   DELETE_TAG: "delete_tag",
@@ -130,6 +123,54 @@ export const PERMISSIONS = {
   DELETE_TENANT: "delete_tenant",
   VIEW_OWN_TENANT_SETTINGS: "view_own_tenant_settings",
   EDIT_OWN_TENANT_SETTINGS: "edit_own_tenant_settings",
+  MANAGE_KG_RESOURCES: "manage_kg_resources",
+  SEND_BROADCAST: "send_broadcast",
+  MANAGE_CUSTOMER_CARE: "manage_customer_care",
+  // ZBS và ZCC
+  VIEW_ZALO_CAMPAIGNS: "view_zalo_campaigns",
+  MANAGE_ZALO_CAMPAIGNS: "manage_zalo_campaigns",
+  RUN_ZALO_CAMPAIGNS: "run_zalo_campaigns",
+  SEND_ZALO_TEMPLATE: "send_zalo_template",
+  VIEW_ZALO_WALLET: "view_zalo_wallet",
+  MANAGE_ZALO_TEMPLATES: "manage_zalo_templates",
+  // ZCC: gửi yêu cầu cấp quyền gọi và gọi ra qua Zalo OA; cấu hình prefix gọi ra
+  SEND_ZALO_CALL_REQUEST: "send_zalo_call_request",
+  MANAGE_ZALO_CALL: "manage_zalo_call",
+  // Kênh Zalo cá nhân: nối, quét lại QR, gỡ tài khoản
+  MANAGE_ZALO_PERSONAL_CHANNEL: "manage_zalo_personal_channel",
+  MANAGE_ZALO_GROUP_MEMBERS: "manage_zalo_group_members",
+  ADMIN_ZALO_GROUP: "admin_zalo_group",
+  USE_ZALO_PRIVATE: "use_zalo_private",
+
+  // Công việc và chăm sóc khách hàng
+  VIEW_TASKS: "view_tasks",
+  MANAGE_TASKS: "manage_tasks",
+  VIEW_CUSTOMER_CARE: "view_customer_care",
+
+  // Chia chat, ca trực, SLA
+  MANAGE_CHAT_DISTRIBUTION: "manage_chat_distribution",
+  MANAGE_CHAT_SHIFTS: "manage_chat_shifts",
+  MANAGE_TICKET_SLAS: "manage_ticket_slas",
+
+  // Từng mục Thiết lập
+  MANAGE_CANNED_RESPONSES: "manage_canned_responses",
+  MANAGE_AUTOMATION: "manage_automation",
+  MANAGE_CUSTOM_ATTRIBUTES: "manage_custom_attributes",
+  MANAGE_WEBHOOKS: "manage_webhooks",
+  MANAGE_CALL_SETTINGS: "manage_call_settings",
+  MANAGE_TICKET_DISTRIBUTION: "manage_ticket_distribution",
+  MANAGE_OBJECT_SCHEMAS: "manage_object_schemas",
+
+  // Báo cáo theo loại (VIEW_MESSAGING_REPORTS còn lại cho báo cáo hội thoại, hiệu suất, chia chat, AI)
+  VIEW_EXECUTIVE_REPORTS: "view_executive_reports",
+  VIEW_TICKET_REPORTS: "view_ticket_reports",
+  VIEW_CALL_REPORTS: "view_call_reports",
+  VIEW_CUSTOMER_REPORTS: "view_customer_reports",
+  VIEW_AGENT_REPORTS: "view_agent_reports",
+  VIEW_CSAT_REPORTS: "view_csat_reports",
+  VIEW_BROADCASTS: "view_broadcasts",
+  // Che số điện thoại, email, địa chỉ khi gửi nội dung chat cho AI
+  MANAGE_AI_PRIVACY: "manage_ai_privacy",
 
   // Logs
   VIEW_LOGS: "view_logs",
@@ -147,6 +188,8 @@ export const PERMISSIONS = {
   EDIT_MESSAGING_CONVERSATION: "edit_messaging_conversation",
   DELETE_MESSAGING_CONVERSATION: "delete_messaging_conversation",
   ASSIGN_MESSAGING_CONVERSATION: "assign_messaging_conversation",
+  REASSIGN_MESSAGING_CONVERSATION: "reassign_messaging_conversation",
+  VIEW_MESSAGING_REPORTS: "view_messaging_reports",
   BULK_MESSAGING_ACTIONS: "bulk_messaging_actions",
 
   // Messaging — messages

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { DotIcon, ExternalLink, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,7 @@ function PageInsights({
   reason: string | null;
   detailEntries: { label: string; value: string }[];
 }) {
+  const { tx: i18n } = useLocale();
   const detailLine = detailEntries
     .map((entry) => `${entry.label}: ${entry.value}`)
     .join(" · ");
@@ -52,7 +55,7 @@ function PageInsights({
       {reason ? (
         <p className="flex flex-wrap items-baseline gap-x-2 text-xs leading-relaxed text-muted-foreground/75">
           <span className="shrink-0 font-medium text-foreground">
-            Lý do lỗi:
+            {i18n("Lý do lỗi:")}
           </span>
           <span className="min-w-0 flex-1 break-all font-bold text-xs text-red-500">
             {reason}
@@ -63,7 +66,7 @@ function PageInsights({
       {detailLine ? (
         <p className="flex flex-wrap items-baseline gap-x-2 text-xs leading-relaxed text-muted-foreground/75">
           <span className="shrink-0 font-medium text-foreground">
-            Chi tiết:
+            {i18n("Chi tiết:")}
           </span>
           <span className="min-w-0 flex-1 break-all">{detailLine}</span>
         </p>
@@ -73,6 +76,7 @@ function PageInsights({
 }
 
 export function WebDataPageItem({ page, index }: WebDataPageItemProps) {
+  const { tx: i18n } = useLocale();
   const statusCategory = getPageStatusCategory(page);
   const timestamp = getPageTimestamp(page);
   const displayTime =
@@ -136,7 +140,7 @@ export function WebDataPageItem({ page, index }: WebDataPageItemProps) {
           </div>
 
           <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground/75">
-            <span className="font-medium text-foreground">URL truy cập: </span>{" "}
+            <span className="font-medium text-foreground">{i18n("URL truy cập:")} </span>{" "}
             {displayUrl}
           </p>
 
@@ -156,7 +160,7 @@ export function WebDataPageItem({ page, index }: WebDataPageItemProps) {
             href={page.url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Mở trang"
+            aria-label={i18n("Mở trang")}
           >
             <ExternalLink className="size-3.5" />
           </a>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -22,6 +24,7 @@ function toUnixRange(value: StartEndDateTimeValue) {
 }
 
 export function GroupedSummaryTabs({ className }: { className?: string }) {
+  const { tx: i18n } = useLocale();
   const [tab, setTab] = useState("agent");
   const [rangeValue, setRangeValue] = useState<StartEndDateTimeValue>(
     getDefaultLast7DaysRange,
@@ -50,7 +53,7 @@ export function GroupedSummaryTabs({ className }: { className?: string }) {
           value={rangeValue}
           onChange={setRangeValue}
           numberOfMonths={2}
-          placeholder="Chọn khoảng thời gian"
+          placeholder={i18n("Chọn khoảng thời gian")}
           align="end"
           className="shrink-0"
         />

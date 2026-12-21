@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { Table } from "@tanstack/react-table";
 import {
   ChevronLeft,
@@ -40,6 +42,7 @@ export function DataTablePagination<TData>({
   onPageChange,
   onPageSizeChange,
 }: DataTablePaginationProps<TData>) {
+  const { tx: i18n } = useLocale();
   // Use server pagination if available, otherwise fall back to table pagination
   const totalPages = pagination?.total_pages || table.getPageCount();
   const pageIndex = pagination
@@ -102,12 +105,12 @@ export function DataTablePagination<TData>({
   return (
     <div className="flex items-center justify-between px-4">
       <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-        {table.getFilteredSelectedRowModel().rows.length} người dùng được chọn.
+        {table.getFilteredSelectedRowModel().rows.length} {i18n("người dùng được chọn.")}
       </div>
       <div className="flex w-full items-center gap-8 lg:w-fit">
         <div className="hidden items-center gap-2 lg:flex">
           <Label htmlFor="rows-per-page" className="text-sm font-medium">
-            Số hàng trên mỗi trang
+            {i18n("Số hàng trên mỗi trang")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -130,7 +133,7 @@ export function DataTablePagination<TData>({
           </Select>
         </div>
         <div className="flex w-fit items-center justify-center text-sm font-medium">
-          Trang {currentPage} trên {totalPages}
+          Trang {currentPage} {i18n("trên")} {totalPages}
         </div>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Button
@@ -139,7 +142,7 @@ export function DataTablePagination<TData>({
             onClick={handleFirstPage}
             disabled={!canPreviousPage}
           >
-            <span className="sr-only">Trang đầu tiên</span>
+            <span className="sr-only">{i18n("Trang đầu tiên")}</span>
             <ChevronsLeft />
           </Button>
           <Button
@@ -149,7 +152,7 @@ export function DataTablePagination<TData>({
             onClick={handlePreviousPage}
             disabled={!canPreviousPage}
           >
-            <span className="sr-only">Trang trước</span>
+            <span className="sr-only">{i18n("Trang trước")}</span>
             <ChevronLeft />
           </Button>
           <Button
@@ -169,7 +172,7 @@ export function DataTablePagination<TData>({
             onClick={handleLastPage}
             disabled={!canNextPage}
           >
-            <span className="sr-only">Trang cuối cùng</span>
+            <span className="sr-only">{i18n("Trang cuối cùng")}</span>
             <ChevronsRight />
           </Button>
         </div>

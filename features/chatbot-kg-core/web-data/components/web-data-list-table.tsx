@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Globe, Home } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -25,7 +29,7 @@ import { getCrawlJobStatItems } from "../utils/web-crawl-page-meta";
 
 function getCrawlTitle(crawl: WebCrawlJob) {
   const seedUrl = crawl.config?.seed_urls?.[0];
-  if (!seedUrl) return "Chạy tiến trình thu thập dữ liệu";
+  if (!seedUrl) return tr("Chạy tiến trình thu thập dữ liệu");
 
   try {
     return new URL(seedUrl).hostname;
@@ -35,6 +39,7 @@ function getCrawlTitle(crawl: WebCrawlJob) {
 }
 
 export function WebDataListTable() {
+  const { tx: i18n } = useLocale();
   const graphId = useGraphId();
   const [panelOpen, setPanelOpen] = useState(false);
   const [selectedCrawl, setSelectedCrawl] = useState<WebCrawlJob | null>(null);
@@ -163,7 +168,7 @@ export function WebDataListTable() {
             <div className="shrink-0 px-2">
               <WebDataToolbar
                 title="Web Data"
-                description="Theo dõi và quản lý các job crawl web cho agent"
+                description={i18n("Theo dõi và quản lý các job crawl web cho agent")}
                 href="/ai/web-data/actions"
                 linkLabel="Dữ liệu web mới"
                 linkIcon="plus"
@@ -202,8 +207,8 @@ export function WebDataListTable() {
                   <div className="space-y-4 bg-transparent">
                     <EmptyData
                       icon={IconMoodEmpty}
-                      title="Chưa có job crawl"
-                      description="Tạo crawl mới để bắt đầu thu thập dữ liệu web"
+                      title={i18n("Chưa có job crawl")}
+                      description={i18n("Tạo crawl mới để bắt đầu thu thập dữ liệu web")}
                       showButton={false}
                       buttonText=""
                     />
@@ -214,7 +219,7 @@ export function WebDataListTable() {
                         className="rounded-lg"
                         asChild
                       >
-                        <Link href="/ai/web-data/actions">Crawl mới</Link>
+                        <Link href="/ai/web-data/actions">{i18n("Crawl mới")}</Link>
                       </Button>
                     </div>
                   </div>

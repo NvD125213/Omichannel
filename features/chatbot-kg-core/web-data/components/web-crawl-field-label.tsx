@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { CircleHelp } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import {
@@ -19,23 +23,24 @@ export function WebCrawlFieldLabel({
   label,
   hint,
 }: WebCrawlFieldLabelProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-center gap-1.5">
       <Label htmlFor={htmlFor} className="text-sm font-medium">
-        {label}
+        {i18n(label)}
       </Label>
-      {hint ? (
+      {i18n(hint) ? (
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-              aria-label={`Giải thích: ${label}`}
+              aria-label={i18n("Giải thích: {label}", { label: asText(label) })}
             >
               <CircleHelp className="size-3.5 text-destructive" />
             </button>
           </TooltipTrigger>
-          <HintTooltipContent>{hint}</HintTooltipContent>
+          <HintTooltipContent>{i18n(hint)}</HintTooltipContent>
         </Tooltip>
       ) : null}
     </div>

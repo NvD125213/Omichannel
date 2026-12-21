@@ -1,5 +1,9 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
+import { PermissionGuard } from "@/components/permission-guard";
+import { PERMISSIONS } from "@/constants/permission";
 import { DotIcon, Pencil, Power, Sparkles, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +30,7 @@ export function FaqDataListItem({
   onEdit,
   onDelete,
 }: FaqDataListItemProps) {
+  const { tx: i18n } = useLocale();
   const createdAt = faq.created_at || faq.updated_at;
   const createdDateTime =
     createdAt && !Number.isNaN(parseApiDateTime(createdAt).getTime())
@@ -70,7 +75,7 @@ export function FaqDataListItem({
           )}
         >
           <Power className="size-3" />
-          {faq.enabled ? "Đang hoạt động" : "Đã tắt"}
+          {faq.enabled ? i18n("Đang hoạt động") : i18n("Đã tắt")}
         </Badge>
         <Badge
           variant="outline"
@@ -82,17 +87,18 @@ export function FaqDataListItem({
           )}
         >
           <Sparkles className="size-3" />
-          {faq.has_embedding ? "Đã embedding" : "Chưa embedding"}
+          {faq.has_embedding ? i18n("Đã embedding") : i18n("Chưa embedding")}
         </Badge>
       </div>
 
       <div className="mt-2 flex items-start justify-between gap-4">
         <p className="min-w-0 flex-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground/75">
-          <span className="font-medium text-foreground/80">Câu trả lời: </span>
+          <span className="font-medium text-foreground/80">{i18n("Câu trả lời:")} </span>
           {faq.answer}
         </p>
         <div className="flex shrink-0 items-center gap-1">
-          <Button
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             variant="ghost"
             size="sm"
@@ -100,9 +106,11 @@ export function FaqDataListItem({
             onClick={() => onEdit?.(faq)}
           >
             <Pencil className="size-3.5" />
-            Sửa
+            {i18n("Sửa")}
           </Button>
-          <Button
+</PermissionGuard>
+          <PermissionGuard permission={PERMISSIONS.MANAGE_KG_RESOURCES}>
+<Button
             type="button"
             variant="ghost"
             size="sm"
@@ -110,8 +118,9 @@ export function FaqDataListItem({
             onClick={() => onDelete?.(faq)}
           >
             <Trash2 className="size-3.5" />
-            Xóa
+            {i18n("Xóa")}
           </Button>
+</PermissionGuard>
         </div>
       </div>
     </article>

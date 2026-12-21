@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -294,6 +296,7 @@ function initials(name: string) {
 }
 
 export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const { user } = useAuth();
   const tenantId = user?.tenant_id ?? "";
@@ -433,12 +436,12 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
   const handleSubmitAll = async () => {
     const values = form.getValues();
     if (!values.name.trim()) {
-      toast.error("Vui lòng nhập tên đội nhóm");
+      toast.error(i18n("Vui lòng nhập tên đội nhóm"));
       setCurrentStep(1);
       return false;
     }
     if (!tenantId) {
-      toast.error("Không tìm thấy tenant");
+      toast.error(i18n("Không tìm thấy tenant"));
       return false;
     }
 
@@ -473,7 +476,7 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
         const createdTeamId = extractEntityId(createRes);
         if (!createdTeamId) {
           toast.error(
-            "Tạo đội nhóm thành công nhưng không lấy được ID nhóm để thêm thành viên",
+            i18n("Tạo đội nhóm thành công nhưng không lấy được ID nhóm để thêm thành viên"),
           );
           return false;
         }
@@ -528,16 +531,16 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
           disabled={isBusy}
         >
           <ArrowLeft className="size-4" />
-          <span className="sr-only">Quay lại</span>
+          <span className="sr-only">{i18n("Quay lại")}</span>
         </Button>
         <div className="min-w-0 space-y-1">
           <h2 className="text-xl font-semibold tracking-tight">
-            {isEdit ? "Cập nhật đội nhóm" : "Tạo đội nhóm mới"}
+            {isEdit ? i18n("Cập nhật đội nhóm") : i18n("Tạo đội nhóm mới")}
           </h2>
           <p className="text-sm text-muted-foreground">
             {isEdit
-              ? "Chỉnh sửa thông tin và thành viên của đội nhóm."
-              : "Thiết lập thông tin đội nhóm rồi chọn thành viên tham gia."}
+              ? i18n("Chỉnh sửa thông tin và thành viên của đội nhóm.")
+              : i18n("Thiết lập thông tin đội nhóm rồi chọn thành viên tham gia.")}
           </p>
         </div>
       </div>
@@ -554,9 +557,9 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
         nextButtonText={
           currentStep === 2
             ? isEdit
-              ? "Cập nhật nhóm"
-              : "Tạo nhóm"
-            : "Tiếp tục"
+              ? i18n("Cập nhật nhóm")
+              : i18n("Tạo nhóm")
+            : i18n("Tiếp tục")
         }
         completeButtonText="Về danh sách"
         disableStepIndicators={isSuccessStep || isBusy}
@@ -579,7 +582,7 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
                   type: "required",
                   message: "Tên đội nhóm không được để trống",
                 });
-                toast.error("Vui lòng nhập tên đội nhóm");
+                toast.error(i18n("Vui lòng nhập tên đội nhóm"));
               }
               return;
             }
@@ -600,9 +603,9 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
         <Step>
           <div className="space-y-4 px-1 pb-2 sm:px-1.5">
             <div className="space-y-1">
-              <h3 className="text-base font-medium">Thông tin đội nhóm</h3>
+              <h3 className="text-base font-medium">{i18n("Thông tin đội nhóm")}</h3>
               <p className="text-sm text-muted-foreground">
-                Nhập tên, mô tả và cấu hình tự động gán hội thoại.
+                {i18n("Nhập tên, mô tả và cấu hình tự động gán hội thoại.")}
               </p>
             </div>
 
@@ -614,10 +617,10 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
                   rules={{ required: "Tên đội nhóm không được để trống" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tên đội nhóm</FormLabel>
+                      <FormLabel>{i18n("Tên đội nhóm")}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="Nhập tên đội nhóm"
+                          placeholder={i18n("Nhập tên đội nhóm")}
                           className="border-2 border-border"
                           disabled={isBusy || isSuccessStep}
                           {...field}
@@ -633,10 +636,10 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Mô tả</FormLabel>
+                      <FormLabel>{i18n("Mô tả")}</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Nhập mô tả (tùy chọn)"
+                          placeholder={i18n("Nhập mô tả (tùy chọn)")}
                           rows={4}
                           className="border-2 border-border"
                           disabled={isBusy || isSuccessStep}
@@ -655,11 +658,10 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
                     <FormItem className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/40 px-3 py-3">
                       <div className="space-y-0.5 pr-4">
                         <FormLabel className="text-sm font-medium">
-                          Tự động gán hội thoại
+                          {i18n("Tự động gán hội thoại")}
                         </FormLabel>
                         <p className="text-xs text-muted-foreground">
-                          Tự động phân bổ hội thoại mới cho thành viên trong đội
-                          nhóm.
+                          {i18n("Tự động phân bổ hội thoại mới cho thành viên trong đội nhóm.")}
                         </p>
                       </div>
                       <FormControl>
@@ -681,14 +683,13 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
           <div className="space-y-4 px-1 pb-2 sm:px-1.5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
-                <h3 className="text-base font-medium">Thành viên đội nhóm</h3>
+                <h3 className="text-base font-medium">{i18n("Thành viên đội nhóm")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Chọn agent để thêm vào nhóm. Bỏ chọn để loại khỏi nhóm khi cập
-                  nhật.
+                  {i18n("Chọn agent để thêm vào nhóm. Bỏ chọn để loại khỏi nhóm khi cập nhật.")}
                 </p>
               </div>
               <Badge variant="secondary" className="w-fit rounded-full">
-                {selectedMemberIds.length} đã chọn
+                {selectedMemberIds.length} {i18n("đã chọn")}
               </Badge>
             </div>
 
@@ -697,7 +698,7 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
               <Input
                 value={memberSearch}
                 onChange={(event) => setMemberSearch(event.target.value)}
-                placeholder="Tìm theo tên hoặc email…"
+                placeholder={i18n("Tìm theo tên hoặc email…")}
                 className="border-2 border-border pl-9"
                 disabled={isBusy || isSuccessStep}
               />
@@ -720,11 +721,11 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
               ) : filteredAgents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
                   <UsersRound className="size-8 text-muted-foreground/50" />
-                  <p className="text-sm font-medium">Không có nhân viên</p>
+                  <p className="text-sm font-medium">{i18n("Không có nhân viên")}</p>
                   <p className="text-xs text-muted-foreground">
                     {memberSearch.trim()
-                      ? "Thử đổi từ khóa tìm kiếm."
-                      : "Hãy thêm nhân viên hỗ trợ trước khi gán vào đội nhóm."}
+                      ? i18n("Thử đổi từ khóa tìm kiếm.")
+                      : i18n("Hãy thêm nhân viên hỗ trợ trước khi gán vào đội nhóm.")}
                   </p>
                 </div>
               ) : (
@@ -772,7 +773,7 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
                               variant="outline"
                               className="shrink-0 text-[10px]"
                             >
-                              Đang trong nhóm
+                              {i18n("Đang trong nhóm")}
                             </Badge>
                           ) : null}
                         </label>
@@ -786,7 +787,7 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
             {isBusy ? (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" />
-                Đang lưu đội nhóm và thành viên...
+                {i18n("Đang lưu đội nhóm và thành viên...")}
               </p>
             ) : null}
           </div>
@@ -807,17 +808,17 @@ export function TeamFormActionPage({ teamId }: TeamFormActionPageProps) {
               <div className="space-y-1.5">
                 <h3 className="text-lg font-semibold tracking-tight">
                   {isEdit
-                    ? "Cập nhật đội nhóm thành công"
-                    : "Tạo đội nhóm thành công"}
+                    ? i18n("Cập nhật đội nhóm thành công")
+                    : i18n("Tạo đội nhóm thành công")}
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   {isEdit
-                    ? "Thông tin và thành viên đội nhóm đã được lưu."
-                    : "Đội nhóm mới đã sẵn sàng để sử dụng."}
+                    ? i18n("Thông tin và thành viên đội nhóm đã được lưu.")
+                    : i18n("Đội nhóm mới đã sẵn sàng để sử dụng.")}
                 </p>
               </div>
               <Button type="button" onClick={handleBackToList}>
-                Về danh sách
+                {i18n("Về danh sách")}
               </Button>
             </div>
           </div>

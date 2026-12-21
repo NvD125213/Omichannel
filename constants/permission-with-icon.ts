@@ -10,7 +10,6 @@ export const PERMISSIONS = {
   EDIT_USERS: "edit_users",
   DELETE_USERS: "delete_users",
   CURRENT_USER: "current_user",
-  VIEW_USER_GROUPS: "view_user_groups",
 
   // Roles
   VIEW_ROLES: "view_roles",
@@ -25,7 +24,6 @@ export const PERMISSIONS = {
   CREATE_PERMISSIONS: "create_permissions",
   EDIT_PERMISSIONS: "edit_permissions",
   DELETE_PERMISSIONS: "delete_permissions",
-  VIEW_ROLE_PERMISSIONS_BY_ROLE_ID: "view_role_permissions_by_role_id",
 
   // Tickets
   VIEW_TICKETS: "view_tickets",
@@ -60,52 +58,43 @@ export const PERMISSIONS = {
 
   // Ticket Flows
   VIEW_TICKET_FLOWS: "view_ticket_flows",
-  VIEW_TICKET_FLOW_BY_ID: "view_ticket_flow_by_id",
   CREATE_TICKET_FLOW: "create_ticket_flow",
   EDIT_TICKET_FLOW: "edit_ticket_flow",
   DELETE_TICKET_FLOW: "delete_ticket_flow",
 
   // Ticket Flow Instances
   VIEW_TICKET_FLOW_INSTANCES: "view_ticket_flow_instances",
-  VIEW_TICKET_FLOW_INSTANCE_BY_ID: "view_ticket_flow_instance_by_id",
   CREATE_TICKET_FLOW_INSTANCE: "create_ticket_flow_instance",
   EDIT_TICKET_FLOW_INSTANCE: "edit_ticket_flow_instance",
   DELETE_TICKET_FLOW_INSTANCE: "delete_ticket_flow_instance",
 
   // Ticket Flow Steps
   VIEW_TICKET_FLOW_STEPS: "view_ticket_flow_steps",
-  VIEW_TICKET_FLOW_STEP_BY_ID: "view_ticket_flow_step_by_id",
   CREATE_TICKET_FLOW_STEP: "create_ticket_flow_step",
   EDIT_TICKET_FLOW_STEP: "edit_ticket_flow_step",
   DELETE_TICKET_FLOW_STEP: "delete_ticket_flow_step",
 
   // Departments
   VIEW_DEPARTMENTS: "view_departments",
-  VIEW_DEPARTMENT_BY_ID: "view_department_by_id",
   CREATE_DEPARTMENT: "create_department",
   EDIT_DEPARTMENT: "edit_department",
   DELETE_DEPARTMENT: "delete_department",
 
   // Groups
   VIEW_GROUPS: "view_groups",
-  VIEW_GROUP_BY_ID: "view_group_by_id",
-  VIEW_GROUP_DETAIL_BY_ID: "view_group_detail_by_id",
   CREATE_GROUP: "create_group",
   EDIT_GROUP: "edit_group",
   DELETE_GROUP: "delete_group",
   ASSIGN_USER_TO_GROUP: "assign_user_to_group",
-  DELETE_USER_GROUP: "delete_user_group",
 
   // Levels
   VIEW_LEVELS: "view_levels",
-  VIEW_LEVEL_BY_ID: "view_level_by_id",
   CREATE_LEVEL: "create_level",
   EDIT_LEVEL: "edit_level",
   DELETE_LEVEL: "delete_level",
 
   // Tags
   VIEW_TAGS: "view_tags",
-  VIEW_TAG_BY_ID: "view_tag_by_id",
   CREATE_TAG: "create_tag",
   EDIT_TAG: "edit_tag",
   DELETE_TAG: "delete_tag",
@@ -114,31 +103,9 @@ export const PERMISSIONS = {
   VIEW_LOGS: "view_logs",
 
   // Faqs
-  VIEW_FAQS: "view_faqs",
-  VIEW_FAQ_BY_ID: "view_faq_by_id",
-  CREATE_FAQ: "create_faq",
-  EDIT_FAQ: "edit_faq",
-  DELETE_FAQ: "delete_faq",
-  SEARCH_FAQS: "search_faqs",
-  IMPORT_FAQS: "import_faqs",
-
-  // AI Configs
-  VIEW_AI_CONFIGS: "view_ai_configs",
-  VIEW_AI_CONFIG_BY_ID: "view_ai_config_by_id",
-  CREATE_AI_CONFIG: "create_ai_config",
-  EDIT_AI_CONFIG: "edit_ai_config",
-  DELETE_AI_CONFIG: "delete_ai_config",
-
-  // Sources
-  VIEW_SOURCES: "view_sources",
-  VIEW_SOURCE_BY_ID: "view_source_by_id",
-  CREATE_SOURCE: "create_source",
-  EDIT_SOURCE: "edit_source",
-  DELETE_SOURCE: "delete_source",
 
   // Customers (NEW)
   VIEW_CUSTOMERS: "view_customers",
-  VIEW_CUSTOMER_BY_ID: "view_customer_by_id",
   CREATE_CUSTOMER: "create_customer",
   EDIT_CUSTOMER: "edit_customer",
   DELETE_CUSTOMER: "delete_customer",
@@ -168,6 +135,8 @@ export const PERMISSIONS = {
   EDIT_MESSAGING_CONVERSATION: "edit_messaging_conversation",
   DELETE_MESSAGING_CONVERSATION: "delete_messaging_conversation",
   ASSIGN_MESSAGING_CONVERSATION: "assign_messaging_conversation",
+  REASSIGN_MESSAGING_CONVERSATION: "reassign_messaging_conversation",
+  VIEW_MESSAGING_REPORTS: "view_messaging_reports",
   BULK_MESSAGING_ACTIONS: "bulk_messaging_actions",
 
   // Messaging — messages
@@ -215,6 +184,16 @@ export const PERMISSIONS = {
   CREATE_MESSAGING_USER: "create_messaging_user",
   EDIT_MESSAGING_USER: "edit_messaging_user",
   DELETE_MESSAGING_USER: "delete_messaging_user",
+
+  // Cuộc gọi
+  VIEW_CALL_LOGS: "view_call_logs",
+  VIEW_CALL_LOG_EVENTS: "view_call_log_events",
+  CREATE_CALL_LOG: "create_call_log",
+  EDIT_CALL_LOG: "edit_call_log",
+
+  // Cấu hình doanh nghiệp
+  VIEW_OWN_TENANT_SETTINGS: "view_own_tenant_settings",
+  EDIT_OWN_TENANT_SETTINGS: "edit_own_tenant_settings",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -258,11 +237,6 @@ export const PERMISSIONS_META: Record<
     value: "current_user",
     icon: "CircleUser",
     label: "Người dùng hiện tại",
-  },
-  VIEW_USER_GROUPS: {
-    value: "view_user_groups",
-    icon: "UsersRound",
-    label: "Xem nhóm người dùng",
   },
 
   // Roles
@@ -317,11 +291,6 @@ export const PERMISSIONS_META: Record<
     value: "delete_permissions",
     icon: "KeyRound",
     label: "Xoá quyền",
-  },
-  VIEW_ROLE_PERMISSIONS_BY_ROLE_ID: {
-    value: "view_role_permissions_by_role_id",
-    icon: "KeyRound",
-    label: "Xem quyền theo vai trò",
   },
 
   // Tickets
@@ -441,11 +410,6 @@ export const PERMISSIONS_META: Record<
     icon: "GitBranch",
     label: "Xem luồng ticket",
   },
-  VIEW_TICKET_FLOW_BY_ID: {
-    value: "view_ticket_flow_by_id",
-    icon: "GitBranch",
-    label: "Xem luồng ticket theo ID",
-  },
   CREATE_TICKET_FLOW: {
     value: "create_ticket_flow",
     icon: "GitPullRequestCreate",
@@ -467,11 +431,6 @@ export const PERMISSIONS_META: Record<
     value: "view_ticket_flow_instances",
     icon: "Layers",
     label: "Xem phiên luồng ticket",
-  },
-  VIEW_TICKET_FLOW_INSTANCE_BY_ID: {
-    value: "view_ticket_flow_instance_by_id",
-    icon: "Layers",
-    label: "Xem phiên luồng theo ID",
   },
   CREATE_TICKET_FLOW_INSTANCE: {
     value: "create_ticket_flow_instance",
@@ -495,11 +454,6 @@ export const PERMISSIONS_META: Record<
     icon: "ListOrdered",
     label: "Xem bước luồng ticket",
   },
-  VIEW_TICKET_FLOW_STEP_BY_ID: {
-    value: "view_ticket_flow_step_by_id",
-    icon: "ListOrdered",
-    label: "Xem bước luồng theo ID",
-  },
   CREATE_TICKET_FLOW_STEP: {
     value: "create_ticket_flow_step",
     icon: "ListPlus",
@@ -522,11 +476,6 @@ export const PERMISSIONS_META: Record<
     icon: "Building2",
     label: "Xem phòng ban",
   },
-  VIEW_DEPARTMENT_BY_ID: {
-    value: "view_department_by_id",
-    icon: "Building2",
-    label: "Xem phòng ban theo ID",
-  },
   CREATE_DEPARTMENT: {
     value: "create_department",
     icon: "BuildingPlus",
@@ -545,16 +494,6 @@ export const PERMISSIONS_META: Record<
 
   // Groups
   VIEW_GROUPS: { value: "view_groups", icon: "UsersRound", label: "Xem nhóm" },
-  VIEW_GROUP_BY_ID: {
-    value: "view_group_by_id",
-    icon: "UserSearch",
-    label: "Xem nhóm theo ID",
-  },
-  VIEW_GROUP_DETAIL_BY_ID: {
-    value: "view_group_detail_by_id",
-    icon: "UsersRound",
-    label: "Xem chi tiết nhóm",
-  },
   CREATE_GROUP: {
     value: "create_group",
     icon: "UserRoundPlus",
@@ -571,19 +510,9 @@ export const PERMISSIONS_META: Record<
     icon: "UserRoundCheck",
     label: "Gán người dùng vào nhóm",
   },
-  DELETE_USER_GROUP: {
-    value: "delete_user_group",
-    icon: "UserRoundX",
-    label: "Xoá người dùng khỏi nhóm",
-  },
 
   // Levels
   VIEW_LEVELS: { value: "view_levels", icon: "BarChart2", label: "Xem cấp độ" },
-  VIEW_LEVEL_BY_ID: {
-    value: "view_level_by_id",
-    icon: "BarChart2",
-    label: "Xem cấp độ theo ID",
-  },
   CREATE_LEVEL: {
     value: "create_level",
     icon: "BarChartPlus",
@@ -594,11 +523,6 @@ export const PERMISSIONS_META: Record<
 
   // Tags
   VIEW_TAGS: { value: "view_tags", icon: "Tag", label: "Xem nhãn" },
-  VIEW_TAG_BY_ID: {
-    value: "view_tag_by_id",
-    icon: "Tag",
-    label: "Xem nhãn theo ID",
-  },
   CREATE_TAG: { value: "create_tag", icon: "TagPlus", label: "Tạo nhãn" }, // alias "Tags"
   EDIT_TAG: { value: "edit_tag", icon: "Pencil", label: "Sửa nhãn" },
   DELETE_TAG: { value: "delete_tag", icon: "TagX", label: "Xoá nhãn" }, // alias "Trash2"
@@ -607,90 +531,12 @@ export const PERMISSIONS_META: Record<
   VIEW_LOGS: { value: "view_logs", icon: "ScrollText", label: "Xem nhật ký" },
 
   // Faqs
-  VIEW_FAQS: {
-    value: "view_faqs",
-    icon: "MessageCircleQuestion",
-    label: "Xem FAQ",
-  },
-  VIEW_FAQ_BY_ID: {
-    value: "view_faq_by_id",
-    icon: "MessageCircleQuestion",
-    label: "Xem FAQ theo ID",
-  },
-  CREATE_FAQ: {
-    value: "create_faq",
-    icon: "MessageCirclePlus",
-    label: "Tạo FAQ",
-  },
-  EDIT_FAQ: { value: "edit_faq", icon: "MessageCircle", label: "Sửa FAQ" },
-  DELETE_FAQ: { value: "delete_faq", icon: "MessageCircleX", label: "Xoá FAQ" },
-  SEARCH_FAQS: { value: "search_faqs", icon: "Search", label: "Tìm kiếm FAQ" },
-  IMPORT_FAQS: { value: "import_faqs", icon: "FileInput", label: "Nhập FAQ" },
-
-  // AI Configs
-  VIEW_AI_CONFIGS: {
-    value: "view_ai_configs",
-    icon: "Bot",
-    label: "Xem cấu hình AI",
-  },
-  VIEW_AI_CONFIG_BY_ID: {
-    value: "view_ai_config_by_id",
-    icon: "Bot",
-    label: "Xem cấu hình AI theo ID",
-  },
-  CREATE_AI_CONFIG: {
-    value: "create_ai_config",
-    icon: "BotMessageSquare",
-    label: "Tạo cấu hình AI",
-  },
-  EDIT_AI_CONFIG: {
-    value: "edit_ai_config",
-    icon: "BotOff",
-    label: "Sửa cấu hình AI",
-  }, // alias "Settings"
-  DELETE_AI_CONFIG: {
-    value: "delete_ai_config",
-    icon: "Trash2",
-    label: "Xoá cấu hình AI",
-  },
-
-  // Sources
-  VIEW_SOURCES: {
-    value: "view_sources",
-    icon: "Database",
-    label: "Xem nguồn dữ liệu",
-  },
-  VIEW_SOURCE_BY_ID: {
-    value: "view_source_by_id",
-    icon: "Database",
-    label: "Xem nguồn theo ID",
-  },
-  CREATE_SOURCE: {
-    value: "create_source",
-    icon: "DatabaseZap",
-    label: "Tạo nguồn dữ liệu",
-  },
-  EDIT_SOURCE: {
-    value: "edit_source",
-    icon: "DatabaseBackup",
-    label: "Sửa nguồn dữ liệu",
-  },
-  DELETE_SOURCE: {
-    value: "delete_source",
-    icon: "DatabaseX",
-    label: "Xoá nguồn dữ liệu",
-  },
 
   // Customers
   VIEW_CUSTOMERS: {
     value: "view_customers",
     icon: "Users",
     label: "Xem khách hàng",
-  },
-  VIEW_CUSTOMER_BY_ID: {
-    value: "view_customer_by_id",
-    icon: "UserSearch",
-    label: "Xem khách hàng theo ID",
   },
   CREATE_CUSTOMER: {
     value: "create_customer",
@@ -976,6 +822,47 @@ export const PERMISSIONS_META: Record<
     icon: "UserMinus",
     label: "Xoá user messaging",
   },
+
+  REASSIGN_MESSAGING_CONVERSATION: {
+    value: "reassign_messaging_conversation",
+    icon: "UserRoundCog",
+    label: "Phân công lại hội thoại",
+  },
+  VIEW_MESSAGING_REPORTS: {
+    value: "view_messaging_reports",
+    icon: "ChartBar",
+    label: "Xem báo cáo hội thoại",
+  },
+  VIEW_CALL_LOGS: {
+    value: "view_call_logs",
+    icon: "Phone",
+    label: "Xem lịch sử cuộc gọi",
+  },
+  VIEW_CALL_LOG_EVENTS: {
+    value: "view_call_log_events",
+    icon: "PhoneCall",
+    label: "Xem sự kiện cuộc gọi",
+  },
+  CREATE_CALL_LOG: {
+    value: "create_call_log",
+    icon: "PhoneOutgoing",
+    label: "Tạo bản ghi cuộc gọi",
+  },
+  EDIT_CALL_LOG: {
+    value: "edit_call_log",
+    icon: "PhoneForwarded",
+    label: "Sửa bản ghi cuộc gọi",
+  },
+  VIEW_OWN_TENANT_SETTINGS: {
+    value: "view_own_tenant_settings",
+    icon: "Building2",
+    label: "Xem cấu hình doanh nghiệp",
+  },
+  EDIT_OWN_TENANT_SETTINGS: {
+    value: "edit_own_tenant_settings",
+    icon: "Settings",
+    label: "Sửa cấu hình doanh nghiệp",
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -999,7 +886,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
       "EDIT_USERS",
       "DELETE_USERS",
       "CURRENT_USER",
-      "VIEW_USER_GROUPS",
     ],
   },
   {
@@ -1022,7 +908,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
       "CREATE_PERMISSIONS",
       "EDIT_PERMISSIONS",
       "DELETE_PERMISSIONS",
-      "VIEW_ROLE_PERMISSIONS_BY_ROLE_ID",
     ],
   },
   {
@@ -1081,7 +966,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     icon: "GitBranch",
     permissions: [
       "VIEW_TICKET_FLOWS",
-      "VIEW_TICKET_FLOW_BY_ID",
       "CREATE_TICKET_FLOW",
       "EDIT_TICKET_FLOW",
       "DELETE_TICKET_FLOW",
@@ -1092,7 +976,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     icon: "Layers",
     permissions: [
       "VIEW_TICKET_FLOW_INSTANCES",
-      "VIEW_TICKET_FLOW_INSTANCE_BY_ID",
       "CREATE_TICKET_FLOW_INSTANCE",
       "EDIT_TICKET_FLOW_INSTANCE",
       "DELETE_TICKET_FLOW_INSTANCE",
@@ -1103,7 +986,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     icon: "ListOrdered",
     permissions: [
       "VIEW_TICKET_FLOW_STEPS",
-      "VIEW_TICKET_FLOW_STEP_BY_ID",
       "CREATE_TICKET_FLOW_STEP",
       "EDIT_TICKET_FLOW_STEP",
       "DELETE_TICKET_FLOW_STEP",
@@ -1114,7 +996,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     icon: "Building2",
     permissions: [
       "VIEW_DEPARTMENTS",
-      "VIEW_DEPARTMENT_BY_ID",
       "CREATE_DEPARTMENT",
       "EDIT_DEPARTMENT",
       "DELETE_DEPARTMENT",
@@ -1125,36 +1006,21 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     icon: "UsersRound",
     permissions: [
       "VIEW_GROUPS",
-      "VIEW_GROUP_BY_ID",
-      "VIEW_GROUP_DETAIL_BY_ID",
       "CREATE_GROUP",
       "EDIT_GROUP",
       "DELETE_GROUP",
       "ASSIGN_USER_TO_GROUP",
-      "DELETE_USER_GROUP",
     ],
   },
   {
     label: "Cấp độ",
     icon: "BarChart2",
-    permissions: [
-      "VIEW_LEVELS",
-      "VIEW_LEVEL_BY_ID",
-      "CREATE_LEVEL",
-      "EDIT_LEVEL",
-      "DELETE_LEVEL",
-    ],
+    permissions: ["VIEW_LEVELS", "CREATE_LEVEL", "EDIT_LEVEL", "DELETE_LEVEL"],
   },
   {
     label: "Nhãn",
     icon: "Tag",
-    permissions: [
-      "VIEW_TAGS",
-      "VIEW_TAG_BY_ID",
-      "CREATE_TAG",
-      "EDIT_TAG",
-      "DELETE_TAG",
-    ],
+    permissions: ["VIEW_TAGS", "CREATE_TAG", "EDIT_TAG", "DELETE_TAG"],
   },
   {
     label: "Nhật ký",
@@ -1166,7 +1032,6 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     icon: "Users",
     permissions: [
       "VIEW_CUSTOMERS",
-      "VIEW_CUSTOMER_BY_ID",
       "CREATE_CUSTOMER",
       "EDIT_CUSTOMER",
       "DELETE_CUSTOMER",
@@ -1206,6 +1071,8 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
       "EDIT_MESSAGING_CONVERSATION",
       "DELETE_MESSAGING_CONVERSATION",
       "ASSIGN_MESSAGING_CONVERSATION",
+      "REASSIGN_MESSAGING_CONVERSATION",
+      "VIEW_MESSAGING_REPORTS",
       "BULK_MESSAGING_ACTIONS",
       "SEND_MESSAGING_MESSAGE",
       "DELETE_MESSAGING_MESSAGE",
@@ -1240,39 +1107,19 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
     ],
   },
   {
-    label: "FAQ",
-    icon: "MessageCircleQuestion",
+    label: "Cuộc gọi",
+    icon: "Phone",
     permissions: [
-      "VIEW_FAQS",
-      "VIEW_FAQ_BY_ID",
-      "CREATE_FAQ",
-      "EDIT_FAQ",
-      "DELETE_FAQ",
-      "SEARCH_FAQS",
-      "IMPORT_FAQS",
+      "VIEW_CALL_LOGS",
+      "VIEW_CALL_LOG_EVENTS",
+      "CREATE_CALL_LOG",
+      "EDIT_CALL_LOG",
     ],
   },
   {
-    label: "Cấu hình AI",
-    icon: "Bot",
-    permissions: [
-      "VIEW_AI_CONFIGS",
-      "VIEW_AI_CONFIG_BY_ID",
-      "CREATE_AI_CONFIG",
-      "EDIT_AI_CONFIG",
-      "DELETE_AI_CONFIG",
-    ],
-  },
-  {
-    label: "Nguồn dữ liệu",
-    icon: "Database",
-    permissions: [
-      "VIEW_SOURCES",
-      "VIEW_SOURCE_BY_ID",
-      "CREATE_SOURCE",
-      "EDIT_SOURCE",
-      "DELETE_SOURCE",
-    ],
+    label: "Cấu hình doanh nghiệp",
+    icon: "Building2",
+    permissions: ["VIEW_OWN_TENANT_SETTINGS", "EDIT_OWN_TENANT_SETTINGS"],
   },
 ];
 

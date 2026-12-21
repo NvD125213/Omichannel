@@ -82,16 +82,34 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   );
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({
+  className,
+  children,
+  colSpan,
+  ...props
+}: React.ComponentProps<"td">) {
+  // Ô trải qua cả hàng (thông báo "không có dữ liệu", dòng chi tiết): bảng rộng hơn màn hình thì nội dung bị cắt
+  // ở mép nhìn thấy. Giới hạn bề rộng theo vùng nhìn thấy và ghim sát mép trái khi cuộn ngang.
+  const spansRow = typeof colSpan === "number" && colSpan > 1;
+
   return (
     <td
       data-slot="table-cell"
+      colSpan={colSpan}
       className={cn(
         "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-[2px]",
         className,
       )}
       {...props}
-    />
+    >
+      {spansRow ? (
+        <div className="sticky left-0 w-[min(100%,calc(100svw-2.5rem))] whitespace-normal">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </td>
   );
 }
 

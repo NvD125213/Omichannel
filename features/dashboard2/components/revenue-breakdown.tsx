@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -73,6 +75,7 @@ const chartConfig = {
 };
 
 export function RevenueBreakdown() {
+  const { tx: i18n } = useLocale();
   const id = "revenue-breakdown";
   const [activeCategory, setActiveCategory] = React.useState("sales");
 
@@ -94,16 +97,16 @@ export function RevenueBreakdown() {
       <ChartStyle id={id} config={chartConfig} />
       <CardHeader className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 pb-2">
         <div>
-          <CardTitle>Cơ cấu doanh thu</CardTitle>
-          <CardDescription>Phân bổ doanh thu theo nguồn</CardDescription>
+          <CardTitle>{i18n("Cơ cấu doanh thu")}</CardTitle>
+          <CardDescription>{i18n("Phân bổ doanh thu theo nguồn")}</CardDescription>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:space-x-2 sm:gap-0 w-full sm:w-auto">
           <Select value={activeCategory} onValueChange={setActiveCategory}>
             <SelectTrigger
               className="w-full sm:w-[175px] rounded-lg cursor-pointer"
-              aria-label="Chọn danh mục"
+              aria-label={i18n("Chọn danh mục")}
             >
-              <SelectValue placeholder="Chọn danh mục" />
+              <SelectValue placeholder={i18n("Chọn danh mục")} />
             </SelectTrigger>
             <SelectContent align="end" className="rounded-lg">
               {categories.map((key) => {
@@ -126,7 +129,7 @@ export function RevenueBreakdown() {
                           backgroundColor: `var(--color-${key})`,
                         }}
                       />
-                      {config?.label}
+                      {i18n(config?.label)}
                     </div>
                   </SelectItem>
                 );
@@ -134,7 +137,7 @@ export function RevenueBreakdown() {
             </SelectContent>
           </Select>
           <Button variant="outline" className="w-full sm:w-auto cursor-pointer">
-            Xuất dữ liệu
+            {i18n("Xuất dữ liệu")}
           </Button>
         </div>
       </CardHeader>
@@ -231,7 +234,7 @@ export function RevenueBreakdown() {
                         backgroundColor: `var(--color-${item.category})`,
                       }}
                     />
-                    <span className="font-medium">{config?.label}</span>
+                    <span className="font-medium">{i18n(config?.label)}</span>
                   </div>
                   <div className="text-right">
                     <div className="font-bold">

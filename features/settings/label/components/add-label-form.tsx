@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,6 +57,7 @@ export function AddLabelDialog({
   onOpenChange,
   editLabel = null,
 }: AddLabelDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -137,17 +140,17 @@ export function AddLabelDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {!isControlled ? (
         <DialogTrigger asChild>
-          <Button type="button">Thêm label</Button>
+          <Button type="button">{i18n("Thêm label")}</Button>
         </DialogTrigger>
       ) : null}
 
       <DialogContent className="gap-6 rounded-xl sm:max-w-lg" showCloseButton>
         <DialogHeader className="gap-2 space-y-0">
           <DialogTitle>
-            {isEditMode ? "Cập nhật label" : "Thêm label mới"}
+            {isEditMode ? i18n("Cập nhật label") : i18n("Thêm label mới")}
           </DialogTitle>
           <DialogDescription>
-            Thiết lập nhãn để phân loại ticket và hiển thị theo màu.
+            {i18n("Thiết lập nhãn để phân loại ticket và hiển thị theo màu.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -161,9 +164,9 @@ export function AddLabelDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tên label</FormLabel>
+                  <FormLabel>{i18n("Tên label")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Nhập tên label" {...field} />
+                    <Input placeholder={i18n("Nhập tên label")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -175,9 +178,9 @@ export function AddLabelDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mô tả</FormLabel>
+                  <FormLabel>{i18n("Mô tả")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Nhập mô tả ngắn" {...field} />
+                    <Input placeholder={i18n("Nhập mô tả ngắn")} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -189,7 +192,7 @@ export function AddLabelDialog({
               name="color"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Màu sắc</FormLabel>
+                  <FormLabel>{i18n("Màu sắc")}</FormLabel>
                   <FormControl>
                     <div className="w-full">
                       <Sketch
@@ -211,7 +214,7 @@ export function AddLabelDialog({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
                   <div className="space-y-0.5">
-                    <FormLabel>Hiển thị ở sidebar</FormLabel>
+                    <FormLabel>{i18n("Hiển thị ở sidebar")}</FormLabel>
                   </div>
                   <FormControl>
                     <Switch
@@ -226,7 +229,7 @@ export function AddLabelDialog({
             <DialogFooter className="gap-2 pt-2 sm:justify-end">
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Hủy
+                  {i18n("Hủy")}
                 </Button>
               </DialogClose>
               <Button
@@ -235,11 +238,11 @@ export function AddLabelDialog({
               >
                 {isSubmitting
                   ? isEditMode
-                    ? "Đang cập nhật..."
-                    : "Đang thêm..."
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Đang thêm...")
                   : isEditMode
-                    ? "Cập nhật"
-                    : "Thêm label"}
+                    ? i18n("Cập nhật")
+                    : i18n("Thêm label")}
               </Button>
             </DialogFooter>
           </form>

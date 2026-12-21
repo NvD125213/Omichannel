@@ -1,19 +1,26 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { CommandSearch, SearchTrigger } from "@/components/command-search";
 import { ProfileDropdown } from "@/components/profile-dropdown";
-import { ThemeCustomizer } from "@/components/theme-customizer";
 import { ToggleTheme } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Settings } from "lucide-react";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { useSidebarConfig } from "@/contexts/sidebar-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
-import { ChatUnreadNotificationsMenu } from "@/components/chat-unread-notifications-menu";
+import { ChatPresenceToggle } from "@/components/chat-presence-toggle";
+import { NotificationCenter } from "@/components/notification-center";
+import { SoftphoneHeaderButton } from "@/components/softphone/softphone-header-button";
+import { useShortcut } from "@/lib/shortcuts/use-shortcut";
 
 export function DashboardHeader() {
-  const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false);
+  const { tx: i18n } = useLocale();
+  const { config: sidebarConfig } = useSidebarConfig();
+  const { isMobile } = useSidebar();
+  // Thanh menu "luôn hiện" không thu gọn được nên không cần nút thu gọn (trên điện thoại vẫn dùng ngăn kéo)
+  const showSidebarTrigger = isMobile || sidebarConfig.collapsible !== "none";
   const [commandSearchOpen, setCommandSearchOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
   const searchParams = useSearchParams();
@@ -22,25 +29,15 @@ export function DashboardHeader() {
     setMounted(true);
   }, []);
 
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setCommandSearchOpen((open) => !open);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  useShortcut("search", () => setCommandSearchOpen((open) => !open));
 
   React.useEffect(() => {
     if (!mounted) return;
 
     const authParam = searchParams.get("auth");
     if (authParam === "success") {
-      toast.success("Signed in successfully!", {
-        description: "Welcome back to your dashboard.",
+      toast.success(i18n("Đăng nhập thành công"), {
+        description: i18n("Chào mừng bạn trở lại."),
       });
       const url = new URL(window.location.href);
       url.searchParams.delete("auth");
@@ -50,44 +47,36 @@ export function DashboardHeader() {
 
   if (!mounted) {
     return (
-      <header className="sticky bg-transparent top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b border-border/50 px-4 backdrop-blur-xl ml-2">
-        <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground transition-colors" />
+      <header className="sticky top-0 z-50 flex h-16 shrink-0 items-center gap-2 border-b border-border/50 bg-transparent px-3 backdrop-blur-xl sm:px-4 md:ml-2">
+        {showSidebarTrigger ? (
+          <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground transition-colors" />
+        ) : null}
       </header>
     );
   }
 
   return (
-    <header className="sticky top-0 z-50 ml-2 grid h-16 shrink-0 grid-cols-[1fr_minmax(0,42rem)_1fr] items-center gap-2 border-b border-border/50 bg-transparent px-4 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 grid h-16 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 border-b border-border/50 bg-transparent px-3 backdrop-blur-xl sm:gap-2 sm:px-4 md:ml-2 md:grid-cols-[1fr_minmax(0,42rem)_1fr]">
       <div className="flex items-center">
-        <SidebarTrigger className="-ml-1 text-muted-foreground transition-colors hover:text-foreground" />
+        {showSidebarTrigger ? (
+          <SidebarTrigger className="-ml-1 text-muted-foreground transition-colors hover:text-foreground" />
+        ) : null}
       </div>
 
-      <div className="w-full px-2">
-        <SearchTrigger
-          onClick={() => setCommandSearchOpen(true)}
-          className="w-full"
-        />
+      {/* Điện thoại: nút tìm kiếm dạng biểu tượng, đứng sát cụm nút bên phải */}
+      <div className="flex min-w-0 justify-end sm:px-2">
+        <SearchTrigger onClick={() => setCommandSearchOpen(true)} />
       </div>
 
       <div className="flex items-center justify-end gap-1">
-        <ChatUnreadNotificationsMenu />
-        <ToggleTheme />
+        <SoftphoneHeaderButton />
+        <ChatPresenceToggle />
+        <NotificationCenter />
+        <span className="hidden sm:inline-flex">
+          <ToggleTheme />
+        </span>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => setThemeCustomizerOpen(true)}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <Settings className="h-[1.2rem] w-[1.2rem]" />
-          <span className="sr-only">Mở tùy chỉnh giao diện</span>
-        </Button>
-        <ThemeCustomizer
-          open={themeCustomizerOpen}
-          onOpenChange={setThemeCustomizerOpen}
-        />
-        <div className="mx-2 h-6 w-px bg-border" />
+        <div className="mx-2 hidden h-6 w-px bg-border sm:block" />
         <ProfileDropdown />
       </div>
 

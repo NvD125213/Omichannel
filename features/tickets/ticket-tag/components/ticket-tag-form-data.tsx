@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +49,7 @@ export function TagFormDialog({
   onOpenChange,
   tagType = "ticket",
 }: TagFormDialogProps) {
+  const { tx: i18n } = useLocale();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled =
     controlledOpen !== undefined && onOpenChange !== undefined;
@@ -116,17 +119,17 @@ export function TagFormDialog({
         <DialogTrigger asChild>
           <Button className="cursor-pointer">
             <Plus className="size-4" />
-            Thêm Tag
+            {i18n("Thêm Tag")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{isEditMode ? "Sửa Tag" : "Thêm Tag"}</DialogTitle>
+          <DialogTitle>{isEditMode ? i18n("Sửa Tag") : i18n("Thêm Tag")}</DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? "Cập nhật thông tin tag. Nhấn lưu khi hoàn tất."
-              : "Tạo tag mới. Nhấn lưu khi hoàn tất."}
+              ? i18n("Cập nhật thông tin tag. Nhấn lưu khi hoàn tất.")
+              : i18n("Tạo tag mới. Nhấn lưu khi hoàn tất.")}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -137,9 +140,9 @@ export function TagFormDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tên Tag</FormLabel>
+                    <FormLabel>{i18n("Tên Tag")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập tên tag" {...field} />
+                      <Input placeholder={i18n("Nhập tên tag")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -150,9 +153,9 @@ export function TagFormDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Mô tả</FormLabel>
+                    <FormLabel>{i18n("Mô tả")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="Nhập mô tả" {...field} />
+                      <Input placeholder={i18n("Nhập mô tả")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -164,7 +167,7 @@ export function TagFormDialog({
                 name="color"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Màu sắc</FormLabel>
+                    <FormLabel>{i18n("Màu sắc")}</FormLabel>
                     <FormControl>
                       <div className="w-full">
                         <Sketch
@@ -194,11 +197,11 @@ export function TagFormDialog({
               >
                 {isEditMode
                   ? updateTagMutation.isPending
-                    ? "Đang cập nhật..."
-                    : "Cập nhật Tag"
+                    ? i18n("Đang cập nhật...")
+                    : i18n("Cập nhật Tag")
                   : createTagMutation.isPending
-                    ? "Đang lưu..."
-                    : "Lưu Tag"}
+                    ? i18n("Đang lưu...")
+                    : i18n("Lưu Tag")}
               </Button>
             </DialogFooter>
           </form>

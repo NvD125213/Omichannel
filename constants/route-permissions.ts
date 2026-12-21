@@ -29,10 +29,19 @@ export function getRequiredPermissionsForPath(
     return [PERMISSIONS.VIEW_TICKET_FLOW_STEPS];
   }
   if (matches(path, "/tickets/flows")) {
-    return [PERMISSIONS.VIEW_TICKET_FLOWS, PERMISSIONS.VIEW_TICKET_FLOW_BY_ID];
+    return [PERMISSIONS.VIEW_TICKET_FLOWS];
   }
   if (matches(path, "/tickets/templates")) {
     return [PERMISSIONS.VIEW_TICKET_TEMPLATES];
+  }
+  if (matches(path, "/tickets/distribution")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_TICKET_DISTRIBUTION,
+    ];
+  }
+  if (matches(path, "/tickets/slas")) {
+    return [PERMISSIONS.VIEW_TICKETS, PERMISSIONS.MANAGE_TICKET_SLAS];
   }
   if (matches(path, "/tickets/tags")) {
     return [PERMISSIONS.VIEW_TAGS];
@@ -42,14 +51,51 @@ export function getRequiredPermissionsForPath(
   }
 
   // ── Customers ────────────────────────────────────────────────────────
+  if (matches(path, "/broadcasts")) {
+    return [PERMISSIONS.VIEW_BROADCASTS, PERMISSIONS.SEND_BROADCAST];
+  }
+  if (matches(path, "/zalo-campaigns")) {
+    return [
+      PERMISSIONS.SEND_ZALO_TEMPLATE,
+      PERMISSIONS.VIEW_ZALO_CAMPAIGNS,
+      PERMISSIONS.SEND_ZALO_CALL_REQUEST,
+    ];
+  }
+  if (matches(path, "/reports/zalo")) {
+    return [
+      PERMISSIONS.VIEW_MESSAGING_REPORTS,
+      PERMISSIONS.VIEW_ZALO_CAMPAIGNS,
+      PERMISSIONS.SEND_ZALO_TEMPLATE,
+      PERMISSIONS.SEND_ZALO_CALL_REQUEST,
+    ];
+  }
+  // Mỗi báo cáo một quyền; báo cáo hội thoại, hiệu suất, chia chat dùng quyền báo cáo hội thoại
+  if (path === "/reports") return [PERMISSIONS.VIEW_EXECUTIVE_REPORTS];
+  if (matches(path, "/reports/tickets"))
+    return [PERMISSIONS.VIEW_TICKET_REPORTS];
+  if (matches(path, "/reports/calls")) return [PERMISSIONS.VIEW_CALL_REPORTS];
+  if (matches(path, "/reports/customers"))
+    return [PERMISSIONS.VIEW_CUSTOMER_REPORTS];
+  if (matches(path, "/reports/agents")) return [PERMISSIONS.VIEW_AGENT_REPORTS];
+  if (matches(path, "/reports/csat")) return [PERMISSIONS.VIEW_CSAT_REPORTS];
+  if (matches(path, "/reports")) {
+    return [PERMISSIONS.VIEW_MESSAGING_REPORTS];
+  }
+
   if (matches(path, "/customers/tags")) {
     return [PERMISSIONS.VIEW_TAGS, PERMISSIONS.VIEW_CUSTOMERS];
+  }
+  if (matches(path, "/customer-care")) {
+    return [PERMISSIONS.VIEW_CUSTOMER_CARE];
+  }
+  if (matches(path, "/tasks")) {
+    return [PERMISSIONS.VIEW_TASKS];
   }
   if (matches(path, "/customers/leads") || matches(path, "/lead")) {
     return [PERMISSIONS.VIEW_CUSTOMERS];
   }
   if (matches(path, "/customers")) {
-    return [PERMISSIONS.VIEW_CUSTOMERS, PERMISSIONS.VIEW_CUSTOMER_BY_ID];
+    return [PERMISSIONS.VIEW_CUSTOMERS];
   }
 
   // ── Users / roles / permissions / tenants ────────────────────────────
@@ -62,7 +108,6 @@ export function getRequiredPermissionsForPath(
   if (matches(path, "/permissions")) {
     return [
       PERMISSIONS.VIEW_PERMISSIONS,
-      PERMISSIONS.VIEW_ROLE_PERMISSIONS_BY_ROLE_ID,
       PERMISSIONS.ASSIGN_PERMISSIONS_TO_ROLE,
     ];
   }
@@ -72,20 +117,11 @@ export function getRequiredPermissionsForPath(
 
   // ── Departments & groups ─────────────────────────────────────────────
   if (matches(path, "/departments") && path.includes("/groups")) {
-    return [
-      PERMISSIONS.VIEW_GROUPS,
-      PERMISSIONS.VIEW_GROUP_BY_ID,
-      PERMISSIONS.VIEW_GROUP_DETAIL_BY_ID,
-      PERMISSIONS.VIEW_DEPARTMENTS,
-    ];
+    return [PERMISSIONS.VIEW_GROUPS, PERMISSIONS.VIEW_DEPARTMENTS];
   }
   if (matches(path, "/departments")) {
     // /departments/[id] hiện hiển thị nhóm — cho phép VIEW_DEPARTMENTS hoặc VIEW_GROUPS
-    return [
-      PERMISSIONS.VIEW_DEPARTMENTS,
-      PERMISSIONS.VIEW_DEPARTMENT_BY_ID,
-      PERMISSIONS.VIEW_GROUPS,
-    ];
+    return [PERMISSIONS.VIEW_DEPARTMENTS, PERMISSIONS.VIEW_GROUPS];
   }
 
   // ── Messaging — chats ────────────────────────────────────────────────
@@ -154,6 +190,59 @@ export function getRequiredPermissionsForPath(
     ];
   }
 
+  if (matches(path, "/settings/ai-privacy")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_AI_PRIVACY,
+      PERMISSIONS.MANAGE_KG_RESOURCES,
+    ];
+  }
+  if (matches(path, "/settings/customer-care")) {
+    return [PERMISSIONS.MANAGE_CUSTOMER_CARE];
+  }
+  if (matches(path, "/settings/zalo-zbs")) {
+    return [
+      PERMISSIONS.MANAGE_ZALO_TEMPLATES,
+      PERMISSIONS.VIEW_ZALO_WALLET,
+      PERMISSIONS.MANAGE_ZALO_CALL,
+    ];
+  }
+  if (matches(path, "/settings/chat-shifts")) {
+    return [PERMISSIONS.MANAGE_CHAT_SHIFTS];
+  }
+  if (matches(path, "/settings/chat-distribution")) {
+    return [PERMISSIONS.MANAGE_CHAT_DISTRIBUTION];
+  }
+
+  if (matches(path, "/settings/telephony")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_CALL_SETTINGS,
+    ];
+  }
+  if (matches(path, "/settings/automation")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_AUTOMATION,
+    ];
+  }
+  if (matches(path, "/settings/custom-attribute")) {
+    return [
+      PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
+      PERMISSIONS.MANAGE_CUSTOM_ATTRIBUTES,
+    ];
+  }
+  if (matches(path, "/settings/webhook")) {
+    return [PERMISSIONS.VIEW_OWN_TENANT_SETTINGS, PERMISSIONS.MANAGE_WEBHOOKS];
+  }
+  if (matches(path, "/settings/canned-response")) {
+    return [PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS];
+  }
+
+  if (matches(path, "/settings/object-schema")) {
+    return [PERMISSIONS.MANAGE_OBJECT_SCHEMAS];
+  }
+
   if (matches(path, "/settings/tenant")) {
     return [
       PERMISSIONS.VIEW_OWN_TENANT_SETTINGS,
@@ -178,25 +267,8 @@ export function getRequiredPermissionsForPath(
   }
 
   // ── Logs / VoIP ──────────────────────────────────────────────────────
-  if (matches(path, "/call-logs") || matches(path, "/3cx")) {
-    return [PERMISSIONS.VIEW_LOGS];
-  }
-
-  // Dashboard overview & misc demo pages — auth only
-  if (
-    matches(path, "/dashboard") ||
-    matches(path, "/dashboard2") ||
-    matches(path, "/payment-dashboard") ||
-    matches(path, "/payment-transactions") ||
-    matches(path, "/calendar") ||
-    matches(path, "/tasks") ||
-    matches(path, "/kanban") ||
-    matches(path, "/mail") ||
-    matches(path, "/discord") ||
-    matches(path, "/help-center") ||
-    matches(path, "/pricing")
-  ) {
-    return null;
+  if (matches(path, "/call-logs")) {
+    return [PERMISSIONS.VIEW_CALL_LOGS];
   }
 
   return null;
@@ -205,7 +277,7 @@ export function getRequiredPermissionsForPath(
 /** Route chỉ dành cho platform admin (`is_platform_admin` từ `/user/current`). */
 export function requiresPlatformAdminForPath(pathname: string): boolean {
   const path = normalizePath(pathname);
-  return matches(path, "/tenants");
+  return matches(path, "/tenants") || matches(path, "/admin");
 }
 
 /** Toàn bộ permission key trong hệ thống (dùng audit / tooling). */

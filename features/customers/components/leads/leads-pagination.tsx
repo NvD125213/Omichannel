@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { Table } from "@tanstack/react-table";
 import {
   ChevronLeft,
@@ -39,6 +41,7 @@ export function LeadsDataPagination<TData>({
   onPageChange,
   onPageSizeChange,
 }: LeadsDataPaginationProps<TData>) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination?.total_pages || table.getPageCount();
   const canPreviousPage = pagination
     ? currentPage > 1
@@ -56,12 +59,12 @@ export function LeadsDataPagination<TData>({
   return (
     <div className="flex items-center justify-between px-4">
       <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
-        {table.getFilteredSelectedRowModel().rows.length} bản ghi được chọn.
+        {table.getFilteredSelectedRowModel().rows.length} {i18n("bản ghi được chọn.")}
       </div>
       <div className="flex w-full items-center gap-8 lg:w-fit">
         <div className="hidden items-center gap-2 lg:flex">
           <Label htmlFor="leads-rows-per-page" className="text-sm font-medium">
-            Số hàng trên mỗi trang
+            {i18n("Số hàng trên mỗi trang")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -84,7 +87,7 @@ export function LeadsDataPagination<TData>({
           </Select>
         </div>
         <div className="flex w-fit items-center justify-center text-sm font-medium">
-          Trang {currentPage} trên {totalPages}
+          Trang {currentPage} {i18n("trên")} {totalPages}
         </div>
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Button

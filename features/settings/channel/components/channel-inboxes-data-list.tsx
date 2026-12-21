@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -9,7 +13,9 @@ import {
   Globe,
   Mail,
   MessageCircle,
+  Palette,
   Pencil,
+  SlidersHorizontal,
   Play,
   Search,
   Trash2,
@@ -39,6 +45,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useListTenantInboxes } from "@/hooks/chatwoot/use-chatwoot";
+import { InboxSettingsDialog } from "./inbox-settings-dialog";
 import { useMe } from "@/hooks/user/use-me";
 import { cn } from "@/lib/utils";
 
@@ -119,9 +126,9 @@ function extractInboxRecords(response: unknown): Record<string, unknown>[] {
 }
 
 function formatChannelType(channelType: string): string {
-  if (!channelType) return "Khác";
+  if (!channelType) return tr("Khác");
   return (
-    CHANNEL_TYPE_LABELS[channelType] ??
+    tr(CHANNEL_TYPE_LABELS[channelType]) ??
     channelType.replace(/^Channel::/, "").replace(/([a-z])([A-Z])/g, "$1 $2")
   );
 }
@@ -209,11 +216,12 @@ function FeatureStatusRow({
   icon: React.ComponentType<{ className?: string }>;
   label: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
       <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <Icon className="size-3.5 shrink-0" />
-        <span className="truncate">{label}</span>
+        <span className="truncate">{i18n(label)}</span>
       </div>
       <span
         className={cn(
@@ -224,7 +232,7 @@ function FeatureStatusRow({
         )}
       >
         {enabled ? <Check className="size-3.5" /> : <X className="size-3.5" />}
-        {enabled ? "Bật" : "Tắt"}
+        {enabled ? i18n("Bật") : i18n("Tắt")}
       </span>
     </div>
   );
@@ -241,6 +249,7 @@ function MetaLine({
   emptyLabel: string;
   iconClassName?: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex min-w-0 items-center gap-2 text-xs">
       <Icon
@@ -253,7 +262,7 @@ function MetaLine({
         <span className="truncate text-foreground/80">{value}</span>
       ) : (
         <span className="truncate italic text-muted-foreground/50">
-          {emptyLabel}
+          {i18n(emptyLabel)}
         </span>
       )}
     </div>
@@ -302,6 +311,7 @@ function InboxDetailDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { tx: i18n } = useLocale();
   if (!inbox) return null;
 
   const rows: Array<{ label: string; value: string }> = [
@@ -345,7 +355,7 @@ function InboxDetailDialog({
             </Avatar>
             <span className="truncate">{inbox.name}</span>
           </DialogTitle>
-          <DialogDescription>Chi tiết kênh kết nối Chatwoot.</DialogDescription>
+          <DialogDescription>{i18n("Chi tiết kênh đã kết nối.")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2.5">
@@ -355,7 +365,7 @@ function InboxDetailDialog({
               className="flex items-start justify-between gap-4 border-b border-border/50 py-2 last:border-b-0"
             >
               <span className="shrink-0 text-xs text-muted-foreground">
-                {row.label}
+                {i18n(row.label)}
               </span>
               <span className="text-right text-sm font-medium break-all">
                 {row.value}
@@ -377,9 +387,13 @@ function isWebWidgetChannel(channelType: string) {
 }
 
 export default function ChannelInboxesDataList() {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [viewingInbox, setViewingInbox] = useState<ChannelInboxItem | null>(
+    null,
+  );
+  const [settingsInbox, setSettingsInbox] = useState<ChannelInboxItem | null>(
     null,
   );
   const { data: currentUser } = useMe();
@@ -425,7 +439,7 @@ export default function ChannelInboxesDataList() {
   };
 
   const handleDelete = () => {
-    toast.info("Chức năng xóa kênh đang được phát triển");
+    toast.info(i18n("Chức năng xóa kênh đang được phát triển"));
   };
 
   return (
@@ -433,7 +447,7 @@ export default function ChannelInboxesDataList() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative min-w-0 flex-1 sm:max-w-md px-1">
           <Label htmlFor="channel-inbox-search" className="sr-only">
-            Tìm kiếm kênh
+            {i18n("Tìm kiếm kênh")}
           </Label>
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -442,7 +456,7 @@ export default function ChannelInboxesDataList() {
           <Input
             id="channel-inbox-search"
             type="search"
-            placeholder="Tìm theo tên, loại kênh, website, email…"
+            placeholder={i18n("Tìm theo tên, loại kênh, website, email…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -458,11 +472,11 @@ export default function ChannelInboxesDataList() {
         <div className="rounded-md border bg-transparent py-6 px-4">
           <EmptyData
             icon={IconMoodEmpty}
-            title={query.trim() ? "Không tìm thấy kênh" : "Chưa có kênh nào"}
+            title={query.trim() ? i18n("Không tìm thấy kênh") : i18n("Chưa có kênh nào")}
             description={
               query.trim()
-                ? "Thử đổi từ khóa tìm kiếm."
-                : "Các kênh Chatwoot (inbox) sẽ hiển thị tại đây khi được kết nối."
+                ? i18n("Thử đổi từ khóa tìm kiếm.")
+                : i18n("Các kênh đã kết nối sẽ hiển thị tại đây.")
             }
             showButton={false}
             buttonText=""
@@ -535,7 +549,7 @@ export default function ChannelInboxesDataList() {
                                   : "text-rose-500 dark:text-rose-400",
                               )}
                             >
-                              {isActive ? "Hoạt động" : "Không hoạt động"}
+                              {isActive ? i18n("Hoạt động") : i18n("Không hoạt động")}
                             </span>
                           </p>
                         </div>
@@ -572,6 +586,40 @@ export default function ChannelInboxesDataList() {
                             <TooltipContent>Sandbox</TooltipContent>
                           </Tooltip>
                         ) : null} */}
+                        {isWebWidgetChannel(inbox.channelType) ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+                                onClick={() =>
+                                  router.push(
+                                    `/settings/channel/${inbox.id}/appearance`,
+                                  )
+                                }
+                              >
+                                <Palette className="size-3.5" />
+                                <span className="sr-only">{i18n("Giao diện widget")}</span>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{i18n("Giao diện widget")}</TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+                              onClick={() => setSettingsInbox(inbox)}
+                            >
+                              <SlidersHorizontal className="size-3.5" />
+                              <span className="sr-only">{i18n("Cài đặt nâng cao")}</span>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{i18n("Cài đặt nâng cao")}</TooltipContent>
+                        </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
@@ -581,10 +629,10 @@ export default function ChannelInboxesDataList() {
                               onClick={() => handleEdit(inbox)}
                             >
                               <Pencil className="size-3.5" />
-                              <span className="sr-only">Sửa</span>
+                              <span className="sr-only">{i18n("Sửa")}</span>
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>Sửa</TooltipContent>
+                          <TooltipContent>{i18n("Sửa")}</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -595,10 +643,10 @@ export default function ChannelInboxesDataList() {
                               onClick={handleDelete}
                             >
                               <Trash2 className="size-3.5" />
-                              <span className="sr-only">Xóa</span>
+                              <span className="sr-only">{i18n("Xóa")}</span>
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>Xóa</TooltipContent>
+                          <TooltipContent>{i18n("Xóa")}</TooltipContent>
                         </Tooltip>
                       </div>
                     </div>
@@ -622,17 +670,17 @@ export default function ChannelInboxesDataList() {
                       <FeatureStatusRow
                         enabled={inbox.enableAutoAssignment}
                         icon={Zap}
-                        label="Phân công tự động"
+                        label={i18n("Phân công tự động")}
                       />
                       <FeatureStatusRow
                         enabled={inbox.workingHoursEnabled}
                         icon={Clock3}
-                        label="Giờ làm việc"
+                        label={i18n("Giờ làm việc")}
                       />
                       <FeatureStatusRow
                         enabled={inbox.greetingEnabled}
                         icon={MessageCircle}
-                        label="Lời chào"
+                        label={i18n("Lời chào")}
                       />
                     </div>
                   </div>
@@ -644,7 +692,7 @@ export default function ChannelInboxesDataList() {
       )}
 
       {isFetching && !isLoading ? (
-        <p className="text-xs text-muted-foreground">Đang đồng bộ dữ liệu...</p>
+        <p className="text-xs text-muted-foreground">{i18n("Đang đồng bộ dữ liệu...")}</p>
       ) : null}
 
       <InboxDetailDialog
@@ -654,6 +702,16 @@ export default function ChannelInboxesDataList() {
           if (!open) setViewingInbox(null);
         }}
       />
+
+      {settingsInbox && (
+        <InboxSettingsDialog
+          key={settingsInbox.id}
+          tenantId={tenantId}
+          inboxId={settingsInbox.id}
+          inboxName={settingsInbox.name}
+          onClose={() => setSettingsInbox(null)}
+        />
+      )}
     </div>
   );
 }

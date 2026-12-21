@@ -1,16 +1,27 @@
 import { NavGroup, NavItem } from "@/lib/types";
 
+export type TenantModules = Record<string, boolean>;
+
 type NavAccessItem = {
+  module?: string;
   permissions?: string[];
   requirePlatformAdmin?: boolean;
+  hideForPlatformAdmin?: boolean;
 };
 
 function canSeeNavEntry(
   item: NavAccessItem,
   userPermissions: string[],
   isPlatformAdmin: boolean,
+  modules?: TenantModules,
 ): boolean {
+  if (item.module && modules?.[item.module] === false) {
+    return false;
+  }
   if (item.requirePlatformAdmin && !isPlatformAdmin) {
+    return false;
+  }
+  if (item.hideForPlatformAdmin && isPlatformAdmin) {
     return false;
   }
   if (!item.permissions || item.permissions.length === 0) {
@@ -32,13 +43,16 @@ export function filterNavItemsByPermissions(
   items: NavItem[],
   userPermissions: string[],
   isPlatformAdmin = false,
+  modules?: TenantModules,
 ): NavItem[] {
   return items
-    .filter((item) => canSeeNavEntry(item, userPermissions, isPlatformAdmin))
+    .filter((item) =>
+      canSeeNavEntry(item, userPermissions, isPlatformAdmin, modules),
+    )
     .map((item) => {
       if ("items" in item && item.items) {
         const filteredNestedItems = item.items.filter((nestedItem) =>
-          canSeeNavEntry(nestedItem, userPermissions, isPlatformAdmin),
+          canSeeNavEntry(nestedItem, userPermissions, isPlatformAdmin, modules),
         );
 
         return {
@@ -67,6 +81,7 @@ export function filterNavGroupsByPermissions(
   navGroups: NavGroup[],
   userPermissions: string[],
   isPlatformAdmin = false,
+  modules?: TenantModules,
 ): NavGroup[] {
   return navGroups
     .map((group) => ({
@@ -75,6 +90,7 @@ export function filterNavGroupsByPermissions(
         group.items,
         userPermissions,
         isPlatformAdmin,
+        modules,
       ),
     }))
     .filter((group) => group.items.length > 0);
@@ -91,6 +107,7 @@ export function canAccessNavItem(
   item: NavItem,
   userPermissions: string[],
   isPlatformAdmin = false,
+  modules?: TenantModules,
 ): boolean {
-  return canSeeNavEntry(item, userPermissions, isPlatformAdmin);
+  return canSeeNavEntry(item, userPermissions, isPlatformAdmin, modules);
 }

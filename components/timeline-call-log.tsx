@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr, asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Fragment, useMemo } from "react";
 import {
   IconArrowDownLeft,
@@ -180,20 +184,20 @@ function formatDateTime(value: string) {
 
 function directionLabel(direction: string | null | undefined) {
   const value = String(direction ?? "").toLowerCase();
-  if (value === "inbound") return "Gọi vào";
-  if (value === "outbound") return "Gọi ra";
+  if (value === "inbound") return tr("Gọi vào");
+  if (value === "outbound") return tr("Gọi ra");
   return null;
 }
 
 function statusLabel(status: string | null | undefined) {
   const value = String(status ?? "").toLowerCase();
-  if (["answered", "completed", "success"].includes(value)) return "Đã nghe";
-  if (["missed", "no_answer"].includes(value)) return "Nhỡ máy";
+  if (["answered", "completed", "success"].includes(value)) return tr("Đã nghe");
+  if (["missed", "no_answer"].includes(value)) return tr("Nhỡ máy");
   if (["failed", "busy", "cancelled", "canceled"].includes(value)) {
-    return "Không thành công";
+    return tr("Không thành công");
   }
-  if (value === "hangup" || value === "ended") return "Kết thúc";
-  if (value === "ringing" || value === "calling") return "Đang đổ chuông";
+  if (value === "hangup" || value === "ended") return tr("Kết thúc");
+  if (value === "ringing" || value === "calling") return tr("Đang đổ chuông");
   if (value === "cdr") return "CDR";
   return status ? status : null;
 }
@@ -218,7 +222,7 @@ function isHiddenKey(key: string) {
 }
 
 function eventLabel(state: string) {
-  return STATE_LABEL[state] || state || "Sự kiện";
+  return tr(STATE_LABEL[state]) || state || tr("Sự kiện");
 }
 
 function collectEventFacts(event: CallLogEvent): Fact[] {
@@ -401,6 +405,7 @@ function formatFactValue(fact: Fact) {
 }
 
 function EventFacts({ facts }: { facts: Fact[] }) {
+  const { tx: i18n } = useLocale();
   if (facts.length === 0) return null;
 
   return (
@@ -408,7 +413,7 @@ function EventFacts({ facts }: { facts: Fact[] }) {
       {facts.map((fact) => (
         <div key={fact.key} className="min-w-0">
           <dt className="text-xs text-muted-foreground @min-[40rem]:text-sm">
-            {fact.label}
+            {i18n(fact.label)}
           </dt>
           <dd className="truncate text-xs font-medium text-foreground @min-[40rem]:text-sm">
             {formatFactValue(fact)}
@@ -425,6 +430,7 @@ interface TimelineCallLogProps {
 }
 
 export function TimelineCallLog({ events, className }: TimelineCallLogProps) {
+  const { tx: i18n } = useLocale();
   const reduceMotion = useReducedMotion();
   const columns = useMemo(() => buildColumns(events), [events]);
 
@@ -444,7 +450,7 @@ export function TimelineCallLog({ events, className }: TimelineCallLogProps) {
     return (
       <div className="rounded-xl bg-muted/40 p-1">
         <p className="rounded-[calc(0.75rem-2px)] bg-background px-3 py-4 text-center text-sm text-muted-foreground">
-          Chưa có sự kiện để vẽ timeline.
+          {i18n("Chưa có sự kiện để vẽ timeline.")}
         </p>
       </div>
     );
@@ -461,7 +467,7 @@ export function TimelineCallLog({ events, className }: TimelineCallLogProps) {
         <header className="mb-2.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 @min-[40rem]:mb-4 @min-[40rem]:gap-x-4 @min-[40rem]:gap-y-3">
           <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2 @min-[40rem]:gap-x-4">
             <div className="min-w-0">
-              <p className="text-[11px] text-muted-foreground">Số gọi đi</p>
+              <p className="text-[11px] text-muted-foreground">{i18n("Số gọi đi")}</p>
               <p className="mt-0.5 text-sm font-semibold tracking-tight tabular-nums text-foreground @min-[40rem]:text-[15px]">
                 {fromNumber || "—"}
               </p>
@@ -471,7 +477,7 @@ export function TimelineCallLog({ events, className }: TimelineCallLogProps) {
               stroke={1.5}
             />
             <div className="min-w-0">
-              <p className="text-[11px] text-muted-foreground">Số gọi đến</p>
+              <p className="text-[11px] text-muted-foreground">{i18n("Số gọi đến")}</p>
               <p className="mt-0.5 text-sm font-semibold tracking-tight tabular-nums text-foreground @min-[40rem]:text-[15px]">
                 {toNumber || "—"}
               </p>
@@ -550,10 +556,11 @@ function EventConnector({
   gapMs: number;
   reduceMotion: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <motion.li
       className="flex h-8 w-full shrink-0 flex-row items-center justify-center @min-[40rem]:h-auto @min-[40rem]:w-14 @min-[40rem]:flex-col @min-[52rem]:w-16"
-      aria-label={`Khoảng ${formatGap(gapMs)}`}
+      aria-label={i18n("Khoảng {v0}", { v0: asText(formatGap(gapMs)) })}
       variants={{
         hidden: reduceMotion
           ? { opacity: 1, scale: 1 }
@@ -584,6 +591,7 @@ function EventStage({
   column: EventColumn;
   reduceMotion: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const tone = eventTone();
 
   return (
@@ -605,7 +613,7 @@ function EventStage({
             tone.chip,
           )}
         >
-          {column.label}
+          {i18n(column.label)}
         </span>
         <span className={cn("h-2.5 w-px", tone.stem)} aria-hidden />
       </div>
@@ -618,7 +626,7 @@ function EventStage({
         style={{ clipPath: chevronClip() }}
       >
         <span className="text-[11px] font-semibold tracking-wide @min-[40rem]:text-xs">
-          {column.label}
+          {i18n(column.label)}
         </span>
         <time
           dateTime={column.at?.toISOString()}
@@ -652,7 +660,7 @@ function EventStage({
             className="mt-2 h-8 w-full min-w-0"
             src={column.recordingUrl}
           >
-            Trình duyệt không hỗ trợ ghi âm.
+            {i18n("Trình duyệt không hỗ trợ ghi âm.")}
           </audio>
         ) : null}
       </div>

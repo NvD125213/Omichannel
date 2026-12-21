@@ -6,7 +6,14 @@ import {
   SidebarHeader,
   SidebarRail,
   Sidebar as UISidebar,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { adminSidebarData, isAdminPath } from "@/constants/admin-sidebar-data";
+import { usePathname } from "next/navigation";
+import {
+  isSettingsPath,
+  settingsSidebarData,
+} from "@/constants/settings-sidebar-data";
 import { sidebarData } from "@/constants/sidebar-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useSidebarConfig } from "@/contexts/sidebar-context";
@@ -25,11 +32,20 @@ type AppSidebarProps = React.ComponentProps<typeof UISidebar> & {
 };
 
 export default function AppSidebar({
-  navGroups = sidebarData.navGroups,
+  navGroups: navGroupsProp,
   ...props
 }: AppSidebarProps) {
-  const { permissions, isPlatformAdmin } = useAuth();
+  const pathname = usePathname();
+  const navGroups =
+    navGroupsProp ??
+    (isAdminPath(pathname ?? "")
+      ? adminSidebarData.navGroups
+      : isSettingsPath(pathname ?? "")
+        ? settingsSidebarData.navGroups
+        : sidebarData.navGroups);
+  const { permissions, isPlatformAdmin, modules } = useAuth();
   const { config } = useSidebarConfig();
+  const { isMobile } = useSidebar();
   const totalUnread = useTotalUnread();
 
   const filteredNavGroups = useMemo(() => {
@@ -37,8 +53,9 @@ export default function AppSidebar({
       navGroups,
       permissions,
       isPlatformAdmin,
+      modules,
     );
-  }, [navGroups, permissions, isPlatformAdmin]);
+  }, [navGroups, permissions, isPlatformAdmin, modules]);
 
   const navGroupsWithUnreadBadges = useMemo(() => {
     if (totalUnread <= 0) return filteredNavGroups;
@@ -72,10 +89,18 @@ export default function AppSidebar({
     }));
   }, [filteredNavGroups, totalUnread]);
 
+  const mainGroups = navGroupsWithUnreadBadges.filter((group) => !group.footer);
+  const footerGroups = navGroupsWithUnreadBadges.filter((group) => group.footer);
+
   return (
     <UISidebar
       variant={config.variant}
-      collapsible={config.collapsible}
+      // "Luôn hiện" là cột cố định, không có ngăn kéo: trên điện thoại sẽ chiếm gần hết màn hình, nên dùng ngăn kéo
+      collapsible={
+        isMobile && config.collapsible === "none"
+          ? "offcanvas"
+          : config.collapsible
+      }
       side={config.side}
       {...props}
     >
@@ -83,10 +108,17 @@ export default function AppSidebar({
         <TeamSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        {navGroupsWithUnreadBadges.map((nav) => (
+        {mainGroups.map((nav) => (
           <NavGroupComponent key={nav.title} {...nav} />
         ))}
       </SidebarContent>
+      {footerGroups.length > 0 && (
+        <SidebarFooter className="border-t border-sidebar-foreground/15 p-0">
+          {footerGroups.map((nav) => (
+            <NavGroupComponent key={nav.title} {...nav} hideLabel />
+          ))}
+        </SidebarFooter>
+      )}
       {/* <SidebarFooter>
         {user && (
           <NavUser

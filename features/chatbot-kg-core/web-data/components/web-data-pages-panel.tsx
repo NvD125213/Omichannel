@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyData } from "@/components/empty-data";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +30,7 @@ export function WebDataPagesPanel({
   graphId,
   crawlJob,
 }: WebDataPagesPanelProps) {
+  const { tx: i18n } = useLocale();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -91,8 +94,8 @@ export function WebDataPagesPanel({
       <div className="py-10">
         <EmptyData
           icon={IconMoodEmpty}
-          title="Chọn job crawl"
-          description="Chọn một job ở danh sách để xem các trang đã thu thập"
+          title={i18n("Chọn job crawl")}
+          description={i18n("Chọn một job ở danh sách để xem các trang đã thu thập")}
           showButton={false}
           buttonText=""
           onButtonClick={() => {}}
@@ -119,8 +122,8 @@ export function WebDataPagesPanel({
       <div className="py-10">
         <EmptyData
           icon={IconMoodEmpty}
-          title="Chưa có trang"
-          description="Job crawl này chưa có trang nào hoặc đang được xử lý"
+          title={i18n("Chưa có trang")}
+          description={i18n("Job crawl này chưa có trang nào hoặc đang được xử lý")}
           showButton={false}
           buttonText=""
           onButtonClick={() => {}}
@@ -134,7 +137,7 @@ export function WebDataPagesPanel({
       <div className="flex flex-wrap gap-1.5">
         {getCrawlJobStatItems(crawlJob.stats).map((item) => (
           <span key={item.key} className={item.pillClass}>
-            {item.label} {item.value}
+            {i18n(item.label)} {item.value}
           </span>
         ))}
       </div>

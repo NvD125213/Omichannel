@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   CheckSquare,
   ChevronLeft,
@@ -65,6 +67,7 @@ export function WebDataPagination({
   onPageSizeChange,
   itemLabel = "job crawl",
 }: WebDataPaginationProps) {
+  const { tx: i18n } = useLocale();
   const totalPages = pagination.total_pages;
   const canPreviousPage = currentPage > 1;
   const canNextPage = currentPage < totalPages;
@@ -102,16 +105,16 @@ export function WebDataPagination({
           <>
             <CheckSquare className="size-4 text-primary/70" />
             <span>
-              Đã chọn{" "}
+              {i18n("Đã chọn")}{" "}
               <span className={cn(paginationCountClass)}>{selectedCount}</span>{" "}
-              mục
+              {i18n("mục")}
             </span>
           </>
         ) : pagination.total != null ? (
           <>
             <Globe className="size-4 text-primary/60 dark:text-primary/70" />
             <span>
-              Hiện có{" "}
+              {i18n("Hiện có")}{" "}
               <span className={paginationCountClass}>{pagination.total}</span>{" "}
               {itemLabel}
             </span>
@@ -124,7 +127,7 @@ export function WebDataPagination({
             htmlFor="web-data-rows-per-page"
             className="text-sm font-medium"
           >
-            Hiển thị
+            {i18n("Hiển thị")}
           </Label>
           <Select
             value={`${currentPageSize}`}
@@ -160,7 +163,7 @@ export function WebDataPagination({
           onClick={handleFirstPage}
           disabled={!canPreviousPage}
         >
-          <span className="sr-only">Về đầu</span>
+          <span className="sr-only">{i18n("Về đầu")}</span>
           <ChevronsLeft className="size-4" />
         </Button>
         <Button
@@ -170,7 +173,7 @@ export function WebDataPagination({
           onClick={handlePreviousPage}
           disabled={!canPreviousPage}
         >
-          <span className="sr-only">Trang trước</span>
+          <span className="sr-only">{i18n("Trang trước")}</span>
           <ChevronLeft className="size-4" />
         </Button>
         <Button
@@ -190,7 +193,7 @@ export function WebDataPagination({
           onClick={handleLastPage}
           disabled={!canNextPage}
         >
-          <span className="sr-only">Về cuối</span>
+          <span className="sr-only">{i18n("Về cuối")}</span>
           <ChevronsRight className="size-4" />
         </Button>
       </div>

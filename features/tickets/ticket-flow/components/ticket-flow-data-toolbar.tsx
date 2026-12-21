@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -17,6 +19,7 @@ export function TicketFlowDataTableToolbar<TData>({
   title = "Danh sách luồng xử lý",
   description,
 }: DataTableToolbarProps<TData>) {
+  const { tx: i18n } = useLocale();
   const isFiltered = table.getState().columnFilters.length > 0;
 
   return (
@@ -24,7 +27,7 @@ export function TicketFlowDataTableToolbar<TData>({
       {/* Title Section */}
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{i18n(title)}</h2>
           {description && (
             <p className="text-sm text-muted-foreground">{description}</p>
           )}

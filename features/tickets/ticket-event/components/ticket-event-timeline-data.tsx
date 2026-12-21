@@ -1,3 +1,8 @@
+"use client";
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   User,
   Clock,
@@ -75,6 +80,15 @@ const ActionTypeLabels: Record<string, string> = {
   COMMENTED: "Bình luận",
   ATTACHED: "Đính kèm",
   DETACHED: "Gỡ đính kèm",
+  STATUS_CHANGED: "Đổi trạng thái",
+  REOPENED: "Mở lại",
+  CONVERSATION_LINKED: "Gắn hội thoại",
+  CUSTOMER_LINKED: "Gắn khách hàng",
+  CUSTOMER_UNLINKED: "Gỡ khách hàng",
+  FLOW_STARTED: "Bắt đầu luồng",
+  FLOW_STEP_ADVANCED: "Chuyển bước",
+  FLOW_STEP_RETURNED: "Trả lại bước",
+  FLOW_COMPLETED: "Hoàn tất luồng",
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -84,7 +98,7 @@ const FIELD_LABELS: Record<string, string> = {
   assignee: "Người xử lý",
   assignee_id: "Người xử lý",
   priority: "Ưu tiên",
-  tags: "Tags",
+  tags: "Tag",
   tag: "Tag",
   flow_id: "Luồng",
   flow: "Luồng",
@@ -93,6 +107,11 @@ const FIELD_LABELS: Record<string, string> = {
   comment: "Bình luận",
   note: "Ghi chú",
   actor: "Tác nhân",
+  from_step: "Từ bước",
+  to_step: "Tới bước",
+  step_name: "Bước",
+  flow_name: "Luồng",
+  customer_name: "Khách hàng",
 };
 
 const getEventIcon = (type: string) => {
@@ -175,7 +194,7 @@ const isDiffValue = (value: unknown): value is { old: unknown; new: unknown } =>
 
 const formatPrimitive = (value: unknown): string => {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Có" : "Không";
+  if (typeof value === "boolean") return value ? tr("Có") : tr("Không");
   if (typeof value === "object") {
     try {
       return JSON.stringify(value);
@@ -314,6 +333,7 @@ const EventPayloadMeta = ({
 };
 
 export function TicketEventTimelineData() {
+  const { tx: i18n } = useLocale();
   const params = useParams();
   const ticketId = params?.ticketId as string;
 
@@ -395,15 +415,15 @@ export function TicketEventTimelineData() {
               "border border-border dark:border-zinc-700 dark:bg-transparent",
             )}
           >
-            <SelectValue placeholder="Loại sự kiện" />
+            <SelectValue placeholder={i18n("Loại sự kiện")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả sự kiện</SelectItem>
-            <SelectItem value="CREATED">Tạo mới</SelectItem>
-            <SelectItem value="UPDATED">Cập nhật</SelectItem>
-            <SelectItem value="COMMENTED">Bình luận</SelectItem>
-            <SelectItem value="ASSIGNED">Giao việc</SelectItem>
-            <SelectItem value="CLOSED">Đóng ticket</SelectItem>
+            <SelectItem value="all">{i18n("Tất cả sự kiện")}</SelectItem>
+            <SelectItem value="CREATED">{i18n("Tạo mới")}</SelectItem>
+            <SelectItem value="UPDATED">{i18n("Cập nhật")}</SelectItem>
+            <SelectItem value="COMMENTED">{i18n("Bình luận")}</SelectItem>
+            <SelectItem value="ASSIGNED">{i18n("Giao việc")}</SelectItem>
+            <SelectItem value="CLOSED">{i18n("Đóng ticket")}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -422,7 +442,7 @@ export function TicketEventTimelineData() {
                 <span className="truncate">
                   {dateFrom
                     ? format(dateFrom, "dd/MM/yy", { locale: vi })
-                    : "Từ ngày"}
+                    : i18n("Từ ngày")}
                 </span>
               </Button>
             </PopoverTrigger>
@@ -445,7 +465,7 @@ export function TicketEventTimelineData() {
                     }}
                   >
                     <X className="mr-1 h-3 w-3" />
-                    Xóa
+                    {i18n("Xóa")}
                   </Button>
                 </div>
               )}
@@ -466,7 +486,7 @@ export function TicketEventTimelineData() {
                 <span className="truncate">
                   {dateTo
                     ? format(dateTo, "dd/MM/yy", { locale: vi })
-                    : "Đến ngày"}
+                    : i18n("Đến ngày")}
                 </span>
               </Button>
             </PopoverTrigger>
@@ -489,7 +509,7 @@ export function TicketEventTimelineData() {
                     }}
                   >
                     <X className="mr-1 h-3 w-3" />
-                    Xóa
+                    {i18n("Xóa")}
                   </Button>
                 </div>
               )}
@@ -501,11 +521,11 @@ export function TicketEventTimelineData() {
       {isLoading || (isFetching && events.length === 0) ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-6 text-muted-foreground">
           <Loader2 className="mb-2 h-6 w-6 animate-spin" />
-          <p className="text-xs">Đang tải lịch sử sự kiện...</p>
+          <p className="text-xs">{i18n("Đang tải lịch sử sự kiện...")}</p>
         </div>
       ) : isError ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-6 text-red-500 dark:text-red-400">
-          <p className="text-xs">Không thể tải dữ liệu sự kiện</p>
+          <p className="text-xs">{i18n("Không thể tải dữ liệu sự kiện")}</p>
         </div>
       ) : events.length === 0 ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 text-center text-muted-foreground">
@@ -513,10 +533,10 @@ export function TicketEventTimelineData() {
             <FileText className="h-5 w-5 text-muted-foreground" />
           </div>
           <p className="text-xs font-medium text-foreground">
-            Chưa có sự kiện nào cho ticket này
+            {i18n("Chưa có sự kiện nào cho ticket này")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Các hành vi sẽ được hệ thống tự động ghi lại
+            {i18n("Các hành vi sẽ được hệ thống tự động ghi lại")}
           </p>
         </div>
       ) : (
@@ -572,7 +592,7 @@ export function TicketEventTimelineData() {
                         <User className="h-3 w-3 text-muted-foreground" />
                       </div>
                       <span className="truncate text-xs font-medium text-foreground">
-                        {event.actor_username || "Hệ thống"}
+                        {event.actor_username || i18n("Hệ thống")}
                       </span>
                       <span className="text-muted-foreground/50">·</span>
                       <span className="shrink-0 text-[10px] text-muted-foreground">
@@ -608,7 +628,7 @@ export function TicketEventTimelineData() {
                     disabled={isFetchingNextPage}
                     className="text-xs font-medium text-primary hover:underline disabled:text-muted-foreground"
                   >
-                    {isFetchingNextPage ? "Đang tải..." : "Tải thêm sự kiện"}
+                    {isFetchingNextPage ? i18n("Đang tải...") : i18n("Tải thêm sự kiện")}
                   </button>
                 </TimelineBody>
               </TimelineItem>
@@ -623,7 +643,7 @@ export function TicketEventTimelineData() {
                 </TimelineHeader>
                 <TimelineBody className="pt-0 pb-0">
                   <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Hết chuỗi sự kiện
+                    {i18n("Hết chuỗi sự kiện")}
                   </span>
                 </TimelineBody>
               </TimelineItem>
@@ -638,7 +658,7 @@ export function TicketEventTimelineData() {
                   <div className="flex items-center gap-1.5">
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
                     <span className="text-xs text-muted-foreground">
-                      Đang tải...
+                      {i18n("Đang tải...")}
                     </span>
                   </div>
                 )}

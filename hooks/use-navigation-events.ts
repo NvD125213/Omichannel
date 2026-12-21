@@ -14,7 +14,6 @@ export function useNavigationEvents() {
   useEffect(() => {
     // Listen for redirect to login event
     const cleanup = onRedirectToLogin(() => {
-      console.log("Navigating to sign-in page...");
       router.push("/sign-in");
     });
 

@@ -1,116 +1,33 @@
 "use client";
 
+import { useLocale } from "@/contexts/locale-context";
 import { ContentSection } from "@/components/content-section";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
+import { SettingGroup } from "@/features/settings/appearance/setting-primitives";
+import { ChangePasswordForm } from "@/features/settings/security/change-password-form";
+import { TwoFactorSettings } from "@/features/settings/security/two-factor-settings";
 
-const accountFormSchema = z.object({
-  name: z
-    .string()
-    .min(2, { message: "Name must be at least 2 characters." })
-    .max(30, { message: "Name must not be longer than 30 characters." }),
-  dob: z.string().optional(),
-  language: z.string().min(1, { message: "Please select a language." }),
-});
-
-type AccountFormValues = z.infer<typeof accountFormSchema>;
-
-const defaultValues: Partial<AccountFormValues> = {
-  name: "",
-  dob: "",
-  language: "en",
-};
-
-export default function AccountPage() {
-  const form = useForm<AccountFormValues>({
-    resolver: zodResolver(accountFormSchema),
-    defaultValues,
-  });
-
-  function onSubmit(data: AccountFormValues) {
-    toast.message("Account updated successfully!", {
-      description: (
-        <pre className="mt-2 overflow-x-auto rounded-md bg-slate-950 p-4">
-          <code className="text-white text-xs">
-            {JSON.stringify(data, null, 2)}
-          </code>
-        </pre>
-      ),
-    });
-  }
-
+export default function AccountSecurityPage() {
+  const { tx: i18n } = useLocale();
   return (
     <ContentSection
-      title="Account"
-      desc="Update your account settings. Set your preferred language and timezone."
+      title={i18n("Bảo mật tài khoản")}
+      desc="Mật khẩu và lớp xác thực thứ hai khi đăng nhập."
+      innerClassName="lg:max-w-2xl"
     >
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Name</FormLabel>
-                <FormControl>
-                  <Input placeholder="Your name" {...field} />
-                </FormControl>
-                <FormDescription>
-                  This is the name that will be displayed on your profile and in
-                  emails.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="dob"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Date of birth</FormLabel>
-                <FormControl>
-                  <Input type="date" {...field} />
-                </FormControl>
-                <FormDescription>
-                  Your date of birth is used to calculate your age.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="language"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Language</FormLabel>
-                <FormControl>
-                  <Input placeholder="en" {...field} />
-                </FormControl>
-                <FormDescription>
-                  This is the language that will be used in the dashboard.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <Button type="submit">Update account</Button>
-        </form>
-      </Form>
+      <div className="space-y-4">
+        <SettingGroup
+          title={i18n("Mật khẩu")}
+          description={i18n("Dùng mật khẩu riêng cho hệ thống này, không trùng với email hay tài khoản khác.")}
+        >
+          <ChangePasswordForm />
+        </SettingGroup>
+        <SettingGroup
+          title={i18n("Xác thực hai lớp")}
+          description={i18n("Ngoài mật khẩu, mỗi lần đăng nhập cần thêm mã từ ứng dụng xác thực trên điện thoại.")}
+        >
+          <TwoFactorSettings />
+        </SettingGroup>
+      </div>
     </ContentSection>
   );
 }

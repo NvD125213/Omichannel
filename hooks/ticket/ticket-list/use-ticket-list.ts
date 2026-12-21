@@ -9,6 +9,7 @@ import {
   statusTicketApi,
   ActionTicketRequest,
   AssignTicketRequest,
+  StatusTicketRequest,
 } from "@/services/ticket/tickets/action-tickets";
 import {
   getTickets,
@@ -20,10 +21,11 @@ import {
 } from "@/services/ticket/tickets/get-tickets";
 import { ApiErrorParser } from "@/lib/api-error-special";
 
-export const useGetTickets = (params?: any) => {
+export const useGetTickets = (params?: any, enabled = true) => {
   return useQuery<GetTicketsResponse>({
     queryKey: ["tickets", params],
     queryFn: () => getTickets(params),
+    enabled,
   });
 };
 
@@ -83,6 +85,7 @@ export const useUpdateTicket = () => {
       );
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-events"] });
     },
     onError: (error: any) => {
       console.log(error);
@@ -157,6 +160,7 @@ export const useAssignTicket = () => {
       );
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-events"] });
     },
     onError: (error: any) => {
       toast.error(
@@ -170,8 +174,14 @@ export const useStatusTicket = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: statusTicketApi,
-    onSuccess: (response, id) => {
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: StatusTicketRequest;
+    }) => statusTicketApi(id, payload),
+    onSuccess: (response, { id }) => {
       toastApiMutation(
         response,
         "Cập nhật trạng thái ticket thành công",

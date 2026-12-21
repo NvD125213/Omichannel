@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState, useEffect } from "react";
 import { useGetTicketFlows } from "@/hooks/ticket/ticket-flows/use-ticket-flow";
 import { useGetTicketFlowSteps } from "@/hooks/ticket/ticket-flows/use-ticket-flow-step";
@@ -38,6 +40,7 @@ export default function TicketExtendedForm({
   onFlowChange,
   onStepChange,
 }: TicketExtendedFormProps) {
+  const { tx: i18n } = useLocale();
   const [openFlowCombobox, setOpenFlowCombobox] = useState(false);
 
   const isEditMode = !!ticket;
@@ -112,7 +115,7 @@ export default function TicketExtendedForm({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Label>Chọn luồng</Label>
+        <Label>{i18n("Chọn luồng")}</Label>
         <Popover open={openFlowCombobox} onOpenChange={setOpenFlowCombobox}>
           <PopoverTrigger asChild>
             <Button
@@ -125,21 +128,21 @@ export default function TicketExtendedForm({
               {isLoadingTicketFlows ? (
                 <span className="flex items-center gap-2">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang tải...
+                  {i18n("Đang tải...")}
                 </span>
               ) : selectedFlowId ? (
                 ticketFlows.find((flow) => flow.id === selectedFlowId)?.name ||
-                "Chọn luồng..."
+                i18n("Chọn luồng...")
               ) : (
-                "Chọn luồng..."
+                i18n("Chọn luồng...")
               )}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 border-primary/20">
             <Command>
-              <CommandInput placeholder="Tìm kiếm luồng..." className="h-9" />
-              <CommandEmpty>Không tìm thấy luồng.</CommandEmpty>
+              <CommandInput placeholder={i18n("Tìm kiếm luồng...")} className="h-9" />
+              <CommandEmpty>{i18n("Không tìm thấy luồng.")}</CommandEmpty>
               <CommandGroup className="max-h-64 overflow-y-auto p-1">
                 {ticketFlows.map((flow) => (
                   <CommandItem
@@ -178,7 +181,7 @@ export default function TicketExtendedForm({
             <div className="flex flex-col items-center justify-center py-10 gap-3">
               <Loader2 className="h-6 w-6 animate-spin text-primary/60" />
               <span className="text-sm text-muted-foreground italic">
-                Đang tải danh sách các bước...
+                {i18n("Đang tải danh sách các bước...")}
               </span>
             </div>
           ) : (

@@ -1,5 +1,8 @@
 "use client";
 
+import { isAdminPath } from "@/constants/admin-sidebar-data";
+import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import { Check, ChevronsUpDown } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -36,14 +39,25 @@ const CHATBOT_WORKSPACE = {
   href: "/ai/dashboard",
 } as const;
 
-const WORKSPACES = [DASHBOARD_WORKSPACE, CHATBOT_WORKSPACE] as const;
+const ADMIN_WORKSPACE = {
+  id: "admin",
+  name: "Super Admin",
+  plan: "Quản trị nền tảng",
+  href: "/admin",
+} as const;
+
+const WORKSPACES = [
+  DASHBOARD_WORKSPACE,
+  CHATBOT_WORKSPACE,
+  ADMIN_WORKSPACE,
+] as const;
 
 type Workspace = (typeof WORKSPACES)[number];
 
 function isWorkspaceActive(pathname: string, workspace: Workspace) {
-  return workspace.id === "chatbot"
-    ? isChatbotPath(pathname)
-    : !isChatbotPath(pathname);
+  if (workspace.id === "admin") return isAdminPath(pathname);
+  if (workspace.id === "chatbot") return isChatbotPath(pathname);
+  return !isChatbotPath(pathname) && !isAdminPath(pathname);
 }
 
 export function TeamSwitcher() {
@@ -51,14 +65,19 @@ export function TeamSwitcher() {
   const pathname = usePathname();
   const { isMobile, state } = useSidebar();
   const { hasGraphAccess } = useGraphAccess();
-  const isCollapsed = state === "collapsed";
+  const { isPlatformAdmin } = useAuth();
+  const { t } = useLocale();
+  // Trên điện thoại menu là ngăn kéo đủ rộng, nên luôn hiện tên dù bản máy tính đang thu gọn
+  const isCollapsed = state === "collapsed" && !isMobile;
 
   const availableWorkspaces = useMemo(
     () =>
-      hasGraphAccess
-        ? [...WORKSPACES]
-        : WORKSPACES.filter((workspace) => workspace.id !== "chatbot"),
-    [hasGraphAccess],
+      WORKSPACES.filter(
+        (workspace) =>
+          (workspace.id !== "chatbot" || hasGraphAccess) &&
+          (workspace.id !== "admin" || isPlatformAdmin),
+      ),
+    [hasGraphAccess, isPlatformAdmin],
   );
 
   const activeWorkspace = useMemo(() => {
@@ -81,7 +100,7 @@ export function TeamSwitcher() {
       <div className="relative size-8 shrink-0 overflow-hidden rounded-lg transition-transform group-hover/team:scale-[1.02]">
         <Image
           src={APP_LOGO_SRC}
-          alt={`Logo ${activeWorkspace.name}`}
+          alt={`Logo ${t(activeWorkspace.name)}`}
           fill
           sizes="32px"
           priority
@@ -92,9 +111,11 @@ export function TeamSwitcher() {
       {!isCollapsed && (
         <>
           <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-semibold">{activeWorkspace.name}</span>
+            <span className="truncate font-semibold">
+              {t(activeWorkspace.name)}
+            </span>
             <span className="truncate text-xs text-white">
-              {activeWorkspace.plan}
+              {t(activeWorkspace.plan)}
             </span>
           </div>
           {availableWorkspaces.length > 1 && (
@@ -125,7 +146,7 @@ export function TeamSwitcher() {
             sideOffset={4}
           >
             <DropdownMenuLabel className="text-xs text-muted-foreground uppercase tracking-wider">
-              Chuyển hệ thống
+              {t("Chuyển hệ thống")}
             </DropdownMenuLabel>
             {availableWorkspaces.map((workspace) => {
               const isActive = isWorkspaceActive(pathname, workspace);
@@ -145,10 +166,10 @@ export function TeamSwitcher() {
                       className="object-contain p-1"
                     />
                   </div>
-                  <div className="flex-1">
-                    <div className="font-medium">{workspace.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {workspace.plan}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium leading-snug break-words">{t(workspace.name)}</div>
+                    <div className="text-xs leading-snug break-words text-muted-foreground">
+                      {t(workspace.plan)}
                     </div>
                   </div>
                   {isActive && <Check className="size-4 text-primary" />}

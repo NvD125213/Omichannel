@@ -5,6 +5,7 @@ import {
   customerProvidedInfoService,
   type CustomerProvidedInfoRequest,
   type GetCustomerProvidedInfoParams,
+  type PatchLeadRequest,
   type UpdateCustomerProvidedInfoRequest,
 } from "@/services/customer/leads/service";
 
@@ -90,6 +91,25 @@ export const useDeleteCustomerProvidedInfo = () => {
       const message = (error as { response?: { data?: { message?: string } } })
         ?.response?.data?.message;
       toast.error(message || "Có lỗi xảy ra khi xóa thông tin khách hàng");
+    },
+  });
+};
+
+/** Đổi một vài trường của lead (trạng thái, người phụ trách) mà không gửi lại cả bản ghi */
+export const usePatchLead = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: PatchLeadRequest }) =>
+      customerProvidedInfoService.patchLead(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : "Chưa lưu được thay đổi",
+      );
     },
   });
 };

@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { tr } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -88,7 +92,7 @@ function hasDisplayValue(value: unknown) {
 }
 
 function formatBoolean(value: boolean) {
-  return value ? "Bật" : "Tắt";
+  return value ? tr("Bật") : tr("Tắt");
 }
 
 function formatValue(value: unknown) {
@@ -119,11 +123,12 @@ function AgentDetailField({
   description?: string;
   children: React.ReactNode;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="space-y-2">
       <div className="space-y-0.5 px-0.5">
         <Label className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          {label}
+          {i18n(label)}
         </Label>
         {description ? (
           <p className="text-xs leading-relaxed text-muted-foreground/80">
@@ -181,10 +186,11 @@ function ConfigRowCompact({
   label: string;
   value: string;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="min-w-0 border-b border-border/40 px-3 py-2.5 last:border-b-0 sm:border-r sm:last:border-r-0">
       <Label className="mb-1 block text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/80 uppercase">
-        {label}
+        {i18n(label)}
       </Label>
       <ReadOnlyValue value={value} />
     </div>
@@ -200,10 +206,11 @@ function ConfigRow({
   value: string;
   multiline?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="border-t border-border/40 px-3 py-2.5 first:border-t-0">
       <Label className="mb-1.5 block text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/80 uppercase">
-        {label}
+        {i18n(label)}
       </Label>
       {multiline ? (
         <Textarea readOnly value={value} className={readOnlyTextareaClass} />
@@ -219,6 +226,7 @@ function ConfigRowsGroup({
 }: {
   entries: Array<{ label: string; value: unknown; multiline?: boolean }>;
 }) {
+  const { tx: i18n } = useLocale();
   const visible = entries.filter((entry) => hasDisplayValue(entry.value));
   const shortRows = visible.filter((entry) => !entry.multiline);
   const longRows = visible.filter((entry) => entry.multiline);
@@ -232,7 +240,7 @@ function ConfigRowsGroup({
           {shortRows.map((entry) => (
             <ConfigRowCompact
               key={entry.label}
-              label={entry.label}
+              label={i18n(entry.label)}
               value={formatValue(entry.value)}
             />
           ))}
@@ -241,7 +249,7 @@ function ConfigRowsGroup({
       {longRows.map((entry) => (
         <ConfigRow
           key={entry.label}
-          label={entry.label}
+          label={i18n(entry.label)}
           value={formatValue(entry.value)}
           multiline
         />
@@ -261,6 +269,7 @@ function OverviewMetaItem({
   icon?: React.ComponentType<{ className?: string }>;
   mono?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex min-w-0 items-center gap-2.5 px-3 py-2.5">
       {Icon ? (
@@ -270,7 +279,7 @@ function OverviewMetaItem({
       ) : null}
       <div className="min-w-0 space-y-0.5">
         <p className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/80 uppercase">
-          {label}
+          {i18n(label)}
         </p>
         <p
           className={cn(
@@ -290,15 +299,16 @@ interface AgentOverviewSectionProps {
 }
 
 function AgentOverviewSection({ agent }: AgentOverviewSectionProps) {
+  const { tx: i18n } = useLocale();
   return (
     <ConfigSection
-      title="Tổng quan"
-      description="Trạng thái hoạt động và key agent"
+      title={i18n("Tổng quan")}
+      description={i18n("Trạng thái hoạt động và key agent")}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2">
         <div className="flex min-w-0 items-center gap-2.5 border-b border-border/40 px-3 py-2.5 sm:border-r sm:border-b-0">
           <Label className="shrink-0 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground/80 uppercase">
-            Trạng thái
+            {i18n("Trạng thái")}
           </Label>
           <Badge
             variant="outline"
@@ -307,7 +317,7 @@ function AgentOverviewSection({ agent }: AgentOverviewSectionProps) {
               agent.enabled ? enabledBadgeClass.on : enabledBadgeClass.off,
             )}
           >
-            {agent.enabled ? "Đang bật" : "Đã tắt"}
+            {agent.enabled ? i18n("Đang bật") : i18n("Đã tắt")}
           </Badge>
         </div>
         <OverviewMetaItem label="Key" value={agent.key} icon={KeyRound} mono />
@@ -317,6 +327,7 @@ function AgentOverviewSection({ agent }: AgentOverviewSectionProps) {
 }
 
 function AgentConfigSections({ config }: { config: AgentConfig }) {
+  const { tx: i18n } = useLocale();
   const sections = [
     {
       title: "Mô hình LLM",
@@ -493,7 +504,7 @@ function AgentConfigSections({ config }: { config: AgentConfig }) {
   if (visibleSections.length === 0) {
     return (
       <p className="text-xs italic text-muted-foreground/65">
-        không có dữ liệu cấu hình
+        {i18n("không có dữ liệu cấu hình")}
       </p>
     );
   }
@@ -503,8 +514,8 @@ function AgentConfigSections({ config }: { config: AgentConfig }) {
       {visibleSections.map((section) => (
         <ConfigSection
           key={section.title}
-          title={section.title}
-          description={section.description}
+          title={i18n(section.title)}
+          description={i18n(section.description)}
         >
           <ConfigRowsGroup entries={section.entries} />
         </ConfigSection>
@@ -518,6 +529,7 @@ interface AgentDataDetailPanelProps {
 }
 
 export function AgentDataDetailPanel({ agent }: AgentDataDetailPanelProps) {
+  const { tx: i18n } = useLocale();
   const graphId = useGraphId() || agent.graph_id;
   const { data: liveAgent, isLoading } = useGetGraphAgent(graphId, agent.id);
 
@@ -530,12 +542,12 @@ export function AgentDataDetailPanel({ agent }: AgentDataDetailPanelProps) {
       {isLoading && !liveAgent && (
         <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground dark:bg-transparent">
           <Loader2 className="size-3.5 animate-spin" />
-          Đang tải thông tin agent...
+          {i18n("Đang tải thông tin agent...")}
         </div>
       )}
 
       {hasDisplayValue(resolved.name) && (
-        <AgentDetailField label="Tên agent">
+        <AgentDetailField label={i18n("Tên agent")}>
           <ReadOnlyValue value={resolved.name!} />
         </AgentDetailField>
       )}
@@ -546,10 +558,10 @@ export function AgentDataDetailPanel({ agent }: AgentDataDetailPanelProps) {
         <div className="space-y-3 border-t border-border/50 pt-4">
           <div className="space-y-1">
             <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Cấu hình
+              {i18n("Cấu hình")}
             </p>
             <p className="text-xs text-muted-foreground/80">
-              Tham số vận hành agent theo nhóm chức năng
+              {i18n("Tham số vận hành agent theo nhóm chức năng")}
             </p>
           </div>
 

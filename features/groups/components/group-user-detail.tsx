@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import React, { useState, useEffect } from "react";
 import {
   Sheet,
@@ -46,6 +49,7 @@ export const GroupUserDetail = ({
   open,
   onOpenChange,
 }: GroupUserDetailProps) => {
+  const { tx: i18n } = useLocale();
   const { data: groupDetail, isLoading } = useGetGroups({
     id: group?.id as string,
   });
@@ -134,7 +138,7 @@ export const GroupUserDetail = ({
         <SheetHeader className="p-6 border-b">
           <SheetTitle className="flex items-center gap-2">
             <Users className="size-5 text-primary" />
-            Chi tiết nhóm {detail?.name || group?.name}
+            {i18n("Chi tiết nhóm")} {detail?.name || group?.name}
           </SheetTitle>
         </SheetHeader>
 
@@ -151,14 +155,14 @@ export const GroupUserDetail = ({
                   className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full flex items-center gap-2 px-1 text-sm font-semibold"
                 >
                   <Info className="size-4" />
-                  Thông tin nhóm
+                  {i18n("Thông tin nhóm")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="members"
                   className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-full flex items-center gap-2 px-1 text-sm font-semibold"
                 >
                   <Users className="size-4" />
-                  Thành viên
+                  {i18n("Thành viên")}
                   <Badge
                     variant="secondary"
                     className="ml-1 h-5 px-1 min-w-[20px] flex justify-center text-[10px]"
@@ -173,7 +177,7 @@ export const GroupUserDetail = ({
               <TabsContent value="info" className="m-0 space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="group-name" className="text-sm font-bold">
-                    Tên nhóm
+                    {i18n("Tên nhóm")}
                   </Label>
                   <Input
                     id="group-name"
@@ -188,7 +192,7 @@ export const GroupUserDetail = ({
                     htmlFor="group-description"
                     className="text-sm font-bold"
                   >
-                    Mô tả chi tiết
+                    {i18n("Mô tả chi tiết")}
                   </Label>
                   <Textarea
                     id="group-description"
@@ -204,10 +208,10 @@ export const GroupUserDetail = ({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-bold">
-                      Quản lý thành viên
+                      {i18n("Quản lý thành viên")}
                     </Label>
                     <span className="text-xs text-muted-foreground font-medium">
-                      Đã chọn {selectedUserIds.length} người dùng
+                      {i18n("Đã chọn")} {selectedUserIds.length} {i18n("người dùng")}
                     </span>
                   </div>
 
@@ -228,7 +232,7 @@ export const GroupUserDetail = ({
                           ) : (
                             <Users className="size-4 opacity-50" />
                           )}
-                          Thêm thành viên vào nhóm...
+                          {i18n("Thêm thành viên vào nhóm...")}
                         </span>
                         <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                       </Button>
@@ -239,12 +243,12 @@ export const GroupUserDetail = ({
                     >
                       <Command className="rounded-lg">
                         <CommandInput
-                          placeholder="Tìm kiếm theo tên hoặc email..."
+                          placeholder={i18n("Tìm kiếm theo tên hoặc email...")}
                           className="h-11"
                         />
                         <CommandList className="max-h-[300px]">
                           <CommandEmpty>
-                            Không tìm thấy người dùng phù hợp.
+                            {i18n("Không tìm thấy người dùng phù hợp.")}
                           </CommandEmpty>
                           <CommandGroup>
                             {allUsers
@@ -293,7 +297,7 @@ export const GroupUserDetail = ({
 
                   <div className="space-y-3">
                     <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Danh sách đã chọn
+                      {i18n("Danh sách đã chọn")}
                     </Label>
                     {selectedUserIds.length > 0 ? (
                       <div className="grid grid-cols-1 gap-2">
@@ -338,7 +342,7 @@ export const GroupUserDetail = ({
                       <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed rounded-xl gap-2 text-muted-foreground bg-muted/10">
                         <Users className="size-10 opacity-10" />
                         <p className="text-xs font-medium">
-                          Chưa có thành viên nào được chọn
+                          {i18n("Chưa có thành viên nào được chọn")}
                         </p>
                       </div>
                     )}
@@ -358,10 +362,10 @@ export const GroupUserDetail = ({
             {isAssigning ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Đang lưu...
+                {i18n("Đang lưu...")}
               </>
             ) : (
-              "Lưu thay đổi thành viên"
+              i18n("Lưu thay đổi thành viên")
             )}
           </Button>
         </div>

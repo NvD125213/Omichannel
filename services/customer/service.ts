@@ -1,4 +1,5 @@
 import apiClient from "@/lib/api-client";
+import type { CustomFieldValue } from "@/services/object-schema/service";
 
 export interface Customer {
   id: string;
@@ -10,6 +11,7 @@ export interface Customer {
   created_by: string;
   updated_at: string;
   meta_data: Record<string, unknown>;
+  custom_fields?: Record<string, CustomFieldValue>;
   is_active: boolean;
   tag_ids: string[];
 }
@@ -17,10 +19,11 @@ export interface Customer {
 // Request api
 export interface CreateCustomerRequest {
   name: string;
-  phone: string;
-  email: string;
+  phone?: string;
+  email?: string;
   tenant_id?: string;
   meta_data?: Record<string, unknown>;
+  custom_fields?: Record<string, CustomFieldValue>;
   tag_ids?: string[];
 }
 

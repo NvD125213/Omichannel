@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +21,10 @@ import {
   useUpdateTenantInbox,
 } from "@/hooks/chatwoot/use-chatwoot";
 import { useAuth } from "@/contexts/auth-context";
-import type { UpdateTenantInboxRequest } from "@/services/chatwoot/interface";
+import type {
+  InboxUpdateEmailChannel,
+  UpdateTenantInboxRequest,
+} from "@/services/chatwoot/interface";
 import {
   createDefaultContactCapture,
   pickContactCapture,
@@ -28,7 +33,10 @@ import {
 import {
   InboxCollaboratorsTab,
   InboxConfigurationTab,
+  InboxEmailConfigurationTab,
   InboxSettingsTab,
+  type EmailSection,
+  type SaveEmailChannelResult,
 } from "./patch-components";
 import {
   CHANNEL_LABELS,
@@ -149,6 +157,21 @@ function isSuccessResponse(response: unknown): boolean {
   if (!response || typeof response !== "object") return false;
   const statusCode = (response as Record<string, unknown>).status_code;
   return statusCode === 200 || statusCode === 201;
+}
+
+/** Lý do lỗi chi tiết messaging trả về, vd. sai mật khẩu IMAP. */
+function pickUpstreamErrorDetail(response: unknown): string {
+  if (!response || typeof response !== "object") return "";
+  const root = response as Record<string, unknown>;
+  const data = root.data as Record<string, unknown> | null | undefined;
+  const upstream = data?.messaging_json as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  for (const value of [upstream?.message, upstream?.error, root.message]) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
 }
 
 function pickString(
@@ -680,6 +703,7 @@ const defaultValues: InboxEditFormValues = {
 export function ChannelInboxesActionPatch({
   inboxId,
 }: ChannelInboxesActionPatchProps) {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -702,6 +726,8 @@ export function ChannelInboxesActionPatch({
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingConfiguration, setSavingConfiguration] = useState(false);
   const [savingMembers, setSavingMembers] = useState(false);
+  const [savingEmailSection, setSavingEmailSection] =
+    useState<EmailSection | null>(null);
 
   const form = useForm<InboxEditFormValues>({
     defaultValues: {
@@ -731,6 +757,12 @@ export function ChannelInboxesActionPatch({
   const inboxMemberRecords = useMemo(
     () => extractInboxMemberRecords(inboxMembersResponse, inboxRecord),
     [inboxMembersResponse, inboxRecord],
+  );
+
+  // Đọc thẳng từ query: inboxRecord không cập nhật khi form chính đang sửa dở
+  const emailRecord = useMemo(
+    () => extractSingleRecord(inboxResponse) ?? inboxRecord,
+    [inboxResponse, inboxRecord],
   );
 
   const agents = useMemo(() => {
@@ -872,31 +904,31 @@ export function ChannelInboxesActionPatch({
 
   const handleSaveSettings = form.handleSubmit(async (values) => {
     if (!tenantId) {
-      toast.error("Không tìm thấy đơn vị");
+      toast.error(i18n("Không tìm thấy đơn vị"));
       return;
     }
     if (!values.name.trim()) {
-      toast.error("Vui lòng nhập tên kênh");
+      toast.error(i18n("Vui lòng nhập tên kênh"));
       return;
     }
 
     if (channelKey === "website" && !values.website_url.trim()) {
-      toast.error("Vui lòng nhập website URL");
+      toast.error(i18n("Vui lòng nhập website URL"));
       return;
     }
     if (
       (channelKey === "sms" || channelKey === "whatsapp") &&
       !values.phone_number.trim()
     ) {
-      toast.error("Vui lòng nhập số điện thoại");
+      toast.error(i18n("Vui lòng nhập số điện thoại"));
       return;
     }
     if (channelKey === "email" && !values.email.trim()) {
-      toast.error("Vui lòng nhập email");
+      toast.error(i18n("Vui lòng nhập email"));
       return;
     }
     if (channelKey === "line" && !values.line_channel_id.trim()) {
-      toast.error("Vui lòng nhập LINE Channel ID");
+      toast.error(i18n("Vui lòng nhập LINE Channel ID"));
       return;
     }
 
@@ -949,7 +981,7 @@ export function ChannelInboxesActionPatch({
 
   const handleSaveConfiguration = form.handleSubmit(async (values) => {
     if (!tenantId) {
-      toast.error("Không tìm thấy đơn vị");
+      toast.error(i18n("Không tìm thấy đơn vị"));
       return;
     }
 
@@ -985,29 +1017,78 @@ export function ChannelInboxesActionPatch({
     }
   });
 
+  const handleSaveEmailChannel = async (
+    section: EmailSection,
+    channel: InboxUpdateEmailChannel,
+  ): Promise<SaveEmailChannelResult> => {
+    if (!tenantId) {
+      const detail = i18n("Không tìm thấy đơn vị");
+      return { ok: false, record: null, detail, savedDespiteError: false };
+    }
+
+    setSavingEmailSection(section);
+    try {
+      let ok = false;
+      let detail = "";
+      try {
+        const res = await updateInbox.mutateAsync({
+          tenantId,
+          inboxId,
+          data: { channel },
+        });
+        ok = isSuccessResponse(res);
+        if (!ok) detail = pickUpstreamErrorDetail(res);
+      } catch (error) {
+        // toast handled by hook
+        detail = pickUpstreamErrorDetail(
+          (error as { response?: { data?: unknown } })?.response?.data,
+        );
+      }
+
+      // Messaging thử kết nối mail trước khi lưu nhưng có thể vẫn lưu khi thử thất bại,
+      // nên luôn đọc lại để hiện đúng trạng thái trên máy chủ.
+      const queryKey = chatwootOmniKeys.tenantInbox(tenantId, inboxId);
+      await queryClient.refetchQueries({ queryKey });
+      const queryState = queryClient.getQueryState(queryKey);
+      const record =
+        queryState?.status === "success"
+          ? extractSingleRecord(queryState.data)
+          : null;
+      const savedDespiteError =
+        !ok &&
+        record !== null &&
+        Object.entries(channel).every(
+          ([key, value]) => String(record[key] ?? "") === String(value ?? ""),
+        );
+      return { ok, record, detail, savedDespiteError };
+    } finally {
+      setSavingEmailSection(null);
+    }
+  };
+
   const handleCopyHmacToken = async () => {
     const token = form.getValues("hmac_token").trim();
     if (!token) {
-      toast.error("Chưa có secret key");
+      toast.error(i18n("Chưa có secret key"));
       return;
     }
     try {
       await navigator.clipboard.writeText(token);
-      toast.success("Đã sao chép secret key");
+      toast.success(i18n("Đã sao chép secret key"));
     } catch {
-      toast.error("Không thể sao chép secret key");
+      toast.error(i18n("Không thể sao chép secret key"));
     }
   };
 
   const handleSaveCollaborators = async () => {
     if (!tenantId) {
-      toast.error("Không tìm thấy đơn vị");
+      toast.error(i18n("Không tìm thấy đơn vị"));
       return;
     }
 
     const numericInboxId = toNumericId(inboxId);
     if (numericInboxId === null) {
-      toast.error("Mã hộp thư không hợp lệ");
+      toast.error(i18n("Mã hộp thư không hợp lệ"));
       return;
     }
 
@@ -1020,7 +1101,7 @@ export function ChannelInboxesActionPatch({
 
     if (selectedMemberIds.length > 0 && userIds.length === 0) {
       toast.error(
-        "Không lấy được UUID người dùng hợp lệ từ danh sách nhân viên",
+        i18n("Không lấy được UUID người dùng hợp lệ từ danh sách nhân viên"),
       );
       return;
     }
@@ -1042,7 +1123,11 @@ export function ChannelInboxesActionPatch({
     }
   };
 
-  const isBusy = savingSettings || savingConfiguration || savingMembers;
+  const isBusy =
+    savingSettings ||
+    savingConfiguration ||
+    savingMembers ||
+    savingEmailSection !== null;
 
   if (!hydrated) {
     return (
@@ -1066,14 +1151,14 @@ export function ChannelInboxesActionPatch({
           disabled={isBusy}
         >
           <ArrowLeft className="size-4" />
-          <span className="sr-only">Quay lại</span>
+          <span className="sr-only">{i18n("Quay lại")}</span>
         </Button>
         <div className="min-w-0 space-y-1">
           <h2 className="text-xl font-semibold tracking-tight">
-            Cập nhật kênh
+            {i18n("Cập nhật kênh")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Chỉnh sửa cấu hình {CHANNEL_LABELS[channelKey]} và cộng tác viên.
+            {i18n("Chỉnh sửa cấu hình")} {i18n(CHANNEL_LABELS[channelKey])} {i18n("và cộng tác viên.")}
           </p>
         </div>
       </div>
@@ -1084,19 +1169,19 @@ export function ChannelInboxesActionPatch({
             value="settings"
             className="rounded-none border-b-2 border-transparent px-4 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
-            Cài đặt
+            {i18n("Cài đặt")}
           </TabsTrigger>
           <TabsTrigger
             value="collaborators"
             className="rounded-none border-b-2 border-transparent px-4 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
-            Cộng tác viên
+            {i18n("Cộng tác viên")}
           </TabsTrigger>
           <TabsTrigger
             value="configuration"
             className="rounded-none border-b-2 border-transparent px-4 py-2.5 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
-            Cấu hình
+            {i18n("Cấu hình")}
           </TabsTrigger>
         </TabsList>
 
@@ -1152,13 +1237,23 @@ export function ChannelInboxesActionPatch({
           hidden={activeTab !== "configuration"}
           className="mt-0 w-full overflow-x-hidden pb-6 outline-none data-[state=inactive]:hidden"
         >
-          <InboxConfigurationTab
-            form={form}
-            isBusy={isBusy}
-            savingConfiguration={savingConfiguration}
-            onSubmit={handleSaveConfiguration}
-            onCopyHmacToken={() => void handleCopyHmacToken()}
-          />
+          {channelKey === "email" && emailRecord ? (
+            <InboxEmailConfigurationTab
+              key={inboxId}
+              record={emailRecord}
+              isBusy={isBusy}
+              savingSection={savingEmailSection}
+              onSave={handleSaveEmailChannel}
+            />
+          ) : (
+            <InboxConfigurationTab
+              form={form}
+              isBusy={isBusy}
+              savingConfiguration={savingConfiguration}
+              onSubmit={handleSaveConfiguration}
+              onCopyHmacToken={() => void handleCopyHmacToken()}
+            />
+          )}
         </TabsContent>
       </Tabs>
     </div>

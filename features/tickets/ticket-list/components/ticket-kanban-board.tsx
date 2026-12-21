@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   DndContext,
   DragEndEvent,
@@ -15,15 +17,19 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import type { Ticket } from "../utils/ticket-schema";
 import { TicketKanbanColumn } from "./ticket-kanban-column";
-import { TicketKanbanCard } from "./ticket-kanban-card";
+import { TicketKanbanCardView } from "./ticket-kanban-card";
 
 interface TicketKanbanBoardProps {
   tickets: Ticket[];
-  onTicketUpdate: (ticket: Ticket, newStatus: string) => void;
+  /** Trả về false khi backend từ chối để bảng hoàn tác */
+  onTicketUpdate: (ticket: Ticket, newStatus: string) => Promise<boolean>;
   isLoading?: boolean;
   onEditTicket?: (ticket: Ticket) => void;
   onDeleteTicket?: (id: string) => void;
   visibleStatuses?: Record<string, boolean>;
+  statusCounts?: Record<string, number>;
+  onAssignToMe?: (ticket: Ticket) => void;
+  onChangePriority?: (ticket: Ticket, priority: string) => void;
 }
 
 // Các cột theo status (chuẩn theo TicketStatus ở tickets/page.tsx)
@@ -37,6 +43,20 @@ const statuses = [
   { id: "cancelled", title: "Đã hủy", color: "bg-red-500" },
 ];
 
+const COLLAPSED_STORAGE_KEY = "omichannel:ticket-kanban:collapsed";
+// Cột kết thúc ít khi cần xem nên thu gọn sẵn để bớt cuộn ngang
+const DEFAULT_COLLAPSED = ["closed", "cancelled"];
+
+function readCollapsedColumns() {
+  try {
+    const saved = localStorage.getItem(COLLAPSED_STORAGE_KEY);
+    const parsed: unknown = saved ? JSON.parse(saved) : null;
+    return Array.isArray(parsed) ? (parsed as string[]) : DEFAULT_COLLAPSED;
+  } catch {
+    return DEFAULT_COLLAPSED;
+  }
+}
+
 function TicketKanbanBoardComponent({
   tickets: initialTickets,
   onTicketUpdate,
@@ -44,10 +64,35 @@ function TicketKanbanBoardComponent({
   onEditTicket,
   onDeleteTicket,
   visibleStatuses,
+  statusCounts,
+  onAssignToMe,
+  onChangePriority,
 }: TicketKanbanBoardProps) {
+  const { tx: i18n } = useLocale();
   // We maintain local state for optimistic UI updates
   const [tickets, setTasks] = useState<Ticket[]>(initialTickets);
   const [activeTicket, setActiveTicket] = useState<Ticket | null>(null);
+  const [collapsedColumns, setCollapsedColumns] =
+    useState<string[]>(DEFAULT_COLLAPSED);
+
+  // Đọc sau khi mount để HTML phía server và client khớp nhau
+  useEffect(() => {
+    setCollapsedColumns(readCollapsedColumns());
+  }, []);
+
+  const toggleCollapsed = useCallback((id: string) => {
+    setCollapsedColumns((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((column) => column !== id)
+        : [...prev, id];
+      try {
+        localStorage.setItem(COLLAPSED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Trình duyệt chặn lưu trữ thì chỉ mất ghi nhớ giữa các lần mở
+      }
+      return next;
+    });
+  }, []);
 
   const activeStatuses = useMemo(
     () =>
@@ -134,11 +179,29 @@ function TicketKanbanBoardComponent({
     }
   };
 
+  const restoreStatus = useCallback((original: Ticket) => {
+    setTasks((prev) =>
+      prev.map((t) =>
+        (t.id || t.code) === (original.id || original.code)
+          ? { ...t, status: original.status }
+          : t,
+      ),
+    );
+  }, []);
+
+  const handleDragCancel = () => {
+    setActiveTicket(null);
+    setTasks(initialTickets);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveTicket(null);
 
-    if (!over) return;
+    if (!over) {
+      setTasks(initialTickets);
+      return;
+    }
 
     const activeId = active.id as string;
     const overId = over.id as string;
@@ -171,7 +234,9 @@ function TicketKanbanBoardComponent({
           originalTicket &&
           originalTicket.status.toLowerCase() !== targetStatus.toLowerCase()
         ) {
-          onTicketUpdate(originalTicket, targetStatus);
+          void onTicketUpdate(originalTicket, targetStatus).then((accepted) => {
+            if (!accepted) restoreStatus(originalTicket);
+          });
         }
       }
     }
@@ -222,16 +287,22 @@ function TicketKanbanBoardComponent({
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
       >
-        <div className="flex h-full min-h-[600px] gap-4 overflow-x-auto pb-4 items-start">
+        <div className="flex h-full min-h-[420px] snap-x snap-proximity gap-3 overflow-x-auto pb-2 [scroll-padding-inline:0.25rem]">
           {activeStatuses.map((status) => (
             <TicketKanbanColumn
               key={status.id}
               id={status.id}
-              title={status.title}
+              title={i18n(status.title)}
               color={status.color}
               tickets={isLoading ? [] : getTicketsByStatus(status.id)}
               loading={isLoading}
+              total={statusCounts ? (statusCounts[status.id] ?? 0) : undefined}
+              collapsed={collapsedColumns.includes(status.id)}
+              onAssignToMe={onAssignToMe}
+              onChangePriority={onChangePriority}
+              onToggleCollapsed={toggleCollapsed}
               onEditTicket={onEditTicket}
               onDeleteTicket={onDeleteTicket}
             />
@@ -239,7 +310,12 @@ function TicketKanbanBoardComponent({
         </div>
 
         <DragOverlay>
-          {activeTicket && <TicketKanbanCard ticket={activeTicket} />}
+          {activeTicket && (
+            <TicketKanbanCardView
+              ticket={activeTicket}
+              className="cursor-grabbing shadow-lg"
+            />
+          )}
         </DragOverlay>
       </DndContext>
     </div>

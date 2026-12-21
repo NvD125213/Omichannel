@@ -1,13 +1,13 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useAuth } from "@/contexts/auth-context";
 import {
   BadgeCheck,
   Bell,
   ChevronDown,
-  CreditCard,
   LogOut,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,19 +38,20 @@ export function NavUser({
     avatar: string;
   };
 }) {
+  const { tx: i18n } = useLocale();
   const { isMobile } = useSidebar();
   const { logout } = useAuth();
 
   const handleLogout = async () => {
     try {
       await logout();
-      toast.success("Đăng xuất thành công", {
-        description: "Bạn đã được đăng xuất khỏi tài khoản của mình.",
+      toast.success(i18n("Đăng xuất thành công"), {
+        description: i18n("Bạn đã được đăng xuất khỏi tài khoản của mình."),
       });
       // NOTE: Không cần router.push() vì logout() đã xử lý navigation
     } catch {
-      toast.error("Đăng xuất thất bại", {
-        description: "Đã xảy ra lỗi khi đăng xuất.",
+      toast.error(i18n("Đăng xuất thất bại"), {
+        description: i18n("Đã xảy ra lỗi khi đăng xuất."),
       });
     }
   };
@@ -105,36 +106,23 @@ export function NavUser({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Nâng cấp lên tài khoản Pro
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link href="/settings/account">
-                  <BadgeCheck />
-                  Thông tin tài khoản
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/settings">
-                  <CreditCard />
-                  Thanh toán
+                  <BadgeCheck />
+                  {i18n("Thông tin tài khoản")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/settings/notifications">
                   <Bell />
-                  Thông báo
+                  {i18n("Thông báo")}
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>
               <LogOut />
-              Đăng xuất
+              {i18n("Đăng xuất")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

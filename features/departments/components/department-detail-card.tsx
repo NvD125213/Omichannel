@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/contexts/locale-context";
 import React from "react";
 import { Mail, Briefcase, Building2, LucideIcon, Settings } from "lucide-react";
 
@@ -16,6 +19,7 @@ export function DepartmentDetailCard({
   description,
   icon: Icon = Settings,
 }: DepartmentDetailCardProps) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="w-full max-w-md group">
       <div className="relative overflow-hidden rounded-lg border border-gray-200 bg-white transition-all duration-300 hover:border-gray-300">
@@ -40,7 +44,7 @@ export function DepartmentDetailCard({
                   {name}
                 </h3>
                 <span className="shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
-                  Hoạt động
+                  {i18n("Hoạt động")}
                 </span>
               </div>
 

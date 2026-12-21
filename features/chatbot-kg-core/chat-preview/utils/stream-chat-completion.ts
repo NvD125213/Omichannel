@@ -1,3 +1,8 @@
+import apiChatbotCoreConfig, {
+  KG_PROXY_PATH,
+} from "@/lib/api-client-chatbot-core";
+import { getAccessToken } from "@/lib/auth";
+import { getViewedTenant } from "@/lib/tenant-view";
 import type { ChatCompletionRequest } from "@/services/chatbot-kg-core/interfaces";
 
 function extractContentFromSseLine(line: string): string | null {
@@ -24,23 +29,35 @@ export async function streamChatCompletions(
   onChunk: (content: string) => void,
   signal?: AbortSignal,
 ): Promise<string> {
-  const baseURL = process.env.NEXT_PUBLIC_CHATBOT_CORE_API_URL;
-  const apiKey = process.env.NEXT_PUBLIC_CHATBOT_CORE_API_KEY;
+  const baseURL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   if (!baseURL) {
-    throw new Error("Missing NEXT_PUBLIC_CHATBOT_CORE_API_URL");
+    throw new Error("Missing NEXT_PUBLIC_API_BASE_URL");
   }
 
-  const response = await fetch(`${baseURL}/v1/chat/completions/stream`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
-      ...(apiKey ? { "X-API-Key": apiKey } : {}),
-    },
-    body: JSON.stringify(data),
-    signal,
-  });
+  const send = () => {
+    const accessToken = getAccessToken();
+    const viewedTenant = getViewedTenant();
+    return fetch(`${baseURL}${KG_PROXY_PATH}/v1/chat/completions/stream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...(viewedTenant ? { "X-View-Tenant-Id": viewedTenant.id } : {}),
+      },
+      body: JSON.stringify(data),
+      signal,
+    });
+  };
+
+  let response = await send();
+
+  if (response.status === 401) {
+    // fetch không qua interceptor: gọi một request axios để làm mới token rồi gửi lại
+    await apiChatbotCoreConfig.get("/health").catch(() => undefined);
+    response = await send();
+  }
 
   if (!response.ok) {
     throw new Error(`Stream failed: ${response.status}`);

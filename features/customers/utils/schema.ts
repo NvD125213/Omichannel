@@ -1,4 +1,8 @@
 import z from "zod";
+import type { ObjectSchemaField } from "@/services/object-schema/service";
+
+const PHONE_PATTERN = /^\+?[0-9][0-9 .()-]{5,19}$/;
+const customFieldValueSchema = z.union([z.string(), z.array(z.string())]);
 
 export const customerSchema = z.object({
   id: z.string(),
@@ -10,6 +14,7 @@ export const customerSchema = z.object({
   created_by: z.string(),
   updated_at: z.string(),
   meta_data: z.record(z.string(), z.unknown()),
+  custom_fields: z.record(z.string(), customFieldValueSchema).optional(),
   is_active: z.boolean(),
   tag_ids: z.array(z.string()),
 });
@@ -18,10 +23,11 @@ export const customerFormSchema = z
   .object({
     id: z.string().optional(),
     name: z.string().min(1, "Tên khách hàng là bắt buộc"),
-    email: z.string().email("Email không hợp lệ"),
-    phone: z.string().min(1, "Số điện thoại là bắt buộc"),
+    email: z.string().optional(),
+    phone: z.string().optional(),
     tenant_id: z.string().optional(),
     tag_ids: z.array(z.string()).optional(),
+    custom_fields: z.record(z.string(), customFieldValueSchema).optional(),
     metadata_entries: z
       .array(
         z.object({
@@ -49,6 +55,44 @@ export const customerFormSchema = z
     }
   });
 
+/** Thêm kiểm tra bắt buộc và định dạng theo cấu hình của tenant. */
+export function buildCustomerFormSchema(fields: ObjectSchemaField[]) {
+  return customerFormSchema.superRefine((data, ctx) => {
+    for (const field of fields) {
+      if (!field.active || field.key === "name") continue;
+
+      const path = field.system ? [field.key] : ["custom_fields", field.key];
+      const raw = field.system
+        ? data[field.key as "email" | "phone"]
+        : data.custom_fields?.[field.key];
+      const value = typeof raw === "string" ? raw.trim() : "";
+      const isEmpty = Array.isArray(raw) ? raw.length === 0 : !value;
+
+      if (isEmpty) {
+        if (field.required) {
+          ctx.addIssue({
+            code: "custom",
+            path,
+            message: `${field.label} là bắt buộc`,
+          });
+        }
+        continue;
+      }
+
+      const isInvalid =
+        (field.type === "email" && !z.email().safeParse(value).success) ||
+        (field.type === "phone" && !PHONE_PATTERN.test(value));
+      if (isInvalid) {
+        ctx.addIssue({
+          code: "custom",
+          path,
+          message: `${field.label} không hợp lệ`,
+        });
+      }
+    }
+  });
+}
+
 export const customerDefaultValues: CustomerFormValues = {
   id: undefined,
   name: "",
@@ -56,7 +100,8 @@ export const customerDefaultValues: CustomerFormValues = {
   phone: "",
   tenant_id: "",
   tag_ids: [],
-  metadata_entries: [{ key: "", value: "" }],
+  custom_fields: {},
+  metadata_entries: [],
 };
 
 export type Customer = z.infer<typeof customerSchema>;

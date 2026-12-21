@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -127,6 +129,7 @@ function ServiceLottie({
   className?: string;
   showThanks?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className={cn("relative mx-auto w-full max-w-md", className)}>
       <div
@@ -142,7 +145,7 @@ function ServiceLottie({
       {showThanks ? (
         <div className="relative z-10 mt-6 flex items-center justify-center text-[#0A4A8C]">
           <p className="font-(family-name:--font-rate-serif) text-[1.65rem] leading-tight font-medium tracking-tight sm:text-[1.95rem]">
-            Cảm ơn vì đã liên hệ
+            {i18n("Cảm ơn vì đã liên hệ")}
           </p>
         </div>
       ) : null}
@@ -192,6 +195,7 @@ function StarRow({
   onChange?: (score: number) => void;
   disabled?: boolean;
 }) {
+  const { tx: i18n } = useLocale();
   const [hovered, setHovered] = useState(0);
   const shown = hovered || value;
 
@@ -255,7 +259,7 @@ function StarRow({
               className="inline-flex items-center gap-1.5 text-sm tracking-wide text-[#8A6A12]"
             >
               <MoodIcon score={shown} />
-              {SCORE_LABELS[shown]}
+              {i18n(SCORE_LABELS[shown])}
             </motion.p>
           ) : null}
         </AnimatePresence>
@@ -301,6 +305,7 @@ function ResultScreen({
 }
 
 export function PublicRatePage({ token }: { token: string }) {
+  const { tx: i18n } = useLocale();
   const { data: rating, isLoading, isError, error } = useGetPublicRating(token);
   const submitRating = useSubmitPublicRating();
   const [score, setScore] = useState(0);
@@ -377,8 +382,8 @@ export function PublicRatePage({ token }: { token: string }) {
     return (
       <PageShell>
         <ResultScreen
-          title="Cảm ơn vì những góp ý của bạn"
-          description="Phản hồi của bạn giúp chúng tôi phục vụ tốt hơn."
+          title={i18n("Cảm ơn vì những góp ý của bạn")}
+          description={i18n("Phản hồi của bạn giúp chúng tôi phục vụ tốt hơn.")}
           score={recapScore}
           showThanksLine={false}
         />
@@ -390,8 +395,8 @@ export function PublicRatePage({ token }: { token: string }) {
     return (
       <PageShell>
         <ResultScreen
-          title="Bạn đã đánh giá trước đó rồi."
-          description="Cảm ơn bạn đã dành thời gian phản hồi."
+          title={i18n("Bạn đã đánh giá trước đó rồi.")}
+          description={i18n("Cảm ơn bạn đã dành thời gian phản hồi.")}
           score={recapScore}
         />
       </PageShell>
@@ -402,8 +407,8 @@ export function PublicRatePage({ token }: { token: string }) {
     return (
       <PageShell>
         <ResultScreen
-          title="Không thể gửi đánh giá"
-          description="Link này hiện không cho phép gửi đánh giá."
+          title={i18n("Không thể gửi đánh giá")}
+          description={i18n("Link này hiện không cho phép gửi đánh giá.")}
         />
       </PageShell>
     );
@@ -429,24 +434,24 @@ export function PublicRatePage({ token }: { token: string }) {
           className="order-2 flex w-full flex-col lg:order-0"
         >
           <h1 className="mt-3 max-w-2xl font-(family-name:--font-rate-serif) text-[2rem] leading-[1.12] font-medium tracking-tight text-[#0A3D78] sm:text-[2.75rem]">
-            Những góp ý của bạn giúp chúng tôi cải thiện dịch vụ tốt hơn.
+            {i18n("Những góp ý của bạn giúp chúng tôi cải thiện dịch vụ tốt hơn.")}
           </h1>
 
           <div className="mt-8">
-            <p className="mb-2.5 text-sm text-[#4A6A8A]">Mức hài lòng</p>
+            <p className="mb-2.5 text-sm text-[#4A6A8A]">{i18n("Mức hài lòng")}</p>
             <div className="rounded-[1.35rem] border border-[#1f93ff]/18 bg-white px-3 py-4 sm:px-5 sm:py-5">
               <StarRow value={score} onChange={setScore} />
             </div>
           </div>
 
           <label className="mt-6 block">
-            <span className="sr-only">Nhận xét</span>
+            <span className="sr-only">{i18n("Nhận xét")}</span>
             <textarea
               value={comment}
               onChange={(event) => setComment(event.target.value)}
               rows={4}
               maxLength={1000}
-              placeholder="Chia sẻ thêm cảm tưởng của bạn (không bắt buộc)"
+              placeholder={i18n("Chia sẻ thêm cảm tưởng của bạn (không bắt buộc)")}
               className={cn(
                 "w-full resize-none rounded-[1.35rem] border border-[#1f93ff]/18 bg-white px-4 py-3.5",
                 "text-[15px] leading-relaxed text-[#0A3D78] placeholder:text-[#4A6A8A]/55",
@@ -469,7 +474,7 @@ export function PublicRatePage({ token }: { token: string }) {
             )}
           >
             <span>
-              {submitRating.isPending ? "Đang gửi..." : "Gửi đánh giá"}
+              {submitRating.isPending ? i18n("Đang gửi...") : i18n("Gửi đánh giá")}
             </span>
             <span
               className={cn(

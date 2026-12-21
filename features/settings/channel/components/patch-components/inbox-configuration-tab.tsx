@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import type { UseFormReturn } from "react-hook-form";
 import { Copy, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,7 @@ export function InboxConfigurationTab({
   onSubmit,
   onCopyHmacToken,
 }: InboxConfigurationTabProps) {
+  const { tx: i18n } = useLocale();
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} className="w-full">
@@ -44,13 +47,10 @@ export function InboxConfigurationTab({
             <section className="space-y-4">
               <div className="space-y-1">
                 <h3 className="text-base font-medium">
-                  Tên miền được phép
+                  {i18n("Tên miền được phép")}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Chỉ các trang thuộc danh sách này mới được nhúng widget
-                  chat. Nhập từng URL rồi nhấn Enter để thêm. Để trống
-                  nghĩa là cho phép mọi tên miền (không khuyến nghị trên
-                  môi trường thật).
+                  {i18n("Chỉ các trang thuộc danh sách này mới được nhúng widget chat. Nhập từng URL rồi nhấn Enter để thêm. Để trống nghĩa là cho phép mọi tên miền (không khuyến nghị trên môi trường thật).")}
                 </p>
               </div>
 
@@ -60,7 +60,7 @@ export function InboxConfigurationTab({
                 render={({ field }) => (
                   <FormItem className="gap-1.5">
                     <FormLabel className="text-xs">
-                      Danh sách tên miền
+                      {i18n("Danh sách tên miền")}
                     </FormLabel>
                     <FormControl>
                       <AllowedDomainsTagsInput
@@ -70,7 +70,7 @@ export function InboxConfigurationTab({
                       />
                     </FormControl>
                     <p className="text-xs text-muted-foreground">
-                      Ví dụ:{" "}
+                      {i18n("Ví dụ:")}{" "}
                       <span translate="no">
                         https://devomnichannelcgv.telesip.vn
                       </span>
@@ -90,13 +90,10 @@ export function InboxConfigurationTab({
                 <FormItem className="flex flex-row items-start justify-between gap-4 space-y-0">
                   <div className="min-w-0 flex-1 space-y-1">
                     <FormLabel className="text-base font-medium">
-                      Bật widget trên ứng dụng di động
+                      {i18n("Bật widget trên ứng dụng di động")}
                     </FormLabel>
                     <p className="text-sm font-normal text-muted-foreground">
-                      Bật nếu bạn nhúng widget trong app iOS hoặc Android.
-                      App di động không gửi thông tin tên miền nên sẽ bị
-                      chặn bởi danh sách tên miền trừ khi tùy chọn này
-                      được bật.
+                      {i18n("Bật nếu bạn nhúng widget trong app iOS hoặc Android. App di động không gửi thông tin tên miền nên sẽ bị chặn bởi danh sách tên miền trừ khi tùy chọn này được bật.")}
                     </p>
                   </div>
                   <FormControl>
@@ -115,11 +112,10 @@ export function InboxConfigurationTab({
             <section className="space-y-4">
               <div className="space-y-1">
                 <h3 className="text-base font-medium">
-                  Xác thực danh tính
+                  {i18n("Xác thực danh tính")}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Dùng khóa bí mật để tạo token xác thực người dùng, tránh
-                  giả mạo danh tính trong hội thoại.
+                  {i18n("Dùng khóa bí mật để tạo token xác thực người dùng, tránh giả mạo danh tính trong hội thoại.")}
                 </p>
               </div>
 
@@ -128,7 +124,7 @@ export function InboxConfigurationTab({
                 name="hmac_token"
                 render={({ field }) => (
                   <FormItem className="gap-1.5">
-                    <FormLabel className="text-xs">Khóa bí mật</FormLabel>
+                    <FormLabel className="text-xs">{i18n("Khóa bí mật")}</FormLabel>
                     <div className="relative w-full">
                       <FormControl>
                         <Input
@@ -151,12 +147,11 @@ export function InboxConfigurationTab({
                         onClick={() => void onCopyHmacToken()}
                       >
                         <Copy className="size-3.5" />
-                        Sao chép
+                        {i18n("Sao chép")}
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Giữ khóa này an toàn. Token tạo từ khóa sẽ được gửi
-                      kèm khi bắt đầu hội thoại.
+                      {i18n("Giữ khóa này an toàn. Token tạo từ khóa sẽ được gửi kèm khi bắt đầu hội thoại.")}
                     </p>
                     <FormMessage />
                   </FormItem>
@@ -170,12 +165,10 @@ export function InboxConfigurationTab({
                   <FormItem className="flex flex-row items-start justify-between gap-4 space-y-0 rounded-lg border border-border/70 px-3 py-3">
                     <div className="min-w-0 flex-1 space-y-1">
                       <FormLabel className="text-sm font-medium">
-                        Bắt buộc xác thực danh tính cho mọi hội thoại
+                        {i18n("Bắt buộc xác thực danh tính cho mọi hội thoại")}
                       </FormLabel>
                       <p className="text-sm font-normal text-muted-foreground">
-                        Khi bật, người dùng phải có token hợp lệ mới được
-                        bắt đầu hội thoại. Yêu cầu không có token sẽ bị từ
-                        chối.
+                        {i18n("Khi bật, người dùng phải có token hợp lệ mới được bắt đầu hội thoại. Yêu cầu không có token sẽ bị từ chối.")}
                       </p>
                     </div>
                     <FormControl>
@@ -195,10 +188,10 @@ export function InboxConfigurationTab({
                 {savingConfiguration ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Đang lưu...
+                    {i18n("Đang lưu...")}
                   </>
                 ) : (
-                  "Cập nhật cấu hình"
+                  i18n("Cập nhật cấu hình")
                 )}
               </Button>
             </div>

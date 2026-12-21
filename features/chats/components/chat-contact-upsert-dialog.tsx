@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,7 @@ export function ChatContactUpsertDialog({
   tenantId,
   conversation,
 }: ChatContactUpsertDialogProps) {
+  const { tx: i18n } = useLocale();
   const upsertContact = useUpsertTenantContact();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -80,30 +83,30 @@ export function ChatContactUpsertDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Cập nhật thông tin liên hệ</DialogTitle>
+          <DialogTitle>{i18n("Cập nhật thông tin liên hệ")}</DialogTitle>
           <DialogDescription>
-            Thông tin được lấy từ form đăng nhập của người dùng
+            {i18n("Thông tin được lấy từ form đăng nhập của người dùng")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="contact-upsert-name">Họ và tên</Label>
+            <Label htmlFor="contact-upsert-name">{i18n("Họ và tên")}</Label>
             <Input
               id="contact-upsert-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Chưa có"
+              placeholder={i18n("Chưa có")}
               disabled={upsertContact.isPending}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="contact-upsert-phone">Số điện thoại</Label>
+            <Label htmlFor="contact-upsert-phone">{i18n("Số điện thoại")}</Label>
             <Input
               id="contact-upsert-phone"
               type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              placeholder="Chưa có"
+              placeholder={i18n("Chưa có")}
               disabled={upsertContact.isPending}
             />
           </div>
@@ -114,7 +117,7 @@ export function ChatContactUpsertDialog({
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="Chưa có"
+              placeholder={i18n("Chưa có")}
               disabled={upsertContact.isPending}
             />
           </div>
@@ -125,7 +128,7 @@ export function ChatContactUpsertDialog({
               onClick={() => onOpenChange(false)}
               disabled={upsertContact.isPending}
             >
-              Hủy
+              {i18n("Hủy")}
             </Button>
             <Button
               type="submit"
@@ -134,10 +137,10 @@ export function ChatContactUpsertDialog({
               {upsertContact.isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Đang lưu...
+                  {i18n("Đang lưu...")}
                 </>
               ) : (
-                "Lưu liên hệ"
+                i18n("Lưu liên hệ")
               )}
             </Button>
           </DialogFooter>

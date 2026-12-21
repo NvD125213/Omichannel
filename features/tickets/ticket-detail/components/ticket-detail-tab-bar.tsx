@@ -1,105 +1,157 @@
 "use client";
 
-import TicketDetailLiveChatContext from "../../ticket-context/components/ticket-context-board-data";
-import { TicketEventTimelineData } from "@/features/tickets/ticket-event/components/ticket-event-timeline-data";
-import { AppBreadcrumb } from "@/components/breadcrumb";
-import { Home } from "lucide-react";
+
+import { useLocale } from "@/contexts/locale-context";
 import { IconReportMoney } from "@tabler/icons-react";
-import TicketFlowStepper from "../../ticket-flow-step/components/ticket-flow-stepper";
-
+import { Home } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useState } from "react";
+import { AppBreadcrumb } from "@/components/breadcrumb";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
 import { useGetTicketById } from "@/hooks/ticket/ticket-list/use-ticket-list";
-import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import {
+  useTicketCalls,
+  useTicketConversationLinks,
+} from "@/hooks/ticket/ticket-list/use-ticket-workflow";
+import TicketDetailLiveChatContext from "../../ticket-context/components/ticket-context-board-data";
+import { CustomerTicketList } from "../../ticket-list/components/customer-ticket-list";
+import { TicketActivityFeed } from "./ticket-activity-feed";
+import { TicketCallsPanel } from "./ticket-calls-panel";
+import { TicketConversationsPanel } from "./ticket-conversations-panel";
+import { TicketCustomerCard } from "./ticket-customer-card";
+import { TicketDescriptionCard } from "./ticket-description-card";
+import { TicketDetailHeader } from "./ticket-detail-header";
+import { TicketInfoCard } from "./ticket-info-card";
+import { TicketSlaPanel } from "./ticket-sla-panel";
+import { TicketWorkflowPanel } from "./ticket-workflow-panel";
 
-const Section = ({
-  title,
-  children,
-  className = "",
-  contentClassName = "",
-}: {
-  title?: string;
-  children: React.ReactNode;
-  className?: string;
-  contentClassName?: string;
-}) => {
+function CountLabel({ label, count }: { label: string; count?: number }) {
+  const { tx: i18n } = useLocale();
   return (
-    <Card
-      className={cn(
-        "bg-white dark:bg-transparent rounded-xl overflow-hidden flex flex-col gap-0 py-0 shadow-sm border-border/60",
-        className,
-      )}
-    >
-      {title && (
-        <div className="px-5 py-3 border-b border-slate-100 dark:border-zinc-800 shrink-0">
-          <h3 className="text-sm font-semibold text-slate-700 dark:text-zinc-200">
-            {title}
-          </h3>
-        </div>
-      )}
-      <div
-        className={cn("p-2 flex-1 min-h-0 overflow-hidden", contentClassName)}
-      >
-        {children}
-      </div>
-    </Card>
+    <>
+      {i18n(label)}
+      {count ? (
+        <Badge variant="secondary" className="ml-1.5 h-5 px-1.5">
+          {count}
+        </Badge>
+      ) : null}
+    </>
   );
-};
+}
 
 const TicketDetailGrid = () => {
+  const { tx: i18n } = useLocale();
   const params = useParams();
   const ticketId = params?.ticketId as string;
+  const { hasPermission } = useAuth();
+  const canChat = hasPermission(PERMISSIONS.VIEW_MESSAGING_CONVERSATIONS);
+  const canCalls = hasPermission(PERMISSIONS.VIEW_CALL_LOGS);
+  const [tab, setTab] = useState(
+    canChat ? "chat" : canCalls ? "calls" : "activity",
+  );
 
-  const { data: ticketData } = useGetTicketById(ticketId);
+  const { data: ticketData, isLoading } = useGetTicketById(ticketId);
   const ticket = ticketData?.data;
+  const { data: links } = useTicketConversationLinks(ticketId, canChat);
+  const { data: calls } = useTicketCalls(ticketId, canCalls);
 
   return (
-    <div className="w-full bg-transparent px-4 py-6">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-3 py-4">
-        <AppBreadcrumb
-          items={[
-            {
-              label: "Dashboard",
-              href: "/dashboard",
-              icon: <Home className="size-4" />,
-            },
-            {
-              label: "Tickets",
-              href: "/tickets",
-              icon: <IconReportMoney className="size-4" />,
-            },
-            { label: "Chi tiết ticket", href: "/tickets/:ticketId" },
-          ]}
-        />
-      </div>
+    <div className="w-full space-y-4 px-4 py-4">
+      <AppBreadcrumb
+        items={[
+          {
+            label: "Dashboard",
+            href: "/dashboard",
+            icon: <Home className="size-4" />,
+          },
+          {
+            label: "Tickets",
+            href: "/tickets",
+            icon: <IconReportMoney className="size-4" />,
+          },
+          { label: ticket?.code ?? "Chi tiết ticket", href: "#" },
+        ]}
+      />
 
-      {/* 2 cột 7:3 — trái: Flow + Context (mỗi 50% chiều cao), phải: Timeline (100% chiều cao) */}
-      <div className="grid grid-cols-1 md:grid-cols-10 gap-4 max-w-full md:h-screen">
-        {/* Cột trái 70% — Flow + Context xếp dọc, Flow 60% và Context 40% */}
-        <div className="md:col-span-7 flex flex-col gap-4 min-h-screen md:h-full">
-          <Section
-            title="Luồng hoạt động ticket"
-            className="flex-6 min-h-0"
-            contentClassName="p-3"
-          >
-            <TicketFlowStepper
-              ticket_id={ticketId}
-              flow_id={ticket?.flow_id || ""}
-            />
-          </Section>
-          <Section title="Bối cảnh ticket" className="flex-4 min-h-0">
-            <TicketDetailLiveChatContext ticketId={ticketId} />
-          </Section>
+      {isLoading || !ticket ? (
+        <Skeleton className="h-28 w-full" />
+      ) : (
+        <TicketDetailHeader ticket={ticket} />
+      )}
+
+      {ticket && <TicketDescriptionCard ticket={ticket} />}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">
+          <section className="rounded-lg border p-4">
+            <TicketWorkflowPanel ticketId={ticketId} />
+          </section>
+
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="max-w-full overflow-x-auto">
+              {canChat && (
+                <TabsTrigger value="chat">
+                  <CountLabel label={i18n("Phiên chat")} count={links?.length} />
+                </TabsTrigger>
+              )}
+              {canCalls && (
+                <TabsTrigger value="calls">
+                  <CountLabel label={i18n("Cuộc gọi")} count={calls?.total} />
+                </TabsTrigger>
+              )}
+              <TabsTrigger value="activity">{i18n("Hoạt động")}</TabsTrigger>
+              <TabsTrigger value="context">{i18n("Bối cảnh")}</TabsTrigger>
+            </TabsList>
+
+            {canChat && ticket && (
+              <TabsContent value="chat">
+                <TicketConversationsPanel
+                  ticketId={ticketId}
+                  tenantId={ticket.tenant_id}
+                />
+              </TabsContent>
+            )}
+            {canCalls && (
+              <TabsContent value="calls">
+                <TicketCallsPanel ticketId={ticketId} />
+              </TabsContent>
+            )}
+            <TabsContent value="activity" className="pt-1">
+              <TicketActivityFeed ticketId={ticketId} />
+            </TabsContent>
+            <TabsContent value="context">
+              <div className="h-[calc(100vh-20rem)] min-h-[28rem] overflow-hidden rounded-md border p-2">
+                <TicketDetailLiveChatContext ticketId={ticketId} />
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
 
-        {/* Cột phải 30% — Timeline full height */}
-        <Section
-          title="Luồng sự kiện"
-          className="md:col-span-3 min-h-0 h-[50vh] md:h-full"
-        >
-          <TicketEventTimelineData />
-        </Section>
+        <aside className="min-w-0 space-y-4">
+          {ticket ? (
+            <>
+              <TicketInfoCard ticket={ticket} />
+              <TicketSlaPanel ticket={ticket} />
+              <TicketCustomerCard
+                ticketId={ticketId}
+                tenantId={ticket.tenant_id}
+              />
+              {ticket.customer_id && (
+                <CustomerTicketList
+                  customerId={ticket.customer_id}
+                  currentTicketId={ticket.id}
+                  layout="compact"
+                />
+              )}
+            </>
+          ) : (
+            <Skeleton className="h-64 w-full" />
+          )}
+        </aside>
       </div>
     </div>
   );

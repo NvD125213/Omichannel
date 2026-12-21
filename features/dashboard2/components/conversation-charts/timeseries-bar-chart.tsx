@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/auth-context";
+import { useLocale } from "@/contexts/locale-context";
 import {
   parseTimeseriesBarData,
   pickTimeseriesGroupBy,
@@ -77,6 +78,7 @@ export function TimeseriesBarChart({
   color = "var(--chart-1)",
   headerAction,
 }: TimeseriesBarChartProps) {
+  const { tx: i18n } = useLocale();
   const { user } = useAuth();
   const tenantId = user?.tenant_id ?? "";
   const groupBy = pickTimeseriesGroupBy(since, until);
@@ -115,7 +117,7 @@ export function TimeseriesBarChart({
   }, [data, timezoneOffset, groupBy]);
 
   const chartConfig = {
-    value: { label: seriesLabel, color },
+    value: { label: i18n(seriesLabel), color },
   } satisfies ChartConfig;
 
   const hasData = chartData.some((row) => row.value > 0);
@@ -134,9 +136,9 @@ export function TimeseriesBarChart({
       <CardHeader className="px-5 pt-5 pb-0">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <CardTitle className="text-base font-bold">{title}</CardTitle>
+            <CardTitle className="text-base font-bold">{i18n(title)}</CardTitle>
             {description ? (
-              <CardDescription>{description}</CardDescription>
+              <CardDescription>{i18n(description)}</CardDescription>
             ) : null}
           </div>
           {headerAction ? (
@@ -149,11 +151,11 @@ export function TimeseriesBarChart({
           <Skeleton className="h-56 w-full rounded-lg" />
         ) : isError && !data ? (
           <p className="text-muted-foreground py-16 text-center text-sm">
-            {errorLabel}
+            {i18n(errorLabel)}
           </p>
         ) : chartData.length === 0 || !hasData ? (
           <p className="text-muted-foreground py-16 text-center text-sm">
-            {emptyLabel}
+            {i18n(emptyLabel)}
           </p>
         ) : (
           <ChartContainer
@@ -201,7 +203,7 @@ export function TimeseriesBarChart({
               />
               <Bar
                 dataKey="value"
-                name={seriesLabel}
+                name={i18n(seriesLabel)}
                 fill="var(--color-value)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={36}

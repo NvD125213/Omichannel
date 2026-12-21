@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import {
   Activity,
   CircleHelp,
@@ -60,10 +64,11 @@ const cardClass =
 const actionButtonClass = "h-9 rounded-lg";
 
 function WebDataDryRunLoadingPanel() {
+  const { tx: i18n } = useLocale();
   return (
     <div className="w-full max-w-md space-y-3 px-6 text-center">
       <p className="text-sm font-medium text-foreground/85">
-        Đang chạy thử để lấy dữ liệu...
+        {i18n("Đang chạy thử để lấy dữ liệu...")}
       </p>
       <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-zinc-400/30 shadow-[inset_0_1px_2px_rgba(15,23,42,0.14)] ring-1 ring-zinc-500/25 dark:bg-zinc-600/35 dark:ring-zinc-500/35">
         <div className="absolute inset-y-0 left-0 w-[38%] animate-dry-run-wave rounded-full bg-linear-to-r from-white/0 via-white/85 to-white/0 dark:via-white/35" />
@@ -73,6 +78,7 @@ function WebDataDryRunLoadingPanel() {
 }
 
 export function WebDataAction() {
+  const { tx: i18n } = useLocale();
   const router = useRouter();
   const graphId = useGraphId();
 
@@ -124,7 +130,7 @@ export function WebDataAction() {
   const handleDryRun = async () => {
     const config = buildWebCrawlConfig(form, getApprovedUrls());
     if (!config || !graphId) {
-      toast.error("Vui lòng nhập ít nhất một Seed URL");
+      toast.error(i18n("Vui lòng nhập ít nhất một Seed URL"));
       return;
     }
 
@@ -132,18 +138,18 @@ export function WebDataAction() {
     const items = result.items ?? [];
     setDryRunItems(items);
     setApprovedUrlKeys(new Set(items.map(dryRunItemKey)));
-    toast.success(`Chạy thử hoàn tất · ${result.total ?? 0} URL`);
+    toast.success(i18n("Chạy thử hoàn tất · {v0} URL", { v0: asText(result.total ?? 0) }));
   };
 
   const handleQueue = async () => {
     const config = buildWebCrawlConfig(form, getApprovedUrls());
     if (!config || !graphId) {
-      toast.error("Vui lòng nhập ít nhất một Seed URL");
+      toast.error(i18n("Vui lòng nhập ít nhất một Seed URL"));
       return;
     }
 
     await createWebCrawl({ graphId, data: config });
-    toast.success("Đã đưa job crawl vào hàng đợi");
+    toast.success(i18n("Đã đưa job crawl vào hàng đợi"));
     router.push("/ai/web-data");
   };
 
@@ -191,7 +197,7 @@ export function WebDataAction() {
     });
     setDeleteDialogOpen(false);
     setDeletingItem(null);
-    toast.success("Đã xóa URL khỏi dry-run");
+    toast.success(i18n("Đã xóa URL khỏi dry-run"));
   };
 
   const isSubmitting = isDryRunning || isQueueing;
@@ -231,7 +237,7 @@ export function WebDataAction() {
                 <div className="flex items-center justify-between gap-3">
                   <CardTitle className="flex items-center gap-2 text-base font-semibold">
                     <Globe className="size-4 text-primary/70" />
-                    Dữ liệu web mới
+                    {i18n("Dữ liệu web mới")}
                   </CardTitle>
                   <Button
                     type="button"
@@ -239,7 +245,7 @@ export function WebDataAction() {
                     size="icon"
                     className="size-8 rounded-lg"
                     onClick={handleResetForm}
-                    aria-label="Đặt lại form"
+                    aria-label={i18n("Đặt lại form")}
                   >
                     <RefreshCw className="size-3.5" />
                   </Button>
@@ -251,7 +257,7 @@ export function WebDataAction() {
                   <div className="space-y-2">
                     <WebCrawlFieldLabel
                       htmlFor="seed-urls"
-                      label="URL khởi tạo"
+                      label={i18n("URL khởi tạo")}
                       hint={WEB_CRAWL_FIELD_HINTS.seedUrls}
                     />
                     <Input
@@ -272,35 +278,35 @@ export function WebDataAction() {
                   <div className="space-y-3">
                     <ComboboxMultiple
                       id="allowed-domains"
-                      label="Domain được phép"
+                      label={i18n("Domain được phép")}
                       hint={WEB_CRAWL_FIELD_HINTS.allowedDomains}
                       value={form.allowedDomains}
                       onValueChange={(value) =>
                         updateForm("allowedDomains", value)
                       }
                       options={extractDomainsFromSeedUrls(form.seedUrls)}
-                      placeholder="Nhập domain rồi nhấn Enter..."
+                      placeholder={i18n("Nhập domain rồi nhấn Enter...")}
                     />
                     <ComboboxMultiple
                       id="include-paths"
-                      label="Đường dẫn bao gồm"
+                      label={i18n("Đường dẫn bao gồm")}
                       hint={WEB_CRAWL_FIELD_HINTS.includePaths}
                       value={form.includePaths}
                       onValueChange={(value) =>
                         updateForm("includePaths", value)
                       }
                       options={DEFAULT_INCLUDE_PATH_OPTIONS}
-                      placeholder="Nhập path rồi nhấn Enter, ví dụ /docs"
+                      placeholder={i18n("Nhập path rồi nhấn Enter, ví dụ /docs")}
                       ensureLeadingSlash
                     />
                     <ComboboxMultiple
                       id="block-paths"
-                      label="Đường dẫn chặn"
+                      label={i18n("Đường dẫn chặn")}
                       hint={WEB_CRAWL_FIELD_HINTS.blockPaths}
                       value={form.blockPaths}
                       onValueChange={(value) => updateForm("blockPaths", value)}
                       options={DEFAULT_BLOCK_PATH_OPTIONS}
-                      placeholder="Nhập path rồi nhấn Enter, ví dụ /login"
+                      placeholder={i18n("Nhập path rồi nhấn Enter, ví dụ /login")}
                       ensureLeadingSlash
                     />
                   </div>
@@ -309,7 +315,7 @@ export function WebDataAction() {
                     <div className="space-y-2">
                       <WebCrawlFieldLabel
                         htmlFor="max-pages"
-                        label="Số trang tối đa"
+                        label={i18n("Số trang tối đa")}
                         hint={WEB_CRAWL_FIELD_HINTS.maxPages}
                       />
                       <Input
@@ -329,7 +335,7 @@ export function WebDataAction() {
                     <div className="space-y-2">
                       <WebCrawlFieldLabel
                         htmlFor="max-depth"
-                        label="Độ sâu tối đa"
+                        label={i18n("Độ sâu tối đa")}
                         hint={WEB_CRAWL_FIELD_HINTS.maxDepth}
                       />
                       <Input
@@ -349,7 +355,7 @@ export function WebDataAction() {
                     <div className="space-y-2">
                       <WebCrawlFieldLabel
                         htmlFor="min-quality"
-                        label="Chất lượng tối thiểu"
+                        label={i18n("Chất lượng tối thiểu")}
                         hint={WEB_CRAWL_FIELD_HINTS.minQuality}
                       />
                       <Input
@@ -372,7 +378,7 @@ export function WebDataAction() {
                     <div className="space-y-2">
                       <WebCrawlFieldLabel
                         htmlFor="chunk-tokens"
-                        label="Token mỗi chunk"
+                        label={i18n("Token mỗi chunk")}
                         hint={WEB_CRAWL_FIELD_HINTS.chunkTokens}
                       />
                       <Input
@@ -392,7 +398,7 @@ export function WebDataAction() {
                     <div className="space-y-2">
                       <WebCrawlFieldLabel
                         htmlFor="overlap"
-                        label="Token chồng lấn"
+                        label={i18n("Token chồng lấn")}
                         hint={WEB_CRAWL_FIELD_HINTS.overlap}
                       />
                       <Input
@@ -417,13 +423,13 @@ export function WebDataAction() {
                         }
                       />
                       <span className="flex items-center gap-1.5">
-                        Tuân thủ robots.txt
+                        {i18n("Tuân thủ robots.txt")}
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <button
                               type="button"
                               className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                              aria-label="Giải thích robots.txt"
+                              aria-label={i18n("Giải thích robots.txt")}
                             >
                               <CircleHelp className="size-3.5 text-destructive" />
                             </button>
@@ -442,13 +448,13 @@ export function WebDataAction() {
                         }
                       />
                       <span className="flex items-center gap-1.5">
-                        Chạy lại việc cào dữ liệu
+                        {i18n("Chạy lại việc cào dữ liệu")}
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <button
                               type="button"
                               className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                              aria-label="Giải thích crawl lại bắt buộc"
+                              aria-label={i18n("Giải thích crawl lại bắt buộc")}
                             >
                               <CircleHelp className="size-3.5 text-destructive" />
                             </button>
@@ -474,7 +480,7 @@ export function WebDataAction() {
                     ) : (
                       <ListTree className="size-4" />
                     )}
-                    Chạy thử
+                    {i18n("Chạy thử")}
                   </Button>
                   <Button
                     type="button"
@@ -488,7 +494,7 @@ export function WebDataAction() {
                     ) : (
                       <Play className="size-4" />
                     )}
-                    Đưa vào hàng đợi
+                    {i18n("Đưa vào hàng đợi")}
                   </Button>
                   <Button
                     type="button"
@@ -496,7 +502,7 @@ export function WebDataAction() {
                     className={cn(actionButtonClass, "ml-auto")}
                     asChild
                   >
-                    <Link href="/ai/web-data">Quay lại danh sách</Link>
+                    <Link href="/ai/web-data">{i18n("Quay lại danh sách")}</Link>
                   </Button>
                 </div>
               </div>
@@ -507,7 +513,7 @@ export function WebDataAction() {
                 <div className="flex items-center justify-between gap-3">
                   <CardTitle className="flex flex-wrap items-center gap-2 text-base font-semibold">
                     <ListTree className="size-4 text-primary/70" />
-                    Danh sách URL được phát hiện sau khi chạy thử
+                    {i18n("Danh sách URL được phát hiện sau khi chạy thử")}
                     <Badge
                       variant="outline"
                       className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums bg-primary/10 text-primary/90"
@@ -534,12 +540,12 @@ export function WebDataAction() {
                           onCheckedChange={(checked) =>
                             handleToggleAllApproved(checked === true)
                           }
-                          aria-label="Chọn tất cả URL đã duyệt"
+                          aria-label={i18n("Chọn tất cả URL đã duyệt")}
                         />
                         <span>URL</span>
-                        <span>Miền</span>
-                        <span>Nguồn</span>
-                        <span>Cập nhật</span>
+                        <span>{i18n("Miền")}</span>
+                        <span>{i18n("Nguồn")}</span>
+                        <span>{i18n("Cập nhật")}</span>
                         <span />
                       </div>
                     ) : null}
@@ -562,7 +568,7 @@ export function WebDataAction() {
                         <div className="px-2 py-4">
                           <EmptyData
                             icon={IconMoodEmpty}
-                            title="Chưa có danh sách URL được phát hiện"
+                            title={i18n("Chưa có danh sách URL được phát hiện")}
                             className="
                           min-h-[300px]
                           sm:min-h-[400px]
@@ -571,7 +577,7 @@ export function WebDataAction() {
                           xl:min-h-[calc(60vh-20px)]
                           2xl:min-h-[calc(70vh-40px)]
                         "
-                            description="Chạy chạy thử để xem danh sách URL được phát hiện"
+                            description={i18n("Chạy chạy thử để xem danh sách URL được phát hiện")}
                             showButton={false}
                             buttonText=""
                             onButtonClick={() => {}}
@@ -596,17 +602,17 @@ export function WebDataAction() {
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        title="Xóa URL này?"
+        title={i18n("Xóa URL này?")}
         description={
           <span className="text-muted-foreground">
             <span className="font-medium text-foreground/90">
               {deletingItem?.url}
             </span>{" "}
-            sẽ bị gỡ khỏi danh sách chạy thử.
+            {i18n("sẽ bị gỡ khỏi danh sách chạy thử.")}
           </span>
         }
-        confirmText="Xóa"
-        cancelText="Giữ lại"
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Giữ lại")}
         onConfirm={handleConfirmDelete}
         confirmVariant="destructive"
       />

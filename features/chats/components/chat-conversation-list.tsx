@@ -1,143 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
-  Clock3,
-  Hash,
-  Pin,
-  Link2,
-  SquareArrowOutUpRight,
-  Tag,
-  Trash2,
-  UserPlus,
-  Users,
-  VolumeX,
   Inbox,
-  User,
-  Cast,
   CircleHelp,
-  Dot,
-  MessageSquareReply,
-  AlarmClockOff,
   Search,
   X,
+  ListChecks,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { PERMISSIONS } from "@/constants/permission";
+import { useAuth } from "@/contexts/auth-context";
+import { CHAT_CONVERSATION_STATUS_OPTIONS } from "@/features/chats/utils/conversation-filter";
+import { BroadcastDialog } from "@/features/broadcasts/components/broadcast-dialog";
+import { Button } from "@/components/ui/button";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EmptyData } from "@/components/empty-data";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import {
   useBulkAction,
-  useDeleteTenantConversation,
   useListChatwootAgents,
   useListTenantInboxes,
   useListTenantLabels,
   useTenantConversationLastSeen,
-  useToggleTenantConversationStatus,
-  useAssignTenantConversation,
   useListTenantTeams,
   useSearchTenantConversations,
-  useSearchTenantMessages,
-  useSearchTenantAll,
 } from "@/hooks/chatwoot/use-chatwoot";
 import { useMe } from "@/hooks/user/use-me";
 
 type ConversationTab = "all" | "me" | "unassigned";
 
 export type ConversationAssigneeType = ConversationTab;
-
-type ConversationLabelOption = {
-  id: string;
-  title: string;
-  color: string;
-};
-
-type ConversationAgentOption = {
-  id: string;
-  uuid: string;
-  name: string;
-  email?: string;
-  thumbnail?: string;
-};
-
-type ConversationTeamOption = {
-  id: string;
-  name: string;
-  description?: string;
-};
-
-const formatConversationLabel = (label: string) =>
-  label
-    .split(/[_-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-
-const unixSecondsAtHour = (date: Date, hour: number) => {
-  const next = new Date(date);
-  next.setHours(hour, 0, 0, 0);
-  return Math.floor(next.getTime() / 1000);
-};
-
-const getSnoozeUntilTomorrow = () => {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return unixSecondsAtHour(tomorrow, 9);
-};
-
-const getSnoozeUntilNextWeek = () => {
-  const nextWeek = new Date();
-  const day = nextWeek.getDay();
-  const daysUntilMonday = (8 - day) % 7 || 7;
-  nextWeek.setDate(nextWeek.getDate() + daysUntilMonday);
-  return unixSecondsAtHour(nextWeek, 9);
-};
-
-function ConversationStatusChip({
-  status,
-  compact = false,
-}: {
-  status?: string;
-  compact?: boolean;
-}) {
-  const value = status || "open";
-  const style =
-    CONVERSATION_STATUS_BADGE_STYLES[value] ??
-    CONVERSATION_STATUS_BADGE_STYLES.open;
-
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full border font-medium leading-none",
-        compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-[10px]",
-        style.bg,
-        style.text,
-        style.border,
-      )}
-    >
-      <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden />
-      {conversationStatusLabel(value)}
-    </span>
-  );
-}
 
 const TAB_CYCLE: ConversationTab[] = ["all", "me", "unassigned"];
 const TAB_COLORS: Record<ConversationTab, string> = {
@@ -148,7 +58,7 @@ const TAB_COLORS: Record<ConversationTab, string> = {
 const TAB_LABELS: Record<ConversationTab, string> = {
   all: "Tất cả",
   me: "Của tôi",
-  unassigned: "Chưa phân công",
+  unassigned: "Chưa giao",
 };
 const ASSIGNEE_TABS_HELP =
   "Các tab lọc theo nhân sự được phân công xử lý cuộc trò chuyện: Tất cả (mọi người), Của tôi (bạn phụ trách), Chưa phân công (chưa gán cho ai xử lý).";
@@ -263,34 +173,6 @@ function extractTeams(response: unknown): ConversationTeamOption[] {
     .filter((team): team is ConversationTeamOption => team !== null);
 }
 
-function resolveAgentUuid(agent: ConversationAgentOption): string {
-  return agent.uuid.trim() || agent.id.trim();
-}
-
-function findAgentByAssignee(
-  agents: ConversationAgentOption[],
-  assigneeId?: string,
-  assigneeEmail?: string,
-): ConversationAgentOption | undefined {
-  const normalizedId = assigneeId?.trim();
-  const normalizedEmail = assigneeEmail?.trim().toLowerCase();
-
-  return agents.find((agent) => {
-    if (
-      normalizedId &&
-      (agent.id === normalizedId || agent.uuid === normalizedId)
-    ) {
-      return true;
-    }
-
-    if (normalizedEmail && agent.email?.toLowerCase() === normalizedEmail) {
-      return true;
-    }
-
-    return false;
-  });
-}
-
 function normalizeAgentOption(
   raw: Record<string, unknown>,
   index: number,
@@ -344,13 +226,6 @@ function normalizeLabelOption(
   };
 }
 
-const CONTEXT_MENU_CONTENT_CLASSNAME =
-  "min-w-[180px] rounded-lg border bg-background/95 backdrop-blur-sm p-1 shadow-md";
-const CONTEXT_MENU_ITEM_CLASSNAME =
-  "min-h-7 rounded-md px-2 py-1 text-xs leading-none cursor-pointer transition-colors [&_svg]:size-3.5";
-const CONTEXT_MENU_SUB_TRIGGER_CLASSNAME =
-  "min-h-7 rounded-md px-2 py-1 text-xs leading-none cursor-pointer transition-colors [&_svg]:size-3.5";
-
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -358,28 +233,31 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  formatConversationTimeParts,
-  getTime,
-} from "@/helpers/format-message-time";
+import { getTime } from "@/helpers/format-message-time";
 import { cn } from "@/lib/utils";
-import {
-  CONVERSATION_STATUS_BADGE_STYLES,
-  conversationStatusLabel,
-} from "../utils/conversation-filter";
 import type { ChatConversation, ChatUser } from "../utils/types";
 import {
   extractMessagingSearchConversations,
   normalizeSearchConversation,
 } from "../utils/normalize-search-conversation";
 import type { TenantConversationsListMeta } from "@/services/chatwoot/interface";
-import {
-  applyConversationStatusToListCache,
-  clearConversationUnreadInListCache,
-} from "../utils/chatwoot-realtime-cache";
+import { clearConversationUnreadInListCache } from "../utils/chatwoot-realtime-cache";
 import { useChatUnreadStore } from "../utils/chat-unread-store";
 import { useChat } from "../utils/use-chat";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  CollapsedConversationItem,
+  ConversationListItem,
+  setConversationMenuOpen,
+} from "./conversation-list-item";
+import {
+  ConversationContextMenuContent,
+  findAgentByAssignee,
+  resolveAgentUuid,
+  type ConversationAgentOption,
+  type ConversationLabelOption,
+  type ConversationTeamOption,
+} from "./conversation-context-menu";
 
 interface TenantInboxItem {
   id?: number | string;
@@ -411,7 +289,7 @@ interface ConversationListProps {
   onConversationDeleted?: (conversationId: string) => void;
 }
 
-export function ChatConversationList({
+function ChatConversationListBase({
   tenantId,
   conversations,
   users,
@@ -430,9 +308,13 @@ export function ChatConversationList({
   onSelectConversation,
   onConversationDeleted,
 }: ConversationListProps) {
+  const { tx: i18n } = useLocale();
   const queryClient = useQueryClient();
   const { data: currentUser } = useMe();
-  const { searchQuery, setSearchQuery, markAsRead } = useChat();
+  // Đăng ký đúng ba mục cần dùng: đăng ký cả store sẽ vẽ lại danh sách mỗi lần có tin nhắn hay đổi hội thoại
+  const searchQuery = useChat((state) => state.searchQuery);
+  const setSearchQuery = useChat((state) => state.setSearchQuery);
+  const markAsRead = useChat((state) => state.markAsRead);
   const clearUnread = useChatUnreadStore((state) => state.clearUnread);
   const normalizedSearchQuery = searchQuery.trim();
   const isSearchMode = normalizedSearchQuery.length > 0;
@@ -474,18 +356,14 @@ export function ChatConversationList({
     useListChatwootAgents(tenantId);
   const { data: teamsData, isLoading: isLoadingTeams } =
     useListTenantTeams(tenantId);
-  const { mutate: deleteConversation, isPending: isDeletingConversation } =
-    useDeleteTenantConversation();
-  const {
-    mutate: assignTenantConversation,
-    isPending: isAssigningTenantConversation,
-  } = useAssignTenantConversation();
+  const { hasPermission } = useAuth();
+  const canBulkEdit = hasPermission(PERMISSIONS.BULK_MESSAGING_ACTIONS);
+  const canBroadcast = hasPermission(PERMISSIONS.SEND_BROADCAST);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
   const { mutate: bulkAction, isPending: isBulkActionPending } =
     useBulkAction();
-  const {
-    mutate: toggleConversationStatus,
-    isPending: isTogglingConversationStatus,
-  } = useToggleTenantConversationStatus();
 
   const inboxNameById = useMemo(() => {
     const inboxPayload = (
@@ -756,6 +634,43 @@ export function ChatConversationList({
     : Boolean(isLoadingMore);
   const showTabs = !shouldHideTabs && !isSearchMode;
 
+  const toggleChecked = useCallback((id: string) => {
+    setCheckedIds((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const exitSelection = useCallback(() => {
+    setSelectionMode(false);
+    setCheckedIds(new Set());
+  }, []);
+
+  const handleBulkStatus = (status: string) => {
+    if (!tenantId.trim() || checkedIds.size === 0) return;
+    bulkAction(
+      {
+        tenantId,
+        data: {
+          type: "Conversation",
+          ids: [...checkedIds],
+          fields: { status },
+        },
+      },
+      {
+        onSuccess: (response) => {
+          if (response.status_code >= 400) {
+            toast.error(response.message);
+            return;
+          }
+          toast.success(i18n("Đã đổi trạng thái {size} hội thoại", { size: asText(checkedIds.size) }));
+          exitSelection();
+        },
+      },
+    );
+  };
+
   const conversationItemRefs = useRef(new Map<string, HTMLElement>());
   const loadMoreForScrollRef = useRef<string | null>(null);
   const previousSelectedConversationRef = useRef<string | null>(null);
@@ -776,6 +691,14 @@ export function ChatConversationList({
 
     const node = conversationItemRefs.current.get(selectedConversation);
     if (!node) return false;
+
+    // Dòng đã nằm gọn trong khung nhìn thì để yên: tự cuộn sau mỗi lần bấm làm danh sách giật.
+    const container = conversationListScrollRef.current;
+    if (container) {
+      const box = container.getBoundingClientRect();
+      const row = node.getBoundingClientRect();
+      if (row.top >= box.top && row.bottom <= box.bottom) return true;
+    }
 
     node.scrollIntoView({ block: "center", behavior: "smooth" });
     return true;
@@ -852,459 +775,61 @@ export function ChatConversationList({
     [labelOptions],
   );
 
-  const buildConversationUrl = useCallback((conversationId: string) => {
-    if (typeof window === "undefined") return "";
-
-    const url = new URL(window.location.href);
-    url.searchParams.set("conversation_id", conversationId);
-    url.searchParams.delete("conversationId");
-    return url.toString();
+  // Một menu chuột phải cho cả danh sách: chỉ ghi nhớ dòng được bấm, nội dung menu chỉ dựng khi mở.
+  const menuTargetIdRef = useRef<string | null>(null);
+  const [menuConversationId, setMenuConversationId] = useState<string | null>(
+    null,
+  );
+  const captureMenuTarget = useCallback((event: React.SyntheticEvent) => {
+    const row = (event.target as Element | null)?.closest?.(
+      "[data-conversation-id]",
+    );
+    menuTargetIdRef.current = row?.getAttribute("data-conversation-id") ?? null;
   }, []);
-
-  const showConversationActionToast = useCallback(
-    (title: string, description: string) => {
-      toast.success(title, { description });
-    },
-    [],
+  const blockMenuOutsideRows = useCallback((event: React.MouseEvent) => {
+    // Bấm vào khoảng trống giữa các dòng: không mở menu rỗng.
+    if (menuTargetIdRef.current === null) event.preventDefault();
+  }, []);
+  const handleMenuOpenChange = useCallback((open: boolean) => {
+    setConversationMenuOpen(open);
+    if (open) setMenuConversationId(menuTargetIdRef.current);
+  }, []);
+  // Rời màn hình khi menu đang mở thì Radix không báo "đóng": trả cờ về để thẻ xem trước không bị ẩn mãi
+  useEffect(() => () => setConversationMenuOpen(false), []);
+  const menuConversation = useMemo(
+    () =>
+      menuConversationId
+        ? (sortedConversations.find((item) => item.id === menuConversationId) ??
+          null)
+        : null,
+    [menuConversationId, sortedConversations],
+  );
+  const contextMenuContent = (
+    <ConversationContextMenuContent
+      tenantId={tenantId}
+      conversation={menuConversation}
+      labelOptions={labelOptions}
+      agents={availableAgents}
+      teams={availableTeams}
+      isLoadingAgents={isLoadingAgents}
+      isLoadingTeams={isLoadingTeams}
+      currentAgentUuid={currentAgentUuid}
+      onDeleted={onConversationDeleted}
+    />
   );
 
-  const handleOpenConversationInNewTab = useCallback(
-    (conversation: ChatConversation) => {
-      const url = buildConversationUrl(conversation.id);
-      if (!url) return;
-
-      window.open(url, "_blank", "noopener,noreferrer");
-      showConversationActionToast(
-        "Đã mở cuộc trò chuyện trong tab mới",
-        `Cuộc trò chuyện với ${conversation.name} đã được mở ở tab mới.`,
-      );
-    },
-    [buildConversationUrl, showConversationActionToast],
+  const onlineUserIds = useMemo(
+    () =>
+      new Set(
+        users.filter((user) => user.status === "online").map((user) => user.id),
+      ),
+    [users],
   );
 
-  const handleCopyConversationLink = useCallback(
-    async (conversation: ChatConversation) => {
-      const url = buildConversationUrl(conversation.id);
-      if (!url) return;
-
-      try {
-        await navigator.clipboard.writeText(url);
-        showConversationActionToast(
-          "Đã sao chép liên kết hội thoại",
-          `Liên kết của cuộc trò chuyện với ${conversation.name} đã được sao chép.`,
-        );
-      } catch {
-        toast.error("Không thể sao chép liên kết", {
-          description: "Trình duyệt đã chặn quyền truy cập clipboard.",
-        });
-      }
-    },
-    [buildConversationUrl, showConversationActionToast],
-  );
-
-  const handleDeleteConversation = useCallback(
-    (conversation: ChatConversation) => {
-      if (!tenantId.trim() || isDeletingConversation) return;
-
-      deleteConversation(
-        { tenantId, conversationId: conversation.id },
-        {
-          onSuccess: (res) => {
-            const statusCode = res?.status_code ?? 200;
-            if (statusCode !== 200 && statusCode !== 204) return;
-            onConversationDeleted?.(conversation.id);
-          },
-        },
-      );
-    },
-    [
-      deleteConversation,
-      isDeletingConversation,
-      onConversationDeleted,
-      tenantId,
-    ],
-  );
-
-  const handleToggleConversationLabel = useCallback(
-    (conversation: ChatConversation, label: ConversationLabelOption) => {
-      if (!tenantId.trim()) return;
-
-      const hasLabel = conversation.labels.includes(label.title);
-
-      bulkAction({
-        tenantId,
-        data: {
-          type: "Conversation",
-          ids: [conversation.id],
-          labels: hasLabel ? { remove: [label.title] } : { add: [label.title] },
-        },
-      });
-    },
-    [bulkAction, tenantId],
-  );
-
-  const handleAssignConversation = useCallback(
-    (conversation: ChatConversation, agent: ConversationAgentOption) => {
-      if (!tenantId.trim() || isBulkActionPending) return;
-
-      const conversationId = Number(conversation.id.trim());
-      const assigneeId = agent.uuid.trim() || agent.id.trim();
-      if (!Number.isFinite(conversationId) || !assigneeId) {
-        toast.error("Không thể gán nhân viên cho cuộc trò chuyện này");
-        return;
-      }
-
-      bulkAction({
-        tenantId,
-        data: {
-          type: "Conversation",
-          ids: [conversationId],
-          fields: {
-            assignee_id: assigneeId,
-          },
-        },
-      });
-    },
-    [bulkAction, isBulkActionPending, tenantId],
-  );
-
-  const resolveAssigneeAgentUuid = useCallback(
-    (conversation: ChatConversation) => {
-      const matchedAssignee = findAgentByAssignee(
-        availableAgents,
-        conversation.meta?.assignee?.id,
-        conversation.meta?.assignee?.email,
-      );
-      if (matchedAssignee) {
-        return resolveAgentUuid(matchedAssignee);
-      }
-
-      return currentAgentUuid;
-    },
-    [availableAgents, currentAgentUuid],
-  );
-
-  const handleAssignTeam = useCallback(
-    (conversation: ChatConversation, team: ConversationTeamOption) => {
-      if (!tenantId.trim() || isAssigningTenantConversation) return;
-
-      const conversationId = conversation.id.trim();
-      const teamId = team.id.trim();
-      if (!conversationId || !teamId) {
-        toast.error("Không thể gán nhóm xử lý cho cuộc trò chuyện này");
-        return;
-      }
-
-      const assigneeAgentUuid = resolveAssigneeAgentUuid(conversation);
-
-      assignTenantConversation({
-        tenantId,
-        conversationId,
-        data: {
-          assignee_agent_uuid: assigneeAgentUuid,
-          team_id: teamId,
-        },
-      });
-    },
-    [
-      assignTenantConversation,
-      isAssigningTenantConversation,
-      resolveAssigneeAgentUuid,
-      tenantId,
-    ],
-  );
-
-  const handleChangeConversationStatus = useCallback(
-    (
-      conversation: ChatConversation,
-      status: "pending" | "resolved" | "snoozed",
-      snoozedUntil: number | null = null,
-    ) => {
-      if (!tenantId.trim() || isTogglingConversationStatus) return;
-      if (conversation.status === status) return;
-
-      const conversationId = conversation.id.trim();
-      if (!conversationId) {
-        toast.error("Không thể cập nhật trạng thái cuộc trò chuyện này");
-        return;
-      }
-
-      toggleConversationStatus(
-        {
-          tenantId,
-          conversationId,
-          data: {
-            status,
-            snoozed_until: status === "snoozed" ? snoozedUntil : null,
-          },
-        },
-        {
-          onSuccess: () => {
-            applyConversationStatusToListCache(
-              queryClient,
-              tenantId,
-              conversation.id,
-              status,
-            );
-          },
-        },
-      );
-    },
-    [
-      isTogglingConversationStatus,
-      queryClient,
-      tenantId,
-      toggleConversationStatus,
-    ],
-  );
-
-  const renderConversationContextMenuContent = (
-    conversation: ChatConversation,
-  ) => (
-    <ContextMenuContent className={CONTEXT_MENU_CONTENT_CLASSNAME}>
-      {/* <ContextMenuItem
-        className={CONTEXT_MENU_ITEM_CLASSNAME}
-        onSelect={() =>
-          showConversationActionToast(
-            "Đã đánh dấu chưa đọc",
-            `Cuộc trò chuyện với ${conversation.name} đã được đánh dấu chưa đọc.`,
-          )
-        }
-      >
-        <Mail />
-        Đánh dấu chưa đọc
-      </ContextMenuItem> */}
-      {/* <ContextMenuSeparator className="my-1" /> */}
-      <ContextMenuItem
-        disabled={
-          isTogglingConversationStatus || conversation.status === "resolved"
-        }
-        className={CONTEXT_MENU_ITEM_CLASSNAME}
-        onSelect={() =>
-          handleChangeConversationStatus(conversation, "resolved")
-        }
-      >
-        <Check />
-        Đã xử lý
-      </ContextMenuItem>
-      <ContextMenuItem
-        disabled={
-          isTogglingConversationStatus || conversation.status === "pending"
-        }
-        className={CONTEXT_MENU_ITEM_CLASSNAME}
-        onSelect={() => handleChangeConversationStatus(conversation, "pending")}
-      >
-        <Clock3 />
-        Chờ xử lý
-      </ContextMenuItem>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
-          <AlarmClockOff />
-          Tạm ẩn
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className="w-52 rounded-lg p-1">
-          <ContextMenuItem
-            disabled={
-              isTogglingConversationStatus || conversation.status === "snoozed"
-            }
-            className={CONTEXT_MENU_ITEM_CLASSNAME}
-            onSelect={() =>
-              handleChangeConversationStatus(conversation, "snoozed", null)
-            }
-          >
-            Đến khi có tin nhắn mới
-          </ContextMenuItem>
-          <ContextMenuItem
-            disabled={
-              isTogglingConversationStatus || conversation.status === "snoozed"
-            }
-            className={CONTEXT_MENU_ITEM_CLASSNAME}
-            onSelect={() =>
-              handleChangeConversationStatus(
-                conversation,
-                "snoozed",
-                getSnoozeUntilTomorrow(),
-              )
-            }
-          >
-            Đến ngày mai
-          </ContextMenuItem>
-          <ContextMenuItem
-            disabled={
-              isTogglingConversationStatus || conversation.status === "snoozed"
-            }
-            className={CONTEXT_MENU_ITEM_CLASSNAME}
-            onSelect={() =>
-              handleChangeConversationStatus(
-                conversation,
-                "snoozed",
-                getSnoozeUntilNextWeek(),
-              )
-            }
-          >
-            Đến tuần sau
-          </ContextMenuItem>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuSeparator className="my-1" />
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
-          <Tag />
-          Gán nhãn
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className="w-40 rounded-lg p-1">
-          {labelOptions.length > 0 ? (
-            labelOptions.map((label) => {
-              const hasLabel = conversation.labels.includes(label.title);
-
-              return (
-                <ContextMenuItem
-                  key={label.id}
-                  disabled={isBulkActionPending}
-                  className={CONTEXT_MENU_ITEM_CLASSNAME}
-                  onSelect={() =>
-                    handleToggleConversationLabel(conversation, label)
-                  }
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: label.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="flex-1 truncate">
-                    {formatConversationLabel(label.title)}
-                  </span>
-                  {hasLabel && <Check className="size-3.5 text-primary" />}
-                </ContextMenuItem>
-              );
-            })
-          ) : (
-            <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Chưa có nhãn
-            </ContextMenuItem>
-          )}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
-          <UserPlus />
-          Gán nhân viên xử lý
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className="max-h-64 w-52 overflow-y-auto rounded-lg p-1">
-          {isLoadingAgents ? (
-            <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Đang tải nhân viên...
-            </ContextMenuItem>
-          ) : availableAgents.length > 0 ? (
-            availableAgents.map((agent) => {
-              const currentAssigneeId = String(
-                conversation.meta?.assignee?.id ?? "",
-              ).trim();
-              const currentAssigneeEmail = String(
-                conversation.meta?.assignee?.email ?? "",
-              )
-                .trim()
-                .toLowerCase();
-              const agentEmail = agent.email?.trim().toLowerCase() ?? "";
-              const isCurrent =
-                (currentAssigneeId.length > 0 &&
-                  (currentAssigneeId === agent.id ||
-                    currentAssigneeId === agent.uuid)) ||
-                (currentAssigneeEmail.length > 0 &&
-                  agentEmail.length > 0 &&
-                  currentAssigneeEmail === agentEmail);
-
-              return (
-                <ContextMenuItem
-                  key={agent.uuid || agent.id}
-                  disabled={isBulkActionPending}
-                  className={cn(CONTEXT_MENU_ITEM_CLASSNAME)}
-                  onSelect={(event) => {
-                    if (isCurrent || isBulkActionPending) {
-                      event.preventDefault();
-                      return;
-                    }
-                    handleAssignConversation(conversation, agent);
-                  }}
-                >
-                  <Avatar className="size-5 shrink-0">
-                    {agent.thumbnail ? (
-                      <AvatarImage src={agent.thumbnail} alt={agent.name} />
-                    ) : null}
-                    <AvatarFallback className="text-[9px] font-medium">
-                      {agent.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="flex-1 truncate py-1">{agent.name}</span>
-                  {isCurrent ? (
-                    <Check className="size-3.5 text-primary" />
-                  ) : null}
-                </ContextMenuItem>
-              );
-            })
-          ) : (
-            <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Chưa có nhân viên
-            </ContextMenuItem>
-          )}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className={CONTEXT_MENU_SUB_TRIGGER_CLASSNAME}>
-          <Users />
-          Gán nhóm xử lý
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className="max-h-64 w-52 overflow-y-auto rounded-lg p-1">
-          {isLoadingTeams ? (
-            <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Đang tải nhóm...
-            </ContextMenuItem>
-          ) : availableTeams.length > 0 ? (
-            availableTeams.map((team) => (
-              <ContextMenuItem
-                key={team.id}
-                disabled={isAssigningTenantConversation}
-                className={CONTEXT_MENU_ITEM_CLASSNAME}
-                onSelect={() => handleAssignTeam(conversation, team)}
-              >
-                <Users className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="flex-1 truncate py-1">{team.name}</span>
-              </ContextMenuItem>
-            ))
-          ) : (
-            <ContextMenuItem disabled className={CONTEXT_MENU_ITEM_CLASSNAME}>
-              Chưa có nhóm
-            </ContextMenuItem>
-          )}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuSeparator className="my-1" />
-      <ContextMenuItem
-        className={CONTEXT_MENU_ITEM_CLASSNAME}
-        onSelect={() => handleOpenConversationInNewTab(conversation)}
-      >
-        <SquareArrowOutUpRight />
-        Mở tab mới
-      </ContextMenuItem>
-      <ContextMenuItem
-        className={CONTEXT_MENU_ITEM_CLASSNAME}
-        onSelect={() => void handleCopyConversationLink(conversation)}
-      >
-        <Link2 />
-        Sao chép liên kết
-      </ContextMenuItem>
-      <ContextMenuSeparator className="my-1" />
-      <ContextMenuItem
-        variant="destructive"
-        className={CONTEXT_MENU_ITEM_CLASSNAME}
-        disabled={isDeletingConversation || !tenantId.trim()}
-        onSelect={() => handleDeleteConversation(conversation)}
-      >
-        <Trash2 />
-        {isDeletingConversation ? "Đang xóa..." : "Xóa cuộc trò chuyện"}
-      </ContextMenuItem>
-    </ContextMenuContent>
-  );
+  const getInboxName = (conversation: ChatConversation) =>
+    conversation.inboxId !== undefined && Number.isFinite(conversation.inboxId)
+      ? (inboxNameById.get(conversation.inboxId) ?? "Kênh chưa đặt tên")
+      : conversation.meta?.channel?.trim() || "Kênh chưa đặt tên";
 
   const renderConversationTabs = () => (
     <TooltipProvider delayDuration={200}>
@@ -1313,7 +838,7 @@ export function ChatConversationList({
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Giải thích tab phân công"
+              aria-label={i18n("Giải thích tab phân công")}
               className="absolute top-2 right-1 z-10 inline-flex items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
             >
               <CircleHelp
@@ -1331,7 +856,7 @@ export function ChatConversationList({
           </TooltipContent>
         </Tooltip>
 
-        <div className="grid w-full grid-cols-3 gap-1.5 rounded-2xl border border-primary/15 bg-primary/10 p-1.5 pr-6 shadow-inner">
+        <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-primary/15 bg-primary/10 p-1.5 pr-5 shadow-inner @[24rem]/list:gap-1.5 @[24rem]/list:pr-6">
           {TAB_CYCLE.map((tab) => {
             const isActive = activeTab === tab;
             const count = tabCounts[tab];
@@ -1342,11 +867,11 @@ export function ChatConversationList({
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    aria-label={TAB_LABELS[tab]}
+                    aria-label={i18n(TAB_LABELS[tab])}
                     aria-pressed={isActive}
                     onClick={() => setActiveTab(tab)}
                     className={cn(
-                      "flex h-10 min-w-0 w-full items-center justify-center rounded-2xl border px-2 transition-all duration-200",
+                      "flex h-10 min-w-0 w-full items-center justify-center rounded-2xl border px-1 transition-all duration-200 sm:px-2",
                       isActive
                         ? [
                             "border-primary/20",
@@ -1363,9 +888,9 @@ export function ChatConversationList({
                           ],
                     )}
                   >
-                    <span className="inline-flex max-w-full min-w-0 items-center justify-center gap-1.5">
-                      <span className="min-w-0 truncate text-xs py-1 font-bold leading-none">
-                        {TAB_LABELS[tab]}
+                    <span className="inline-flex max-w-full min-w-0 items-center justify-center gap-1 sm:gap-1.5">
+                      <span className="min-w-0 truncate py-1 text-[11px] leading-none font-bold whitespace-nowrap">
+                        {i18n(TAB_LABELS[tab])}
                       </span>
                       <span
                         className={cn(
@@ -1379,7 +904,7 @@ export function ChatConversationList({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={6}>
-                  {TAB_LABELS[tab]}
+                  {i18n(TAB_LABELS[tab])}
                 </TooltipContent>
               </Tooltip>
             );
@@ -1395,11 +920,11 @@ export function ChatConversationList({
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground sm:left-3" />
         <Input
           type="search"
-          placeholder="Tìm kiếm cuộc trò chuyện..."
+          placeholder={i18n("Tìm cuộc trò chuyện...")}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="min-w-0 cursor-text pr-9 pl-8 text-sm sm:pl-9"
-          aria-label="Tìm kiếm cuộc trò chuyện"
+          aria-label={i18n("Tìm kiếm cuộc trò chuyện")}
         />
         {searchInput.trim() ? (
           <Button
@@ -1411,7 +936,7 @@ export function ChatConversationList({
               setSearchInput("");
               setSearchQuery("");
             }}
-            aria-label="Xóa tìm kiếm"
+            aria-label={i18n("Xóa tìm kiếm")}
           >
             <X className="size-3.5" />
           </Button>
@@ -1420,17 +945,6 @@ export function ChatConversationList({
     </div>
   );
 
-  const getOnlineStatus = (conversation: ChatConversation) => {
-    if (
-      conversation.type === "direct" &&
-      conversation.participants.length >= 1
-    ) {
-      const participantId = conversation.participants[0];
-      const user = users.find((u) => u.id === participantId);
-      return user?.status === "online";
-    }
-    return false;
-  };
   if (isCollapsed) {
     if (isLoading) {
       return (
@@ -1453,7 +967,7 @@ export function ChatConversationList({
           <div className="flex items-center justify-between gap-0.5 border-b px-1 py-1.5">
             <button
               type="button"
-              aria-label="Tab trước"
+              aria-label={i18n("Tab trước")}
               onClick={() => {
                 const idx = TAB_CYCLE.indexOf(activeTab);
                 setActiveTab(
@@ -1483,14 +997,14 @@ export function ChatConversationList({
                   {tabCounts[activeTab]}
                 </span>
                 <span className="truncate text-center text-[9px] leading-none text-muted-foreground">
-                  {TAB_LABELS[activeTab]}
+                  {i18n(TAB_LABELS[activeTab])}
                 </span>
               </motion.div>
             </AnimatePresence>
 
             <button
               type="button"
-              aria-label="Tab tiếp theo"
+              aria-label={i18n("Tab tiếp theo")}
               onClick={() => {
                 const idx = TAB_CYCLE.indexOf(activeTab);
                 setActiveTab(TAB_CYCLE[(idx + 1) % TAB_CYCLE.length]);
@@ -1507,79 +1021,33 @@ export function ChatConversationList({
             className="flex-1 h-0 min-h-0"
             onScrollCapture={handleConversationScroll}
           >
-            <div className="p-2 space-y-2">
-              {sortedConversations.map((conversation) => (
-                <ContextMenu key={conversation.id}>
-                  <ContextMenuTrigger asChild>
-                    <motion.div
-                      ref={(node) =>
-                        registerConversationItemRef(conversation.id, node)
-                      }
-                      className="mx-auto w-fit"
-                      data-conversation-id={conversation.id}
-                    >
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleSelectConversation(conversation.id)
-                            }
-                            className={cn(
-                              "flex size-11 items-center justify-center rounded-xl border transition-colors",
-                              selectedConversation === conversation.id
-                                ? "border-primary bg-primary/10"
-                                : "border-transparent hover:bg-accent",
-                            )}
-                            aria-label={conversation.name}
-                          >
-                            <Avatar className="h-10 w-10">
-                              <AvatarImage
-                                src={conversation.avatar}
-                                alt={conversation.name}
-                              />
-                              <AvatarFallback className="text-xs bg-linear-to-br from-primary/20 to-primary/10">
-                                {conversation.type === "group" ? (
-                                  <Users className="size-4 text-primary" />
-                                ) : (
-                                  conversation.name
-                                    .split(" ")
-                                    .map((n) => n[0])
-                                    .join("")
-                                    .slice(0, 2)
-                                )}
-                              </AvatarFallback>
-                            </Avatar>
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent
-                          side="right"
-                          align="center"
-                          sideOffset={8}
-                          className="max-w-56 px-2 py-1 text-[11px]"
-                        >
-                          <span className="block truncate">
-                            {conversation.name}
-                          </span>
-                          <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                            {conversationStatusLabel(
-                              conversation.status || "open",
-                            )}
-                          </span>
-                        </TooltipContent>
-                      </Tooltip>
-                    </motion.div>
-                  </ContextMenuTrigger>
-                  {renderConversationContextMenuContent(conversation)}
-                </ContextMenu>
-              ))}
-              {listIsLoadingMore && (
-                <div className="space-y-2 pt-1">
-                  <Skeleton className="mx-auto size-11 rounded-xl" />
-                  <Skeleton className="mx-auto size-11 rounded-xl" />
+            <ContextMenu onOpenChange={handleMenuOpenChange}>
+              <ContextMenuTrigger asChild>
+                <div
+                  className="p-2 space-y-2"
+                  onPointerDownCapture={captureMenuTarget}
+                  onContextMenuCapture={captureMenuTarget}
+                  onContextMenu={blockMenuOutsideRows}
+                >
+                  {sortedConversations.map((conversation) => (
+                    <CollapsedConversationItem
+                      key={conversation.id}
+                      conversation={conversation}
+                      isSelected={selectedConversation === conversation.id}
+                      onSelect={handleSelectConversation}
+                      registerRef={registerConversationItemRef}
+                    />
+                  ))}
+                  {listIsLoadingMore && (
+                    <div className="space-y-2 pt-1">
+                      <Skeleton className="mx-auto size-11 rounded-xl" />
+                      <Skeleton className="mx-auto size-11 rounded-xl" />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </ContextMenuTrigger>
+              {contextMenuContent}
+            </ContextMenu>
           </ScrollArea>
         </TooltipProvider>
       </div>
@@ -1618,15 +1086,15 @@ export function ChatConversationList({
 
   if (isEmptyByMeta && !isSearchMode) {
     return (
-      <div className="flex flex-col h-full min-h-0 overflow-hidden">
+      <div className="@container/list flex flex-col h-full min-h-0 overflow-hidden">
         {renderConversationSearch()}
 
         {showTabs && renderConversationTabs()}
         <div className="flex-1 p-3">
           <EmptyData
             icon={Inbox}
-            title="Không có cuộc trò chuyện"
-            description="Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn."
+            title={i18n("Không có cuộc trò chuyện")}
+            description={i18n("Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn.")}
             showButton={false}
             className="h-full"
           />
@@ -1636,12 +1104,99 @@ export function ChatConversationList({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden">
+    <div className="@container/list flex flex-col h-full min-h-0 overflow-hidden">
       {renderConversationSearch()}
 
       {showTabs && renderConversationTabs()}
 
       {/* Conversations */}
+      {!isCollapsed && canBulkEdit && (
+        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1 text-xs">
+          {selectionMode ? (
+            <>
+              <Checkbox
+                checked={
+                  sortedConversations.length > 0 &&
+                  checkedIds.size === sortedConversations.length
+                }
+                aria-label={i18n("Chọn tất cả")}
+                onCheckedChange={(checked) =>
+                  setCheckedIds(
+                    new Set(
+                      checked ? sortedConversations.map((item) => item.id) : [],
+                    ),
+                  )
+                }
+              />
+              <span className="font-medium">{i18n("Đã chọn")} {checkedIds.size}</span>
+              <Select
+                value=""
+                disabled={checkedIds.size === 0 || isBulkActionPending}
+                onValueChange={handleBulkStatus}
+              >
+                <SelectTrigger className="h-7 w-32 text-xs" aria-label={i18n("Đổi trạng thái")}>
+                  <SelectValue placeholder={i18n("Đổi trạng thái")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {CHAT_CONVERSATION_STATUS_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {i18n(option.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {canBroadcast && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  disabled={checkedIds.size === 0}
+                  onClick={() => setIsBroadcastOpen(true)}
+                >
+                  {i18n("Nhắn hàng loạt")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="ml-auto h-7 text-xs"
+                onClick={exitSelection}
+              >
+                Xong
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="text-muted-foreground ml-auto h-7 text-xs"
+              onClick={() => setSelectionMode(true)}
+            >
+              <ListChecks className="size-3.5" />
+              {i18n("Chọn nhiều")}
+            </Button>
+          )}
+        </div>
+      )}
+      {isBroadcastOpen && (
+        <BroadcastDialog
+          open
+          tenantId={tenantId}
+          onOpenChange={(open) => {
+            setIsBroadcastOpen(open);
+            if (!open) exitSelection();
+          }}
+          recipients={sortedConversations
+            .filter((item) => checkedIds.has(item.id))
+            .map((item) => ({
+              conversation_id: Number(item.id),
+              name: item.name,
+            }))}
+        />
+      )}
       <AnimatePresence mode="wait" initial={false}>
         {isSearchMode && isSearchLoading && sortedConversations.length === 0 ? (
           <motion.div
@@ -1674,8 +1229,8 @@ export function ChatConversationList({
           >
             <EmptyData
               icon={Inbox}
-              title="Không thể tìm kiếm"
-              description="Đã xảy ra lỗi khi tìm kiếm hội thoại. Vui lòng thử lại."
+              title={i18n("Không thể tìm kiếm")}
+              description={i18n("Đã xảy ra lỗi khi tìm kiếm hội thoại. Vui lòng thử lại.")}
               showButton={false}
               className="h-full"
             />
@@ -1697,13 +1252,13 @@ export function ChatConversationList({
               icon={Inbox}
               title={
                 isSearchMode
-                  ? "Không tìm thấy cuộc trò chuyện"
-                  : "Không có cuộc trò chuyện"
+                  ? i18n("Không tìm thấy cuộc trò chuyện")
+                  : i18n("Không có cuộc trò chuyện")
               }
               description={
                 isSearchMode
-                  ? "Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc tìm kiếm."
-                  : "Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn."
+                  ? i18n("Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc tìm kiếm.")
+                  : i18n("Hiện tại chưa có dữ liệu hội thoại theo bộ lọc đang chọn.")
               }
               showButton={false}
               className="h-full"
@@ -1718,249 +1273,55 @@ export function ChatConversationList({
             transition={{ duration: 0.22, ease: "easeOut" }}
             className="flex-1 h-0 min-h-0"
           >
-            <div
-              ref={conversationListScrollRef}
-              className="h-full overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-              onScroll={handleConversationScroll}
-            >
-              <div className="space-y-0.5 p-1.5 sm:p-2">
-                {sortedConversations.map((conversation) => {
-                  const conversationTime = formatConversationTimeParts(
-                    conversation.lastMessage.timestamp,
-                  );
-                  const assigneeAvailableName =
-                    conversation.meta?.assignee?.availableName?.trim() ||
-                    conversation.meta?.assignee?.name?.trim() ||
-                    "";
-                  const inboxDisplayName =
-                    conversation.inboxId !== undefined &&
-                    Number.isFinite(conversation.inboxId)
-                      ? (inboxNameById.get(conversation.inboxId) ??
-                        "Kênh chưa đặt tên")
-                      : conversation.meta?.channel?.trim() ||
-                        "Kênh chưa đặt tên";
-                  const isSelected = selectedConversation === conversation.id;
-                  const hasUnread = conversation.unreadCount > 0 && !isSelected;
-                  const visibleLabels = conversation.labels.slice(0, 3);
-                  const hiddenLabelCount = Math.max(
-                    0,
-                    conversation.labels.length - visibleLabels.length,
-                  );
-
-                  return (
-                    <ContextMenu key={conversation.id}>
-                      <ContextMenuTrigger asChild>
-                        <motion.div
-                          ref={(node) =>
-                            registerConversationItemRef(conversation.id, node)
-                          }
-                          layout
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.18, ease: "easeOut" }}
-                          data-conversation-id={conversation.id}
-                          className={cn(
-                            "group relative flex min-w-0 cursor-pointer items-start gap-2.5 overflow-hidden rounded-xl px-2.5 py-2.5 transition-colors duration-200 sm:gap-3 sm:px-3 sm:py-3",
-                            isSelected
-                              ? "bg-primary/10 shadow-[inset_3px_0_0_0] shadow-primary"
-                              : "hover:bg-accent/60",
-                          )}
-                          onClick={() =>
-                            handleSelectConversation(conversation.id)
-                          }
-                        >
-                          <div className="relative mt-0.5 shrink-0">
-                            <Avatar
-                              className={cn(
-                                "size-11 transition-shadow sm:size-12",
-                                isSelected &&
-                                  "ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
-                              )}
-                            >
-                              <AvatarImage
-                                src={conversation.avatar}
-                                alt={conversation.name}
-                              />
-                              <AvatarFallback className="bg-linear-to-br from-primary/25 to-primary/10 text-xs font-semibold text-primary">
-                                {conversation.type === "group" ? (
-                                  <Users className="size-5" />
-                                ) : (
-                                  conversation.name
-                                    .split(" ")
-                                    .map((n) => n[0])
-                                    .join("")
-                                    .slice(0, 2)
-                                )}
-                              </AvatarFallback>
-                            </Avatar>
-
-                            {conversation.type === "direct" &&
-                              getOnlineStatus(conversation) && (
-                                <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-background bg-emerald-500" />
-                              )}
-
-                            {conversation.type === "group" && (
-                              <span className="absolute right-0 bottom-0 flex size-3.5 items-center justify-center rounded-full border-2 border-background bg-sky-500">
-                                <Hash className="size-2 text-white" />
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex min-w-0 items-center gap-1">
-                              <h3
-                                className={cn(
-                                  "min-w-0 flex-1 truncate text-sm leading-5 sm:text-[15px]",
-                                  hasUnread
-                                    ? "font-bold text-foreground"
-                                    : "font-medium text-foreground",
-                                )}
-                              >
-                                {conversation.name}
-                              </h3>
-                              <ConversationStatusChip
-                                status={conversation.status}
-                                compact
-                              />
-                              {conversation.isPinned && (
-                                <Pin className="size-3.5 shrink-0 text-foreground/55" />
-                              )}
-                              {conversation.isMuted && (
-                                <VolumeX className="size-3.5 shrink-0 text-foreground/55" />
-                              )}
-                              {hasUnread && (
-                                <span className="relative ml-0.5 inline-flex size-5 shrink-0 items-center justify-center">
-                                  <span
-                                    aria-hidden
-                                    className="absolute inline-flex size-full rounded-full bg-emerald-500/45 animate-ping"
-                                  />
-                                  <Badge
-                                    variant="default"
-                                    className="relative z-10 h-5 min-w-5 justify-center rounded-full border-0 bg-emerald-500 px-1.5 text-[10px] font-bold text-white shadow-[0_0_0_3px_rgba(16,185,129,0.22)]"
-                                  >
-                                    {conversation.unreadCount > 99
-                                      ? "99+"
-                                      : conversation.unreadCount}
-                                  </Badge>
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex min-w-0 items-center">
-                              <MessageSquareReply
-                                className={cn(
-                                  "size-3.5 shrink-0 mr-1",
-                                  hasUnread
-                                    ? "text-foreground/70"
-                                    : "text-foreground/45",
-                                )}
-                                aria-hidden
-                              />
-                              <p
-                                className={cn(
-                                  "min-w-0 truncate text-[11px] leading-4 sm:text-xs",
-                                  hasUnread
-                                    ? "font-bold"
-                                    : "font-normal text-foreground/65",
-                                )}
-                              >
-                                {conversation.lastMessage.content ||
-                                  "Chưa có tin nhắn"}
-                              </p>
-                              <span
-                                className={cn(
-                                  hasUnread
-                                    ? "text-foreground/50"
-                                    : "text-foreground/35",
-                                )}
-                                aria-hidden
-                              >
-                                <Dot className="size-3.5 shrink-0" />
-                              </span>
-                              <span
-                                className={cn(
-                                  "shrink-0 text-xs leading-none tabular-nums",
-                                  hasUnread
-                                    ? "font-bold text-foreground/70"
-                                    : "font-medium text-foreground/40",
-                                )}
-                              >
-                                {conversationTime}
-                              </span>
-                            </div>
-
-                            {(visibleLabels.length > 0 ||
-                              inboxDisplayName ||
-                              assigneeAvailableName) && (
-                              <div className="flex min-w-0 flex-wrap items-center gap-1.5 pt-0.5">
-                                {visibleLabels.map((label) => {
-                                  const labelColor =
-                                    labelColorMap.get(label) ?? "#64748b";
-                                  return (
-                                    <span
-                                      key={`${conversation.id}-${label}`}
-                                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide whitespace-nowrap"
-                                      style={{
-                                        color: labelColor,
-                                        backgroundColor: `${labelColor}18`,
-                                        boxShadow: `inset 0 0 0 1px ${labelColor}33`,
-                                      }}
-                                    >
-                                      <span
-                                        className="size-1.5 shrink-0 rounded-full"
-                                        style={{ backgroundColor: labelColor }}
-                                        aria-hidden
-                                      />
-                                      <span>
-                                        {formatConversationLabel(label)}
-                                      </span>
-                                    </span>
-                                  );
-                                })}
-
-                                {hiddenLabelCount > 0 && (
-                                  <span className="inline-flex items-center rounded-full bg-foreground/5 px-1.5 py-0.5 text-[10px] font-semibold text-foreground/60">
-                                    +{hiddenLabelCount}
-                                  </span>
-                                )}
-
-                                <span className="ml-auto flex min-w-0 max-w-full items-center gap-2 text-[10px] font-medium text-foreground/55">
-                                  <span className="inline-flex min-w-0 items-center gap-1">
-                                    <Cast className="size-3 shrink-0 opacity-80" />
-                                    <span className="whitespace-nowrap">
-                                      {inboxDisplayName}
-                                    </span>
-                                  </span>
-                                  {assigneeAvailableName ? (
-                                    <span className="inline-flex min-w-0 items-center gap-1">
-                                      <User className="size-3 shrink-0 opacity-80" />
-                                      <span className="whitespace-nowrap">
-                                        {assigneeAvailableName}
-                                      </span>
-                                    </span>
-                                  ) : null}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </motion.div>
-                      </ContextMenuTrigger>
-
-                      {renderConversationContextMenuContent(conversation)}
-                    </ContextMenu>
-                  );
-                })}
-                {listIsLoadingMore && (
-                  <div className="space-y-2 px-2 py-3">
-                    <Skeleton className="h-16 w-full rounded-xl" />
-                    <Skeleton className="h-16 w-full rounded-xl" />
+            <ContextMenu onOpenChange={handleMenuOpenChange}>
+              <ContextMenuTrigger asChild>
+                <div
+                  ref={conversationListScrollRef}
+                  className="h-full overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] [overscroll-behavior:contain] pointer-coarse:select-none"
+                  onScroll={handleConversationScroll}
+                  onPointerDownCapture={captureMenuTarget}
+                  onContextMenuCapture={captureMenuTarget}
+                  onContextMenu={blockMenuOutsideRows}
+                >
+                  <div className="space-y-0.5 p-1.5 sm:p-2">
+                    {sortedConversations.map((conversation) => (
+                      <ConversationListItem
+                        key={conversation.id}
+                        conversation={conversation}
+                        isSelected={selectedConversation === conversation.id}
+                        selectionMode={selectionMode}
+                        isChecked={
+                          selectionMode && checkedIds.has(conversation.id)
+                        }
+                        isOnline={
+                          conversation.type === "direct" &&
+                          conversation.participants.length >= 1 &&
+                          onlineUserIds.has(conversation.participants[0])
+                        }
+                        inboxName={getInboxName(conversation)}
+                        labelColorMap={labelColorMap}
+                        onSelect={handleSelectConversation}
+                        onToggleChecked={toggleChecked}
+                        registerRef={registerConversationItemRef}
+                      />
+                    ))}
+                    {listIsLoadingMore && (
+                      <div className="space-y-2 px-2 py-3">
+                        <Skeleton className="h-16 w-full rounded-xl" />
+                        <Skeleton className="h-16 w-full rounded-xl" />
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
+                </div>
+              </ContextMenuTrigger>
+              {contextMenuContent}
+            </ContextMenu>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
   );
 }
+
+/** Memo: chỉ vẽ lại khi props thật sự đổi (danh sách có thể có hàng trăm hội thoại). */
+export const ChatConversationList = memo(ChatConversationListBase);

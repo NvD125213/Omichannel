@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { ChevronRight, KeyRound, Power } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +49,7 @@ export function AgentDataListItem({
   isActive = false,
   onView,
 }: AgentDataListItemProps) {
+  const { tx: i18n } = useLocale();
   const displayName = agent.name?.trim() || agent.key;
   const isMutedRow = index % 2 === 0;
   const palette = avatarPalette[index % avatarPalette.length];
@@ -122,7 +125,7 @@ export function AgentDataListItem({
               )}
             >
               <Power className="size-3" />
-              {agent.enabled ? "Đang bật" : "Đã tắt"}
+              {agent.enabled ? i18n("Đang bật") : i18n("Đã tắt")}
             </Badge>
           </div>
 
@@ -140,7 +143,7 @@ export function AgentDataListItem({
                 onView?.(agent);
               }}
             >
-              Chi tiết
+              {i18n("Chi tiết")}
               <ChevronRight className="size-3.5" />
             </Button>
           </div>

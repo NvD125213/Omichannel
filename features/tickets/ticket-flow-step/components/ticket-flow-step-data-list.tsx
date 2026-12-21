@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Filter } from "lucide-react";
@@ -14,6 +16,7 @@ interface TicketFlowStepDataListProps {
 export default function TicketFlowStepDataList({
   initialFlowId,
 }: TicketFlowStepDataListProps) {
+  const { tx: i18n } = useLocale();
   const [selectedFlowId, setSelectedFlowId] = useState<string>(
     initialFlowId || "",
   );
@@ -71,11 +74,10 @@ export default function TicketFlowStepDataList({
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold">
-                    Chưa chọn luồng xử lý
+                    {i18n("Chưa chọn luồng xử lý")}
                   </h3>
                   <p className="text-sm text-muted-foreground mt-2">
-                    Vui lòng chọn một luồng xử lý từ bộ lọc bên trái để xem các
-                    bước
+                    {i18n("Vui lòng chọn một luồng xử lý từ bộ lọc bên trái để xem các bước")}
                   </p>
                 </div>
               </div>

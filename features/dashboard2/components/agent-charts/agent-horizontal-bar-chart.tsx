@@ -1,5 +1,7 @@
 "use client";
 
+
+import { useLocale } from "@/contexts/locale-context";
 import {
   Card,
   CardContent,
@@ -457,6 +459,7 @@ function AgentAxisTick({
   payload?: { value?: string };
   identities?: Record<string, { name: string; email: string }>;
 }) {
+  const { tx: i18n } = useLocale();
   const id = String(payload?.value ?? "");
   const identity = identities?.[id];
   const text = identity?.name || identity?.email || "—";
@@ -466,7 +469,7 @@ function AgentAxisTick({
 
   return (
     <g transform={`translate(${x},${y})`}>
-      <title>{hint || text}</title>
+      <title>{i18n(hint) || text}</title>
       <text textAnchor="end" className="fill-foreground">
         {lines.map((line, index) => (
           <tspan
@@ -519,6 +522,7 @@ function sortAgents(
 }
 
 function Legend({ config }: { config: ChartConfig }) {
+  const { tx: i18n } = useLocale();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       {Object.entries(config).map(([key, item]) => (
@@ -527,7 +531,7 @@ function Legend({ config }: { config: ChartConfig }) {
             className="size-2.5 shrink-0 rounded-[3px]"
             style={{ backgroundColor: item.color }}
           />
-          <span className="text-muted-foreground">{item.label}</span>
+          <span className="text-muted-foreground">{i18n(item.label)}</span>
         </div>
       ))}
     </div>
@@ -541,6 +545,7 @@ function AgentTooltip({
   active?: boolean;
   payload?: Array<{ payload?: AgentChartRow }>;
 }) {
+  const { tx: i18n } = useLocale();
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload;
   if (!row) return null;
@@ -576,7 +581,7 @@ function AgentTooltip({
   return (
     <div className="border-border/50 bg-background grid min-w-52 gap-1.5 rounded-lg border px-2.5 py-2 text-xs shadow-xl">
       <div className="space-y-0.5">
-        <p className="font-medium">{row.name || row.label}</p>
+        <p className="font-medium">{row.name || i18n(row.label)}</p>
         {row.email ? (
           <p className="text-muted-foreground break-all">{row.email}</p>
         ) : null}
@@ -593,7 +598,7 @@ function AgentTooltip({
                 style={{ backgroundColor: line.color }}
               />
             ) : null}
-            {line.label}
+            {i18n(line.label)}
           </span>
           <span className="font-medium tabular-nums">{line.value}</span>
         </div>
@@ -833,6 +838,7 @@ export function GroupedSummaryBarChart({
   until,
   hideDatePicker = false,
 }: GroupedSummaryBarChartProps) {
+  const { tx: i18n } = useLocale();
   const copy = KIND_COPY[kind];
   const { user } = useAuth();
   const tenantId = user?.tenant_id ?? "";
@@ -943,8 +949,8 @@ export function GroupedSummaryBarChart({
       <CardHeader className="px-5 pt-5 pb-0">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-1">
-            <CardTitle className="text-base font-bold">{copy.title}</CardTitle>
-            <CardDescription>{copy.description}</CardDescription>
+            <CardTitle className="text-base font-bold">{i18n(copy.title)}</CardTitle>
+            <CardDescription>{i18n(copy.description)}</CardDescription>
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
             {hideDatePicker ? null : (
@@ -952,7 +958,7 @@ export function GroupedSummaryBarChart({
                 value={rangeValue}
                 onChange={setRangeValue}
                 numberOfMonths={2}
-                placeholder="Chọn khoảng thời gian"
+                placeholder={i18n("Chọn khoảng thời gian")}
                 align="end"
                 className="shrink-0"
               />
@@ -986,7 +992,7 @@ export function GroupedSummaryBarChart({
             <div className="min-w-0 flex-1 space-y-3 lg:pr-6">
               <div className="space-y-2">
                 <p className="text-sm font-semibold tracking-tight">
-                  Thời gian xử lý
+                  {i18n("Thời gian xử lý")}
                 </p>
                 <Legend config={timeChartConfig} />
               </div>
@@ -1085,7 +1091,7 @@ export function GroupedSummaryBarChart({
             <div className="min-w-0 flex-1 space-y-3 lg:pl-6">
               <div className="space-y-2">
                 <p className="text-sm font-semibold tracking-tight">
-                  Khối lượng hội thoại
+                  {i18n("Khối lượng hội thoại")}
                 </p>
                 <Legend config={countChartConfig} />
               </div>

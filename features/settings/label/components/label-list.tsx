@@ -1,5 +1,9 @@
 "use client";
 
+
+
+import { asText } from "@/lib/i18n/translate";
+import { useLocale } from "@/contexts/locale-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -134,6 +138,7 @@ function normalizeLabel(
 }
 
 export default function LabelList() {
+  const { tx: i18n } = useLocale();
   const [query, setQuery] = useState("");
   const [editingLabel, setEditingLabel] = useState<LabelItemPayload | null>(
     null,
@@ -166,7 +171,7 @@ export default function LabelList() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative min-w-0 flex-1 sm:max-w-md">
           <Label htmlFor="label-search" className="sr-only">
-            Tìm kiếm label
+            {i18n("Tìm kiếm label")}
           </Label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -175,7 +180,7 @@ export default function LabelList() {
           <Input
             id="label-search"
             type="search"
-            placeholder="Tìm kiếm label…"
+            placeholder={i18n("Tìm kiếm label…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -227,8 +232,8 @@ export default function LabelList() {
           <div className="rounded-md border bg-transparent py-6 px-4">
             <EmptyData
               icon={Inbox}
-              title="Không có label"
-              description="Chưa có label nào trong hệ thống."
+              title={i18n("Không có label")}
+              description={i18n("Chưa có label nào trong hệ thống.")}
               showButton={false}
             />
           </div>
@@ -269,7 +274,7 @@ export default function LabelList() {
                         }}
                       >
                         <Pencil className="size-3.5" />
-                        <span className="sr-only">Sửa</span>
+                        <span className="sr-only">{i18n("Sửa")}</span>
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -279,7 +284,7 @@ export default function LabelList() {
                             className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
                           >
                             <EllipsisVertical className="size-3.5" />
-                            <span className="sr-only">Hành động</span>
+                            <span className="sr-only">{i18n("Hành động")}</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -292,7 +297,7 @@ export default function LabelList() {
                             onClick={() => setPendingDeleteLabel(item)}
                           >
                             <Trash2 className="size-4" />
-                            Xóa
+                            {i18n("Xóa")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -302,7 +307,7 @@ export default function LabelList() {
                   <div className="flex items-start gap-2">
                     <AlignLeft className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/50" />
                     <p className="line-clamp-2 text-xs text-muted-foreground">
-                      {item.description || "Không có mô tả"}
+                      {item.description || i18n("Không có mô tả")}
                     </p>
                   </div>
 
@@ -327,7 +332,7 @@ export default function LabelList() {
                       className="gap-1 text-[11px] font-medium"
                     >
                       <PanelLeft className="size-3" />
-                      {item.show_on_sidebar ? "Hiển thị sidebar" : "Ẩn sidebar"}
+                      {item.show_on_sidebar ? i18n("Hiển thị sidebar") : i18n("Ẩn sidebar")}
                     </Badge>
                   </div>
                 </div>
@@ -338,7 +343,7 @@ export default function LabelList() {
       </div>
 
       {isFetching && !isLoading ? (
-        <p className="text-xs text-muted-foreground">Đang đồng bộ dữ liệu...</p>
+        <p className="text-xs text-muted-foreground">{i18n("Đang đồng bộ dữ liệu...")}</p>
       ) : null}
 
       <ConfirmDialog
@@ -346,10 +351,10 @@ export default function LabelList() {
         onOpenChange={(open) => {
           if (!open) setPendingDeleteLabel(null);
         }}
-        title="Xác nhận xóa label"
-        description={`Xóa label “${pendingDeleteLabel?.title ?? ""}”? Hành động này không thể hoàn tác.`}
-        confirmText="Xóa"
-        cancelText="Hủy"
+        title={i18n("Xác nhận xóa label")}
+        description={i18n("Xóa label “{v0}”? Hành động này không thể hoàn tác.", { v0: asText(pendingDeleteLabel?.title ?? "") })}
+        confirmText={i18n("Xóa")}
+        cancelText={i18n("Hủy")}
         confirmVariant="destructive"
         loading={deleteLabelMutation.isPending}
         onConfirm={() => {
